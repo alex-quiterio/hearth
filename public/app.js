@@ -1869,18 +1869,19 @@ $("#autoAllow").onclick = () => {
 /* Stop the server from the page. The launcher (Hearth.app) starts it again. */
 $("#logout").onclick = () => $("#logoutForm").submit();
 
-/* The look: Garden (the default) or Ink, picked at the foot of the menu and kept per browser.
+/* The look: Ink (the default) or Garden, picked at the foot of the menu and kept per browser.
    The head of the page sets it before the first paint; this keeps the buttons and the browser's bar in step. */
 function setLook(name) {
   const root = document.documentElement;
-  if (name === "ink") root.dataset.style = "ink"; else delete root.dataset.style;
+  const ink = name !== "garden";
+  if (ink) root.dataset.style = "ink"; else delete root.dataset.style;
   for (const b of document.querySelectorAll("#stylePick [data-look]")) {
-    const on = b.dataset.look === (name === "ink" ? "ink" : "garden");
+    const on = b.dataset.look === (ink ? "ink" : "garden");
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", String(on));
   }
   const bar = document.querySelector('meta[name="theme-color"]');
-  if (bar) bar.content = name === "ink" ? getComputedStyle(root).getPropertyValue("--bg").trim() : "#c4572e";
+  if (bar) bar.content = ink ? getComputedStyle(root).getPropertyValue("--bg").trim() : "#c4572e";
 }
 setLook(store.get("hearth.style"));
 $("#stylePick").onclick = (e) => {
