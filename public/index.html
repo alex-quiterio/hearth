@@ -11,6 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap">
+  <script>try { const s = localStorage.getItem("hearth.style"); if (s && s !== "garden") document.documentElement.dataset.style = s; } catch {}</script>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -97,6 +98,11 @@
     <h2>Menu</h2>
     <input type="search" id="menuSearch" placeholder="Find a command… (try spell, money, reply)" aria-label="Find a command" autocomplete="off">
     <div id="menuBody"></div>
+    <div class="style-pick" id="stylePick" role="group" aria-label="Style">
+      <span class="label">Style</span>
+      <button type="button" class="chip" data-look="garden" title="Warm paper, moss and clay, soft cards">🌿 Garden</button>
+      <button type="button" class="chip" data-look="ink" title="Paper and ink: flat, ruled, one red accent">✒️ Ink</button>
+    </div>
   </dialog>
   <nav class="tabbar only-mobile" aria-label="Screens">
     <a href="#inner" data-screen="inner"><span aria-hidden="true">🕯️</span>Inner</a>

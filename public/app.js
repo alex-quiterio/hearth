@@ -1869,6 +1869,27 @@ $("#autoAllow").onclick = () => {
 /* Stop the server from the page. The launcher (Hearth.app) starts it again. */
 $("#logout").onclick = () => $("#logoutForm").submit();
 
+/* The look: Garden (the default) or Ink, picked at the foot of the menu and kept per browser.
+   The head of the page sets it before the first paint; this keeps the buttons and the browser's bar in step. */
+function setLook(name) {
+  const root = document.documentElement;
+  if (name === "ink") root.dataset.style = "ink"; else delete root.dataset.style;
+  for (const b of document.querySelectorAll("#stylePick [data-look]")) {
+    const on = b.dataset.look === (name === "ink" ? "ink" : "garden");
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  const bar = document.querySelector('meta[name="theme-color"]');
+  if (bar) bar.content = name === "ink" ? getComputedStyle(root).getPropertyValue("--bg").trim() : "#c4572e";
+}
+setLook(store.get("hearth.style"));
+$("#stylePick").onclick = (e) => {
+  const look = e.target.closest("[data-look]")?.dataset.look;
+  if (!look) return;
+  store.set("hearth.style", look);
+  setLook(look);
+};
+
 /* Lock on its own after HEARTH_LOCK_AFTER seconds (30 by default) with no input, when a password is set. Never while Claude is
    working: locking would cut the reply off. A hidden tab's timers sleep, so check on return too.
    Off by default; each browser can turn it on, and the choice is remembered. */

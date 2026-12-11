@@ -669,7 +669,7 @@ button, a, .plant { touch-action: manipulation; -webkit-tap-highlight-color: tra
   /* The conversation takes the whole phone, like a messaging app, instead of a sheet that cuts the title in half. */
   .chat { inset: 0; height: 100dvh; border-radius: 0; border-top: 0; padding-top: env(safe-area-inset-top, 0px); }
 }
- (max-width: 640px) {
+@media (max-width: 640px) {
   main { padding-top: calc(14px + env(safe-area-inset-top, 0px)); padding-inline: 12px; }
   .top { gap: 10px; margin-bottom: 4px; }
   h1 { font-size: 26px; }
@@ -678,6 +678,7 @@ button, a, .plant { touch-action: manipulation; -webkit-tap-highlight-color: tra
   .powers { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 2px); right: 0; width: auto; gap: 8px; }
   .power { width: 38px; height: 38px; padding: 0; display: inline-grid; place-items: center; font-size: 17px; line-height: 1; }
   .power .power-text { display: none; }
+  .power[hidden] { display: none; }
   .power[aria-pressed="true"] { border-color: var(--clay); background: color-mix(in srgb, var(--clay) 14%, transparent); position: relative; }
   .power[aria-pressed="true"]::after { content: ""; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
   .brand { padding-right: 140px; }
@@ -740,3 +741,61 @@ body[data-screen="inner"] .rhythm .dots i.on { background: var(--amber); }
 .chat-buttons > * { flex: none; }
 .chat-buttons #model { flex: 0 1 auto; }
 @container (max-width: 320px) { #model { max-width: 7.5em; } .chat-buttons { gap: 6px; } }
+
+/* ---------- the Ink style ----------
+   A second look beside the garden one, picked in the Menu and kept per browser (data-style on <html>).
+   Paper and ink: flat, hairlines for boxes, square corners, lighter headings, one vermilion accent.
+   The thirst and place colours stay as they are, since they carry meaning. */
+:root[data-style="ink"] {
+  --bg: #f7f5f0; --surface: #fffefb; --surface-2: #efece5; --ink: #16150f; --ink-2: #45433b; --muted: #77746a; --line: #d9d5ca;
+  --moss: #2f5d3a; --clay: #c8371d; --clay-ink: #a52a12; --amber: #d99a1e; --water: #23587f;
+  --shadow: none;
+  --bed-core: #dedacf; --bed-close: #e4e0d6; --bed-warm: #e9e6dd; --bed-new: #edeae3; --bed-drifting: #efede7;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-style="ink"]:not([data-theme="light"]) {
+  --bg: #0f0f0e; --surface: #171715; --surface-2: #21211e; --ink: #ecebe6; --ink-2: #bdbbb2; --muted: #8a887f; --line: #30302c;
+  --moss: #7fb878; --clay: #e2553a; --clay-ink: #f08a72; --amber: #f2b552; --water: #79b4e2;
+  --shadow: none;
+  --bed-core: #2b2b27; --bed-close: #272723; --bed-warm: #232320; --bed-new: #1f1f1c; --bed-drifting: #1b1b19;
+  }
+}
+:root[data-style="ink"][data-theme="dark"] {
+  --bg: #0f0f0e; --surface: #171715; --surface-2: #21211e; --ink: #ecebe6; --ink-2: #bdbbb2; --muted: #8a887f; --line: #30302c;
+  --moss: #7fb878; --clay: #e2553a; --clay-ink: #f08a72; --amber: #f2b552; --water: #79b4e2;
+  --shadow: none;
+  --bed-core: #2b2b27; --bed-close: #272723; --bed-warm: #232320; --bed-new: #1f1f1c; --bed-drifting: #1b1b19;
+}
+[data-style="ink"] :is(h1, h2, h3) { font-weight: 400; letter-spacing: -.015em; }
+[data-style="ink"] h1::before { width: 10px; height: 10px; border-radius: 0; background: var(--clay); box-shadow: none; }
+[data-style="ink"] .panel h2 { font-size: 24px; }
+/* Sections are ruled off like a page, not boxed like cards. */
+[data-style="ink"] .panel { background: none; border: 0; border-top: 1px solid var(--ink); border-radius: 0; padding: 16px 0 6px; }
+[data-style="ink"] .panel.mini { border: 1px solid var(--line); padding: 14px 16px; }
+[data-style="ink"] #sections, [data-style="ink"] #innerScreen { gap: 26px; }
+[data-style="ink"] button:not(.chat-fab, .rail, .linkish, .name, .copy, .hist-del),
+[data-style="ink"] :is(.btnlike, .chip, .badge, .kind, .count, .ring-tag, .screens, .screens a, #model, .working, .build, .settled) { border-radius: 4px; }
+[data-style="ink"] :is(.wcard, .ask, .now-item, .talk-tile, .sheet-box, .menu-item, .msg, .notice, .fc-day, .today-list li, .around li, .shift,
+  .hist-row, .perm, .proposal, .tip, .toast, .reply-alert, .server-list li, .frost li, textarea, input[type="search"], .perm pre, .ember-game canvas) { border-radius: 3px; }
+[data-style="ink"] .talk details.unread { border-radius: 3px; }
+@media (min-width: 641px) { [data-style="ink"] .sheet { border-radius: 4px; border-color: var(--ink); } }
+[data-style="ink"] :is(.wcard, .ask, .now-item, .talk-tile, .today-list li, .around li) { background: var(--surface); border: 1px solid var(--line); }
+[data-style="ink"] .today-list li { border-left: 3px solid var(--ink); }
+[data-style="ink"] .today-more .today-list li { border-left-color: var(--line); }
+[data-style="ink"] .wcard.done { background: transparent; }
+[data-style="ink"] .tool.gardener { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+[data-style="ink"] .tool::before { display: none; }
+[data-style="ink"] .msg.user:not(.queued) { background: var(--ink); color: var(--bg); }
+[data-style="ink"] :is(#send, .chat-buttons .primary) { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+[data-style="ink"] body.claude-working #send { background: transparent; color: var(--ink); }
+[data-style="ink"] .chat { background: var(--bg); }
+[data-style="ink"] .chat-input textarea { background: var(--surface); }
+[data-style="ink"] .screens { background: none; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; gap: 14px; }
+[data-style="ink"] .screens a { padding: 4px 0; border-radius: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+[data-style="ink"] .screens a[aria-current="page"] { background: none; border-bottom-color: var(--clay); }
+[data-style="ink"] .build { box-shadow: none; }
+[data-style="ink"] .build::before { border-radius: 0; box-shadow: none; }
+
+/* the style picker, at the foot of the menu */
+.style-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+.style-pick .label { margin: 0 6px 0 0; }
