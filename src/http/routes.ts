@@ -67,9 +67,11 @@ export type RouteDeps = {
   vault: WritableVault;
   hasPassword: boolean;
   onVaultChange: (l: VaultChanged) => () => void;
+  /** Someone on the kin map wrote on Beeper, or was written to. Optional: without it the page hears of the vault only. */
+  onBeeperChange?: (l: (at: number) => void) => () => void;
 };
 
-export function routes({ vault, hasPassword, onVaultChange }: RouteDeps) {
+export function routes({ vault, hasPassword, onVaultChange, onBeeperChange }: RouteDeps) {
   return guardAll({
     "/login": {
       GET: (req) => (authed(req) ? Response.redirect("/", 303) : page("login.html")),
@@ -101,7 +103,9 @@ export function routes({ vault, hasPassword, onVaultChange }: RouteDeps) {
       let off = () => {};
       const stream = new ReadableStream({
         start(c) {
-          off = onVaultChange((at) => c.enqueue(sse({ type: "vault", at })));
+          const offVault = onVaultChange((at) => c.enqueue(sse({ type: "vault", at })));
+          const offBeeper = onBeeperChange?.((at) => c.enqueue(sse({ type: "beeper", at })));
+          off = () => (offVault(), offBeeper?.());
           c.enqueue(": hello\n\n");
           req.signal.addEventListener("abort", () => off());
         },

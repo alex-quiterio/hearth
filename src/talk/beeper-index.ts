@@ -38,6 +38,11 @@ export class BeeperIndex {
     this.db.close();
   }
 
+  /** The newest message row of any kind: it moves when a message arrives or leaves, and costs nothing to ask. */
+  newest(): number {
+    return (this.db.query(`select max(rowid) n from mx_room_messages`).get() as { n: number | null }).n ?? 0;
+  }
+
   /** Per direct chat since a time: messages, how many Alex sent, and the latest. */
   counts(since: number): CountRow[] {
     return this.db

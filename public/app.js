@@ -1325,10 +1325,28 @@ function listen() {
   es.onerror = () => { clearTimeout(timer); timer = setTimeout(load, 1000); };
   es.onmessage = (m) => {
     try {
-      if (JSON.parse(m.data).type === "vault") { clearTimeout(timer); timer = setTimeout(() => { watered.clear(); load(); }, 300); }
+      const type = JSON.parse(m.data).type;
+      if (type === "vault") { clearTimeout(timer); timer = setTimeout(() => { watered.clear(); load(); }, 300); }
+      // A kin person wrote on Beeper, or Alex wrote to one: the garden, Today and Talk catch up by themselves.
+      else if (type === "beeper") { clearTimeout(timer); timer = setTimeout(() => { load(); if (screen() === "talk") fetchTalk(); }, 300); }
     } catch {}
   };
 }
+
+/* Stay current without a refresh: catch up when the tab comes back after a while away (a sleeping
+   laptop or a backgrounded phone misses events), and when the day turns over while the page is open. */
+const STALE_MS = 60_000;
+let awayAt = 0;
+let shownDay = new Date().toDateString();
+function catchUp() {
+  if (document.hidden) { awayAt = Date.now(); return; }
+  const day = new Date().toDateString();
+  if (day !== shownDay || (awayAt && Date.now() - awayAt > STALE_MS)) load();
+  shownDay = day;
+  awayAt = 0;
+}
+document.addEventListener("visibilitychange", catchUp);
+setInterval(() => !document.hidden && catchUp(), 60_000);
 
 /* ---------- chat drawer: collapse to a rail ---------- */
 
