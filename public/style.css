@@ -382,6 +382,8 @@ body.claude-working #send { background: transparent; color: var(--moss); }
 .top { position: relative; }
 /* Their own row above the title, so a narrow pane beside the conversation never lays them over it. */
 .powers { order: -1; width: 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+#actions { display: contents; }
+#actions .power { display: inline-flex; align-items: center; justify-content: center; padding: 5px 9px; }
 .power { font-size: 12.5px; padding: 5px 11px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
 .power:hover { color: var(--clay-ink); border-color: var(--clay); }
 .stopped { max-width: 520px; margin: 10vh auto; padding: 0 16px; text-align: center; }
@@ -422,6 +424,12 @@ body.chat-collapsed .chat-resize { display: none; }
 @media (max-width: 900px) { .chat-resize { display: none; } }
 
 /* the main menu */
+.ico { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.2em; }
+[data-icon] { display: inline-flex; }
+.screens a, .menu-open, .style-pick .chip {  display: inline-flex; align-items: center; gap: 6px; }
+.menu-open::before { display: none; }
+.menu-group h3 .ico { margin-right: 4px; stroke-width: 1.8; }
+.chat-fab .ico { width: 24px; height: 24px; stroke-width: 1.8; }
 .menu-sheet { width: min(980px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
 .menu-sheet input[type="search"] { width: 100%; margin: 4px 0 6px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; }
 .menu-group h3 { font-size: 13px; font-family: Inter, sans-serif; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 16px 0 8px; }
@@ -442,7 +450,7 @@ body.chat-collapsed .chat-resize { display: none; }
 #innerScreen[hidden], #talkScreen[hidden], .screens a[hidden] { display: none; }
 #innerScreen .inner-cols { align-items: start; }
 #innerScreen .inner-cols:empty { display: none; }
-.inner-launch .menu-icon { font-size: 16px; }
+.inner-launch .menu-icon { font-size: 18px; color: var(--ink-2); padding-top: 1px; }
 .notes { margin: 0; padding-left: 18px; }
 .notes li { margin: 4px 0; }
 
@@ -650,9 +658,8 @@ button, a, .plant { touch-action: manipulation; -webkit-tap-highlight-color: tra
     font: 500 11px/1.2 Inter, system-ui, sans-serif; text-decoration: none;
   }
   .tabbar > a[hidden] { display: none; }
-  .tabbar span { font-size: 21px; line-height: 1.15; filter: grayscale(.6); opacity: .8; }
+  .tabbar [data-icon] { font-size: 22px; line-height: 1; height: 24px; display: grid; place-items: center; }
   .tabbar > a[aria-current="page"] { color: var(--ink); background: var(--surface-2); }
-  .tabbar > a[aria-current="page"] span { filter: none; opacity: 1; }
   /* The conversation button sits in the bar, still clay, still glowing while the AI buddy works. */
   .tabbar .chat-fab { position: static; flex: none; width: 52px; height: 48px; align-self: center; margin-left: 4px; border-radius: 16px; font-size: 22px; color: #fff; background: var(--clay); box-shadow: none; }
   /* The bar does what the top tabs and the menu button did. */
@@ -678,10 +685,11 @@ button, a, .plant { touch-action: manipulation; -webkit-tap-highlight-color: tra
   .powers { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 2px); right: 0; width: auto; gap: 8px; }
   .power { width: 38px; height: 38px; padding: 0; display: inline-grid; place-items: center; font-size: 17px; line-height: 1; }
   .power .power-text { display: none; }
+  #actions .power { padding: 0; }
   .power[hidden] { display: none; }
   .power[aria-pressed="true"] { border-color: var(--clay); background: color-mix(in srgb, var(--clay) 14%, transparent); position: relative; }
   .power[aria-pressed="true"]::after { content: ""; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
-  .brand { padding-right: 140px; }
+  .brand { padding-right: 186px; }
   .brand .today, .brand .rhythm { margin-right: -140px; }
   .panel { padding: 14px; border-radius: 16px; }
   .panel h2 { font-size: 20px; }

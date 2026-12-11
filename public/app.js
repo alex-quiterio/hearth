@@ -17,6 +17,30 @@ window.fetch = async (...args) => {
   return res;
 };
 
+// The menus' icons: thin line drawings in the text's own colour, one per screen and per plugin.
+const ICONS = {
+  inner: `<path d="M12 2.5c1.5 1.9 2.3 3.1 2.3 4.4a2.3 2.3 0 0 1-4.6 0c0-1.3.8-2.5 2.3-4.4z"/><rect x="8.5" y="11" width="7" height="10" rx="1.5"/>`,
+  kin: `<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>`,
+  talk: `<path d="M3 20h18M7 16v-5M12 16V5M17 16v-8"/>`,
+  refresh: `<path d="M20 11a8 8 0 0 0-14.3-4.6L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.6l1.7-2.1"/><path d="M20 20v-4.5h-4.5"/>`,
+  menu: `<path d="M4 7h16M4 12h16M4 17h10"/>`,
+  chat: `<path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.3-4A8 8 0 1 1 20 11.5z"/>`,
+  ask: `<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>`,
+  hearth: `<path d="M12 3c.6 3 5 5.2 5 10a5 5 0 0 1-10 0c0-2.6 1.4-4.2 2.5-5.6.3 1.7 1 2.6 2 2.6-.4-2.6 0-4.8.5-7z"/>`,
+  "inner-work": `<path d="M12 2.5c1.5 1.9 2.3 3.1 2.3 4.4a2.3 2.3 0 0 1-4.6 0c0-1.3.8-2.5 2.3-4.4z"/><rect x="8.5" y="11" width="7" height="10" rx="1.5"/>`,
+  thinking: `<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.8 10.6c.6.6.8 1.4.8 2.4h6c0-1 .2-1.8.8-2.4A6 6 0 0 0 12 3z"/>`,
+  homestead: `<path d="M12 21v-9"/><path d="M12 12C12 8 9 6 5 6c0 4 3 6 7 6zM12 10c0-3.5 2.5-6 7-6 0 4-3 6-7 6z"/>`,
+  craft: `<path d="m13 10-8.5 8.5a1.5 1.5 0 0 0 2 2.1L15 12"/><path d="m11 6 4-3.5 6.5 6.5L18 13z"/>`,
+  writing: `<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>`,
+  beeper: `<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6 8.5-6"/>`,
+  readings: `<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>`,
+  ink: `<path d="M12 3 6.5 12.5 12 21l5.5-8.5z"/><path d="M12 21v-6.6"/><circle cx="12" cy="12.6" r="1.6"/>`,
+  garden: `<path d="M5 20c0-9 5-15 15-15 0 10-6 15-14 15"/><path d="m5 20 9-9"/>`,
+  other: `<path d="M12 4l1.8 6.2L20 12l-6.2 1.8L12 20l-1.8-6.2L4 12l6.2-1.8z"/>`,
+};
+const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] ?? ICONS.other}</svg>`;
+for (const el of document.querySelectorAll("[data-icon]")) el.innerHTML = icon(el.dataset.icon);
+
 let S = null;
 let G = null; // garden, from the server or derived
 let placeFilter = "all";
@@ -130,7 +154,7 @@ function render() {
 
 
   $("#actions").innerHTML = config.actions
-    .map((a, i) => (/hearth/i.test(a.prompt) ? `<button class="tool gardener" data-action="${i}" title="${esc(a.hint ?? a.prompt)}">${esc(a.label)}</button>` : ""))
+    .map((a, i) => (/hearth/i.test(a.prompt) ? `<button class="power" data-action="${i}" title="${esc(a.hint ?? a.prompt)}" aria-label="${esc(a.label)}">${icon("refresh")}</button>` : ""))
     .join("");
   if ($("#menu").open) renderMenu();
 
@@ -565,8 +589,8 @@ function soilSection() {
 
 // The emergent-practice modes, shown under that skill in the main menu.
 const PRACTICE_MODES = [
-  ["🔮", "cast", "cast a spell"], ["✍️", "write a spell", "write a spell"], ["🌬️", "sit", "sit"], ["🫀", "feel", "feel"],
-  ["🤝", "woes", "woes check-in"], ["🌍", "the future", "write the future"], ["🌀", "circle", "circle"], ["🧺", "inventory", "inventory"],
+  ["cast", "cast a spell"], ["write a spell", "write a spell"], ["sit", "sit"], ["feel", "feel"],
+  ["woes", "woes check-in"], ["the future", "write the future"], ["circle", "circle"], ["inventory", "inventory"],
 ];
 const SKILL_MODES = { "/thinking:emergent-practice": PRACTICE_MODES };
 
@@ -969,10 +993,10 @@ const INNER_FALLBACK = [
 function innerLaunch() {
   const groups = MENU.filter((g) => g.plugin === "inner-work" || g.plugin === "thinking");
   const items = groups.length
-    ? groups.flatMap((g) => g.items.map((it) => [it.command, it.name, it.hint, g.icon]))
-    : INNER_FALLBACK.map(([c, n]) => [c, n, "", ""]);
-  return `<section class="panel inner-launch"><h2>Begin</h2><div class="menu">${items.map(([c, n, h, icon]) =>
-    `<button class="menu-item" data-run="${esc(c)}" title="${esc(c)}"><span class="menu-icon" aria-hidden="true">${icon}</span><span><span class="menu-name">${esc(n)}</span>${h ? `<span class="menu-hint">${esc(h)}</span>` : ""}</span></button>`).join("")}</div></section>`;
+    ? groups.flatMap((g) => g.items.map((it) => [it.command, it.name, it.hint, g.plugin]))
+    : INNER_FALLBACK.map(([c, n]) => [c, n, "", c.slice(1).split(":")[0]]);
+  return `<section class="panel inner-launch"><h2>Begin</h2><div class="menu">${items.map(([c, n, h, plugin]) =>
+    `<button class="menu-item" data-run="${esc(c)}" title="${esc(c)}"><span class="menu-icon">${icon(plugin)}</span><span><span class="menu-name">${esc(n)}</span>${h ? `<span class="menu-hint">${esc(h)}</span>` : ""}</span></button>`).join("")}</div></section>`;
 }
 
 function proprioceptionSection() {
@@ -1188,16 +1212,16 @@ function renderMenu() {
   const first = SCREEN_PLUGINS[screen()] ?? [];
   const rank = (g) => (first.includes(g.plugin) ? first.indexOf(g.plugin) : first.length);
   const groups = [...MENU].sort((a, b) => rank(a) - rank(b)).map((g) => {
-    const items = g.items.filter((it) => hit(it.name, it.hint, it.command, g.plugin, ...(SKILL_MODES[it.command] ?? []).map((m) => m[2])));
+    const items = g.items.filter((it) => hit(it.name, it.hint, it.command, g.plugin, ...(SKILL_MODES[it.command] ?? []).map((m) => m[1])));
     if (!items.length) return "";
-    return `<section class="menu-group"><h3>${g.icon} ${esc(g.plugin)}</h3><div class="menu">${items.map((it) => {
+    return `<section class="menu-group"><h3>${icon(g.plugin)} ${esc(g.plugin)}</h3><div class="menu">${items.map((it) => {
       const modes = SKILL_MODES[it.command];
       return `<div class="menu-cell"><button class="menu-item" data-run="${esc(it.command)}" title="${esc(it.command)}"><span><span class="menu-name">${esc(it.name)}</span><span class="menu-hint">${esc(it.hint)}</span></span></button>
-        ${modes ? `<div class="chips menu-modes">${modes.map(([icon, label, arg]) => `<button class="chip" data-run="${esc(`${it.command} ${arg}`)}">${icon} ${esc(label)}</button>`).join("")}</div>` : ""}</div>`;
+        ${modes ? `<div class="chips menu-modes">${modes.map(([label, arg]) => `<button class="chip" data-run="${esc(`${it.command} ${arg}`)}">${esc(label)}</button>`).join("")}</div>` : ""}</div>`;
     }).join("")}</div></section>`;
   }).join("");
   $("#menuBody").innerHTML =
-    (hearth ? `<section class="menu-group"><h3>🔥 hearth</h3><div class="menu">${hearth}</div></section>` : "") +
+    (hearth ? `<section class="menu-group"><h3>${icon("hearth")} hearth</h3><div class="menu">${hearth}</div></section>` : "") +
     (groups || (MENU.length ? "" : `<p class="muted">${esc(menuError || "No buchecha checkout found, so only the hearth's own actions are here.")}</p>`)) ||
     `<p class="muted">Nothing matches “${esc(q)}”.</p>`;
 }
@@ -1472,7 +1496,7 @@ function renderWork() {
   $("#chatStatus").textContent = status;
   document.title = `${asking ? "◆ Approve" : "● " + workText} · ${BASE_TITLE}`;
   const fab = $("#openChat");
-  if (fab) setFab(fab, asking ? "✋" : "💬", asking ? "Approve in Conversation" : `AI buddy is ${workText.toLowerCase()}…`);
+  if (fab) setFab(fab, asking ? "ask" : "chat", asking ? "Approve in Conversation" : `AI buddy is ${workText.toLowerCase()}…`);
 }
 function showWork() {
   if (!work) {
@@ -1487,8 +1511,8 @@ function showWork() {
   renderWork();
   scrollLog();
 }
-// The phone's conversation button is an emoji; what it means goes in its label. It glows while Claude works.
-function setFab(fab, emoji, label) { fab.textContent = emoji; fab.title = label; fab.setAttribute("aria-label", label); }
+// The phone's conversation button is an icon; what it means goes in its label. It glows while Claude works.
+function setFab(fab, name, label) { fab.innerHTML = icon(name); fab.title = label; fab.setAttribute("aria-label", label); }
 function setActivity(text) { workText = text; renderWork(); }
 
 function setRunning(on, status = "") {
@@ -1504,7 +1528,7 @@ function setRunning(on, status = "") {
   } else {
     work?.remove(); work = null;
     document.title = BASE_TITLE;
-    const fab = $("#openChat"); if (fab) setFab(fab, "💬", "Conversation");
+    const fab = $("#openChat"); if (fab) setFab(fab, "chat", "Conversation");
     $("#chatStatus").textContent = status || (sessionId ? "listening" : "");
   }
   updateRailDot();

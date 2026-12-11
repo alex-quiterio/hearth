@@ -23,17 +23,17 @@
           <p class="today" id="today"></p>
           <div class="rhythm" id="rhythm"></div>
           <nav class="screens" aria-label="Screens">
-            <a href="#inner" data-screen="inner">🕯️ Inner</a>
-            <a href="#kin" data-screen="kin">🫂 Kin</a>
-            <a href="#talk" data-screen="talk" hidden>📊 Talk</a>
+            <a href="#inner" data-screen="inner"><span data-icon="inner"></span>Inner</a>
+            <a href="#kin" data-screen="kin"><span data-icon="kin"></span>Kin</a>
+            <a href="#talk" data-screen="talk" hidden><span data-icon="talk"></span>Talk</a>
           </nav>
         </div>
         <div class="tools">
-          <button class="tool menu-open" id="menuOpen" title="Every command (⌘K)" aria-haspopup="dialog">☰ Menu</button>
-          <span id="actions"></span>
+          <button class="tool menu-open" id="menuOpen" title="Every command (⌘K)" aria-haspopup="dialog"><span data-icon="menu"></span>Menu</button>
         </div>
         <form id="logoutForm" method="post" action="/logout" hidden></form>
         <div class="powers">
+          <span id="actions"></span>
           <button class="power" id="autoLock" aria-pressed="false" hidden></button>
           <button class="power" id="logout" aria-label="Lock Hearth" title="Lock Hearth on this browser: the password opens it again" hidden><span aria-hidden="true">🔒</span><span class="power-text"> Lock</span></button>
           <button class="power" id="shutdown" hidden title="Stop the Hearth server" aria-label="Stop the Hearth server"><span aria-hidden="true">⏻</span><span class="power-text"> Stop server</span></button>
@@ -100,16 +100,16 @@
     <div id="menuBody"></div>
     <div class="style-pick" id="stylePick" role="group" aria-label="Style">
       <span class="label">Style</span>
-      <button type="button" class="chip" data-look="ink" title="Paper and ink: flat, ruled, one red accent">✒️ Ink</button>
-      <button type="button" class="chip" data-look="garden" title="Warm paper, moss and clay, soft cards">🌿 Garden</button>
+      <button type="button" class="chip" data-look="ink" title="Paper and ink: flat, ruled, one red accent"><span data-icon="ink"></span>Ink</button>
+      <button type="button" class="chip" data-look="garden" title="Warm paper, moss and clay, soft cards"><span data-icon="garden"></span>Garden</button>
     </div>
   </dialog>
   <nav class="tabbar only-mobile" aria-label="Screens">
-    <a href="#inner" data-screen="inner"><span aria-hidden="true">🕯️</span>Inner</a>
-    <a href="#kin" data-screen="kin"><span aria-hidden="true">🫂</span>Kin</a>
-    <a href="#talk" data-screen="talk" hidden><span aria-hidden="true">📊</span>Talk</a>
-    <button type="button" data-open-menu aria-haspopup="dialog"><span aria-hidden="true">☰</span>Menu</button>
-    <button class="chat-fab" id="openChat" title="Conversation" aria-label="Conversation">💬</button>
+    <a href="#inner" data-screen="inner"><span data-icon="inner"></span>Inner</a>
+    <a href="#kin" data-screen="kin"><span data-icon="kin"></span>Kin</a>
+    <a href="#talk" data-screen="talk" hidden><span data-icon="talk"></span>Talk</a>
+    <button type="button" data-open-menu aria-haspopup="dialog"><span data-icon="menu"></span>Menu</button>
+    <button class="chat-fab" id="openChat" title="Conversation" aria-label="Conversation"><span data-icon="chat"></span></button>
   </nav>
   <button class="build" id="serversOpen" title="Which Hearth server this is, and the others to connect to. Version: the commit checked out, + when there are uncommitted changes" aria-haspopup="dialog"><span>hearth</span> v<!--SHA--> <b id="serverHere"></b></button>
   <dialog class="sheet" id="servers" aria-label="Servers">
