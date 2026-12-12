@@ -383,6 +383,7 @@ body.claude-working #send { background: transparent; color: var(--moss); }
 /* Their own row above the title, so a narrow pane beside the conversation never lays them over it. */
 .powers { order: -1; width: 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 #actions { display: contents; }
+.power .ico { margin-right: 1px; }
 #actions .power { display: inline-flex; align-items: center; justify-content: center; padding: 5px 9px; }
 .power { font-size: 12.5px; padding: 5px 11px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
 .power:hover { color: var(--clay-ink); border-color: var(--clay); }
@@ -450,7 +451,7 @@ body.chat-collapsed .chat-resize { display: none; }
 #innerScreen[hidden], #talkScreen[hidden], .screens a[hidden] { display: none; }
 #innerScreen .inner-cols { align-items: start; }
 #innerScreen .inner-cols:empty { display: none; }
-.inner-launch .menu-icon { font-size: 18px; color: var(--ink-2); padding-top: 1px; }
+.inner-launch .menu-group:first-of-type h3 { margin-top: 6px; }
 .notes { margin: 0; padding-left: 18px; }
 .notes li { margin: 4px 0; }
 
@@ -503,9 +504,9 @@ body.chat-collapsed .chat-resize { display: none; }
 @media (prefers-reduced-motion: reduce) { .kindle-glyph { animation: none; } }
 @media (max-width: 560px) { .kindle { grid-template-columns: auto 1fr; } .kindle-buttons { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; } }
 
-/* The app version: the commit this server runs, as a small pill in the corner of every page. */
+/* The app version: the commit this server runs, as a small pill at the foot of every page, where it covers nothing. */
 .build {
-  position: fixed; left: 12px; bottom: 12px; z-index: 1; pointer-events: none;
+  margin: 40px 0 0; pointer-events: none;
   display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px;
   font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .02em; color: var(--ink-2);
   background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
@@ -514,6 +515,7 @@ body.chat-collapsed .chat-resize { display: none; }
 .build::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--clay); box-shadow: 0 0 6px var(--clay); }
 .build span { font-family: Fraunces, Georgia, serif; font-weight: 600; letter-spacing: 0; color: var(--ink); }
 button.build { pointer-events: auto; cursor: pointer; }
+body > .build { margin: 0 16px 24px; }
 button.build:hover { border-color: var(--muted); }
 .build b:not(:empty)::before { content: "· "; font-weight: 400; color: var(--muted); }
 .build b { font-weight: 600; color: var(--ink); }
@@ -667,7 +669,6 @@ button, a, .plant { touch-action: manipulation; -webkit-tap-highlight-color: tra
   .tools:not(:has(button:not(#menuOpen))) { display: none; }
   main { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 24px); }
   /* The version pill goes to the foot of the page instead of floating over it. */
-  .build { position: static; margin: 0 16px calc(var(--tabbar-h) + var(--safe-b) + 16px); }
   .chat { height: 88dvh; padding-bottom: var(--safe-b); z-index: 40; }
   .toast { bottom: calc(var(--tabbar-h) + var(--safe-b) + 12px); }
 }

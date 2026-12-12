@@ -35,8 +35,8 @@
         <div class="powers">
           <span id="actions"></span>
           <button class="power" id="autoLock" aria-pressed="false" hidden></button>
-          <button class="power" id="logout" aria-label="Lock Hearth" title="Lock Hearth on this browser: the password opens it again" hidden><span aria-hidden="true">🔒</span><span class="power-text"> Lock</span></button>
-          <button class="power" id="shutdown" hidden title="Stop the Hearth server" aria-label="Stop the Hearth server"><span aria-hidden="true">⏻</span><span class="power-text"> Stop server</span></button>
+          <button class="power" id="logout" aria-label="Lock Hearth" title="Lock Hearth on this browser: the password opens it again" hidden><span data-icon="lock"></span><span class="power-text"> Lock</span></button>
+          <button class="power" id="shutdown" hidden title="Stop the Hearth server" aria-label="Stop the Hearth server"><span data-icon="power"></span><span class="power-text"> Stop server</span></button>
         </div>
       </header>
       <div id="notices"></div>
@@ -55,6 +55,7 @@
       <div id="innerScreen" hidden></div>
 
       <div id="talkScreen" hidden></div>
+      <button class="build" id="serversOpen" title="Which Hearth server this is, and the others to connect to. Version: the commit checked out, + when there are uncommitted changes" aria-haspopup="dialog"><span>hearth</span> v<!--SHA--> <b id="serverHere"></b></button>
     </main>
 
     <aside class="chat" id="chat" aria-label="Conversation">
@@ -111,7 +112,6 @@
     <button type="button" data-open-menu aria-haspopup="dialog"><span data-icon="menu"></span>Menu</button>
     <button class="chat-fab" id="openChat" title="Conversation" aria-label="Conversation"><span data-icon="chat"></span></button>
   </nav>
-  <button class="build" id="serversOpen" title="Which Hearth server this is, and the others to connect to. Version: the commit checked out, + when there are uncommitted changes" aria-haspopup="dialog"><span>hearth</span> v<!--SHA--> <b id="serverHere"></b></button>
   <dialog class="sheet" id="servers" aria-label="Servers">
     <form method="dialog" class="sheet-close"><button class="ghost" aria-label="Close">✕</button></form>
     <h2>Servers</h2>

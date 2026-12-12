@@ -36,6 +36,9 @@ const ICONS = {
   readings: `<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>`,
   ink: `<path d="M12 3 6.5 12.5 12 21l5.5-8.5z"/><path d="M12 21v-6.6"/><circle cx="12" cy="12.6" r="1.6"/>`,
   garden: `<path d="M5 20c0-9 5-15 15-15 0 10-6 15-14 15"/><path d="m5 20 9-9"/>`,
+  lock: `<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>`,
+  timer: `<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3h4"/>`,
+  power: `<path d="M12 3v8"/><path d="M7 6.3a8 8 0 1 0 10 0"/>`,
   other: `<path d="M12 4l1.8 6.2L20 12l-6.2 1.8L12 20l-1.8-6.2L4 12l6.2-1.8z"/>`,
 };
 const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] ?? ICONS.other}</svg>`;
@@ -991,12 +994,12 @@ const INNER_FALLBACK = [
   ["/thinking:emergent", "Unstick a plan"], ["/thinking:atomic-notes", "Atomic notes"],
 ];
 function innerLaunch() {
-  const groups = MENU.filter((g) => g.plugin === "inner-work" || g.plugin === "thinking");
-  const items = groups.length
-    ? groups.flatMap((g) => g.items.map((it) => [it.command, it.name, it.hint, g.plugin]))
-    : INNER_FALLBACK.map(([c, n]) => [c, n, "", c.slice(1).split(":")[0]]);
-  return `<section class="panel inner-launch"><h2>Begin</h2><div class="menu">${items.map(([c, n, h, plugin]) =>
-    `<button class="menu-item" data-run="${esc(c)}" title="${esc(c)}"><span class="menu-icon">${icon(plugin)}</span><span><span class="menu-name">${esc(n)}</span>${h ? `<span class="menu-hint">${esc(h)}</span>` : ""}</span></button>`).join("")}</div></section>`;
+  const BEGIN = ["inner-work", "thinking"];
+  const loaded = MENU.filter((g) => BEGIN.includes(g.plugin));
+  const groups = loaded.length
+    ? loaded
+    : BEGIN.map((plugin) => ({ plugin, items: INNER_FALLBACK.filter(([c]) => c.startsWith(`/${plugin}:`)).map(([command, name]) => ({ command, name, hint: "" })) }));
+  return `<section class="panel inner-launch"><h2>Begin</h2>${groups.map((g) => menuGroup(g.plugin, g.items.map(menuCell).join(""))).join("")}</section>`;
 }
 
 function proprioceptionSection() {
@@ -1200,13 +1203,21 @@ const SCREEN_CHAT = {
   kin: ["Pick a person from Today or the map to write, tend or repair, or ask who needs you this week.", "Ask about someone, or who to reach…"],
   talk: ["Ask what the shifts mean, or who to answer first.", "Ask about who you talk to…"],
 };
+// One command, and one plugin's group of them: the menu sheet and the Inner screen's Begin list are built from the same two pieces.
+function menuCell(it) {
+  const modes = SKILL_MODES[it.command];
+  return `<div class="menu-cell"><button class="menu-item" data-run="${esc(it.command)}" title="${esc(it.command)}"><span><span class="menu-name">${esc(it.name)}</span>${it.hint ? `<span class="menu-hint">${esc(it.hint)}</span>` : ""}</span></button>
+    ${modes ? `<div class="chips menu-modes">${modes.map(([label, arg]) => `<button class="chip" data-run="${esc(`${it.command} ${arg}`)}">${esc(label)}</button>`).join("")}</div>` : ""}</div>`;
+}
+const menuGroup = (plugin, cells) => `<section class="menu-group"><h3>${icon(plugin)} ${esc(plugin)}</h3><div class="menu">${cells}</div></section>`;
+
 function renderMenu() {
   const q = $("#menuSearch").value.trim().toLowerCase();
   const hit = (...xs) => !q || xs.some((x) => String(x ?? "").toLowerCase().includes(q));
   const hearth = (S?.config.actions ?? [])
     .map((a, i) => ({ a, i }))
     .filter(({ a }) => hit(a.label, a.hint, a.prompt))
-    .map(({ a, i }) => `<button class="menu-item" data-action="${i}"><span><span class="menu-name">${esc(a.label)}</span><span class="menu-hint">${esc(a.hint ?? "")}</span></span></button>`)
+    .map(({ a, i }) => `<div class="menu-cell"><button class="menu-item" data-action="${i}"><span><span class="menu-name">${esc(a.label)}</span>${a.hint ? `<span class="menu-hint">${esc(a.hint)}</span>` : ""}</span></button></div>`)
     .join("");
   // The current screen's plugins come first; the rest keep their order.
   const first = SCREEN_PLUGINS[screen()] ?? [];
@@ -1214,14 +1225,10 @@ function renderMenu() {
   const groups = [...MENU].sort((a, b) => rank(a) - rank(b)).map((g) => {
     const items = g.items.filter((it) => hit(it.name, it.hint, it.command, g.plugin, ...(SKILL_MODES[it.command] ?? []).map((m) => m[1])));
     if (!items.length) return "";
-    return `<section class="menu-group"><h3>${icon(g.plugin)} ${esc(g.plugin)}</h3><div class="menu">${items.map((it) => {
-      const modes = SKILL_MODES[it.command];
-      return `<div class="menu-cell"><button class="menu-item" data-run="${esc(it.command)}" title="${esc(it.command)}"><span><span class="menu-name">${esc(it.name)}</span><span class="menu-hint">${esc(it.hint)}</span></span></button>
-        ${modes ? `<div class="chips menu-modes">${modes.map(([label, arg]) => `<button class="chip" data-run="${esc(`${it.command} ${arg}`)}">${esc(label)}</button>`).join("")}</div>` : ""}</div>`;
-    }).join("")}</div></section>`;
+    return menuGroup(g.plugin, items.map(menuCell).join(""));
   }).join("");
   $("#menuBody").innerHTML =
-    (hearth ? `<section class="menu-group"><h3>${icon("hearth")} hearth</h3><div class="menu">${hearth}</div></section>` : "") +
+    (hearth ? menuGroup("hearth", hearth) : "") +
     (groups || (MENU.length ? "" : `<p class="muted">${esc(menuError || "No buchecha checkout found, so only the hearth's own actions are here.")}</p>`)) ||
     `<p class="muted">Nothing matches “${esc(q)}”.</p>`;
 }
@@ -1937,7 +1944,7 @@ let lastInput = Date.now();
 let autoLock = store.get("hearth.autoLock") === "1";
 function showAutoLock() {
   const b = $("#autoLock");
-  b.innerHTML = `<span aria-hidden="true">⏱</span><span class="power-text"> Auto-lock ${autoLock ? "on" : "off"}</span>`;
+  b.innerHTML = `${icon("timer")}<span class="power-text"> Auto-lock ${autoLock ? "on" : "off"}</span>`;
   b.setAttribute("aria-label", autoLock ? "Auto-lock is on" : "Auto-lock is off");
   b.title = autoLock
     ? `Locks this browser after ${lockAfter()} seconds with no input. Click to turn it off`

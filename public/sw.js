@@ -18,11 +18,17 @@ async function knownServers() {
 
 const page = (others) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#c4572e"><title>Hearth</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0e1916;color:#ede5d3;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:16px}
-h1{font:600 28px Georgia,serif;margin:0 0 6px}p{color:#8e8a7b;margin:0 0 18px}button{font:inherit;padding:10px 18px;border-radius:999px;border:0;background:#e07a50;color:#fff}
-ul{list-style:none;margin:0 auto 18px;padding:0;max-width:360px;text-align:left}li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #23302b}
-li i{width:9px;height:9px;border-radius:50%;background:#8e8a7b;flex:none}li i.up{background:#7fb069}li i.down{background:#c4572e}
-li span{flex:1;min-width:0}li small{display:block;color:#8e8a7b;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+<script>let look; try { look = localStorage.getItem("hearth.style"); } catch {} if (look !== "garden") document.documentElement.dataset.style = "ink";</script>
+<style>:root{--bg:#f3ead9;--ink:#2c2820;--muted:#857b69;--line:#e2d5bc;--go:#c4572e;--on:#fff;--up:#4d7a39;--down:#c4572e;--r:999px;color-scheme:light dark}
+:root[data-style=ink]{--bg:#f7f5f0;--ink:#16150f;--muted:#77746a;--line:#d9d5ca;--go:#16150f;--on:#f7f5f0;--up:#2f5d3a;--down:#c8371d;--r:4px}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1916;--ink:#ede5d3;--muted:#8e8a7b;--line:#24382f;--go:#e07a50;--on:#fff;--up:#7fb86a;--down:#e07a50}
+:root[data-style=ink]{--bg:#0f0f0e;--ink:#ecebe6;--muted:#8a887f;--line:#30302c;--go:#ecebe6;--on:#0f0f0e;--up:#7fb878;--down:#e2553a}}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;text-align:center;padding:16px}
+h1{font:600 28px Georgia,serif;margin:0 0 6px}p{color:var(--muted);margin:0 0 18px}button{font:inherit;padding:10px 18px;border-radius:var(--r);border:0;background:var(--go);color:var(--on)}
+[data-style=ink] h1{font-weight:400}
+ul{list-style:none;margin:0 auto 18px;padding:0;max-width:360px;text-align:left}li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+li i{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}li i.up{background:var(--up)}li i.down{background:var(--down)}
+li span{flex:1;min-width:0}li small{display:block;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis}
 li a{text-decoration:none;font-size:22px;padding:4px 8px}</style></head>
 <body><main><h1 id="h">🔥 Finding the hearth…</h1><p id="p">This server can't be reached, so trying the others.</p>
 <ul id="list"></ul><button onclick="location.reload()">Try again</button></main>
