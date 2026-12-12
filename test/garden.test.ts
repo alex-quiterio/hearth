@@ -9,6 +9,7 @@ import { mapDate, nextBirthday } from "../src/kin/person";
 import { openDrafts, threadSections, threadState } from "../src/conversations/thread";
 import { thirstOf } from "../src/garden/thirst";
 import { gardenFor } from "../src/app/dashboard";
+import { notOnMap } from "../src/hearth/hearth-config";
 import { waterPlant as water } from "../src/app/tend";
 import type { Person } from "../src/kin/person";
 
@@ -180,5 +181,33 @@ describe("watering", () => {
     const text = await log(dir);
     expect(text).toContain("Outcome: went, 2026-10-07.");
     expect(text).toContain("- **Tended · Rui Teste** 2026-10-09, from Hearth.");
+  });
+});
+
+describe("pinned and watched names that match nobody on the Kin map", () => {
+  const people = [{ name: "Ana Exemplo" }, { name: "Inês Pinhal" }];
+
+  test("a name with a comma suffix, and someone removed from the map, are reported", () => {
+    const config = {
+      pinned: [{ name: "Ana Exemplo, her father" }, { name: "ana exemplo " }],
+      watch: [{ name: "Gone Person", why: "moved away" }, { name: "Ine\u0302s Pinhal" }],
+    };
+    expect(notOnMap(config, people)).toEqual(["Ana Exemplo, her father", "Gone Person"]);
+  });
+
+  test("a name is reported once, and a loose `- Name` entry counts", () => {
+    const config = { pinned: ["Zé", { name: "zé" }] as never, watch: [{ name: "Zé" }, { name: "" }] };
+    expect(notOnMap(config, people)).toEqual(["Zé"]);
+  });
+
+  test("the dashboard carries the list, empty when every name is on the map", async () => {
+    expect((await state(FIXTURE, TODAY)).config.notOnMap).toEqual([]);
+    const root = await mkdtemp(join(tmpdir(), "hearth-names-"));
+    await cp(FIXTURE, root, { recursive: true });
+    const file = join(root, "4 - Archive/kin/Hearth.md");
+    await Bun.write(file, (await Bun.file(file).text()).replace("name: Marco Silent", "name: Marco"));
+    const s = await state(root, TODAY);
+    expect(s.config.notOnMap).toEqual(["Marco"]);
+    expect(s.config.pinned).toEqual([{ name: "Ana Exemplo", why: "the call keeps slipping" }]);
   });
 });

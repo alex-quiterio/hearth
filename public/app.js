@@ -164,6 +164,7 @@ function render() {
   const notices = [];
   if (!config.exists) notices.push(`No <code>${esc(config.path)}</code> yet, so the hearth runs on defaults.`);
   if (config.error) notices.push(`Hearth.md: ${esc(config.error)}`);
+  if (config.notOnMap?.length) notices.push(`Hearth.md: not on the Kin map: ${config.notOnMap.map(esc).join(", ")}`);
   if (!kin.exists) notices.push(`No Kin map yet. Run <code>/kin:map</code> to draw the first one.`);
   $("#notices").innerHTML = notices.map((n) => `<div class="notice">${n}</div>`).join("");
 
@@ -534,15 +535,20 @@ function frostSection() {
   const { pinned, watch } = S.config;
   if (!pinned.length && !watch.length) return "";
   const ws = [...watch].sort((a, b) => (day(a.until) || "9999").localeCompare(day(b.until) || "9999"));
+  // A name that matches nobody on the Kin map has no sheet to open, so it reads as plain text.
+  const strangers = new Set((S.config.notOnMap ?? []).map((n) => n.toLowerCase()));
+  const who = (name) => (strangers.has(String(name).normalize("NFC").trim().toLowerCase())
+    ? `<span class="name" title="Not on the Kin map">${esc(name)}</span>`
+    : `<button class="linkish name" data-sheet="${esc(name)}">${esc(name)}</button>`);
   const row = (w) => {
     const n = daysUntil(w.until);
     const when = n == null ? "" : n < 0 ? "passed" : n === 0 ? "today" : `in ${n} day${n === 1 ? "" : "s"}`;
-    return `<li class="${n != null && n <= 7 ? "near" : ""}"><button class="linkish name" data-sheet="${esc(w.name)}">${esc(w.name)}</button>
+    return `<li class="${n != null && n <= 7 ? "near" : ""}">${who(w.name)}
       ${w.until ? `<span class="when">${esc(day(w.until))} · ${when}</span>` : ""}<div class="why">${esc(w.why ?? "")}</div></li>`;
   };
   const anchors = pinned.map((p) => (typeof p === "string" ? { name: p } : p));
   return `<section class="panel"><h2>Focus</h2>
-    ${anchors.length ? `<div class="label">Pinned</div><ul class="frost anchors">${anchors.map((a) => `<li><button class="linkish name" data-sheet="${esc(a.name)}">${esc(a.name)}</button><div class="why">${esc(a.why ?? "")}</div></li>`).join("")}</ul>` : ""}
+    ${anchors.length ? `<div class="label">Pinned</div><ul class="frost anchors">${anchors.map((a) => `<li>${who(a.name)}<div class="why">${esc(a.why ?? "")}</div></li>`).join("")}</ul>` : ""}
     ${ws.length ? `<div class="label">Watching</div><ul class="frost">${ws.map(row).join("")}</ul>` : ""}
   </section>`;
 }

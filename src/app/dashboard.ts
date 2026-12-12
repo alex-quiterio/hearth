@@ -17,6 +17,7 @@ import { gatherEmbers } from "../inner/embers";
 import { latestOutputs } from "../inner/outputs";
 import { loadExperiments, loadOutputs } from "../inner/inner-repository";
 import { loadHearthConfig } from "../hearth/hearth-repository";
+import { notOnMap } from "../hearth/hearth-config";
 import { forecast } from "../forecast/forecast";
 import { beeperOn, shifts } from "../talk/talk-service";
 import { configView, emberView, excerptView, gardenView, kinView, tendingView } from "./views";
@@ -124,7 +125,8 @@ export async function dashboard(vault: Vault, today = todayIs(), chatsFor: (kin:
 
   return {
     vaultName: config.vault.name,
-    config: configView(hearth),
+    // With no Kin map every name would be a stranger, and the page already says the map is missing.
+    config: { ...configView(hearth), notOnMap: kin.exists ? notOnMap(hearth, people) : [] },
     kin,
     inner: {
       psychology: excerptView(psychology && excerpt(psychology, PSYCHOLOGY_SECTIONS)),

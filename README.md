@@ -93,6 +93,10 @@ other years.
 
 Hearth never needs a refresh. It already reloads when the vault changes; it also watches Beeper's index, and when someone on the kin map writes, or you write to one of them, the garden, Today and Talk catch up within about ten seconds. Answer someone in Beeper and they leave Today, counted as tended, with no button to press. The page also catches up when you come back to its tab after a minute or more away, and when the day turns over while it is open.
 
+## Names that match nobody
+
+`pinned` and `watch` in Hearth.md are matched to Kin map people by name. A name that matches nobody (a typo, a nickname, "Name, their father", someone since removed from the map) gets a notice at the top, "Hearth.md: not on the Kin map: …", and shows in Focus as plain text.
+
 ## Today
 
 The Kin screen opens on **Today**: the five people most worth reaching today, from every signal at once. Waiting on your reply (longest past their window first), a birthday within two days, this week's tending, a draft from the last week, a watch ending within two days, and core or close people gone thirsty. Pinned people and anyone **around now** (from Rhythms) move up. Each row leads with its strongest reason and the matching button (Reply, Write or Finish, handed to `/beeper:thread-reply` with their best hours), plus Tended and **Not today**, which hides them until tomorrow in this browser. Someone tended today drops off, and the heading counts them.

@@ -1,4 +1,5 @@
 import { sectionText, type Note } from "../shared/note";
+import { sameName } from "../shared/names";
 
 // Hearth.md: the dashboard's own configuration, kept in the vault and edited by the skills
 // (kin:hearth, the kin skills, jung-therapist), never by Hearth.
@@ -37,6 +38,24 @@ export function servers(raw: unknown): string[] {
     } catch {}
   }
   return out;
+}
+
+/**
+ * The pinned and watched names that match nobody on the Kin map, each once, in the order written.
+ * Skills write these names by hand: a typo, a nickname, "Name, their father" or someone since
+ * removed from the map all leave a name that silently marks no plant.
+ */
+export function notOnMap(config: Pick<HearthConfig, "pinned" | "watch">, people: { name: string }[]): string[] {
+  const known = new Set(people.map((p) => sameName(p.name)));
+  const out = new Map<string, string>();
+  for (const entry of [...config.pinned, ...config.watch] as unknown[]) {
+    // An entry is `- name: X` or, written loosely, just `- X`.
+    const name = typeof entry === "string" ? entry : (entry as { name?: unknown } | null)?.name;
+    if (typeof name !== "string" || !name.trim()) continue;
+    const key = sameName(name);
+    if (!known.has(key) && !out.has(key)) out.set(key, name.trim());
+  }
+  return [...out.values()];
 }
 
 export function parseHearthConfig(note: Note | null, path: string): HearthConfig {
