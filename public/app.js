@@ -60,7 +60,7 @@ async function load() {
   clearTimeout(retry);
   if (stopped) return;
   try {
-    const res = await fetch("/api/state");
+    const res = await fetch(document.hidden ? "/api/state" : "/api/state?seen=1");
     if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
     S = await res.json();
     G = S.garden ?? deriveGarden(S);
@@ -69,6 +69,7 @@ async function load() {
     showAutoLock();
     for (const n of watered) applyWater(n);
     render();
+    if (S.refresh) refreshAfterAway(S.away);
     downSince = null;
     navigator.serviceWorker?.controller?.postMessage({ servers: S.config.servers ?? [] });
   } catch (e) {
@@ -613,6 +614,12 @@ function thinkingSection() {
   if (!t) return "";
   const today = new Date().toISOString().slice(0, 10);
   const woes = (t.woes ?? []).map((w) => `<button class="chip" title="${esc(w.rhythm || "woe")}" data-run="/thinking:emergent-practice woes check-in with ${esc(w.name)}">${esc(w.name)}${w.rhythm ? ` <span class="muted">${esc(w.rhythm)}</span>` : ""}</button>`).join("");
+  // Who is a woe is private: under the veil only the count shows, and the names are not in the page at all.
+  const woeCount = (t.woes ?? []).length;
+  const woesVeiled = S.config.innerVeiled && !unveiled;
+  const woesRow = !woes ? "" : woesVeiled
+    ? `<div class="label">Woes</div><div class="chips"><button class="chip" data-unveil title="Tap to unveil">${woeCount} ${woeCount === 1 ? "woe" : "woes"} · tap to unveil</button></div>`
+    : `<div class="label">Woes ${S.config.innerVeiled ? `<button class="tiny ghost" data-veil>veil again</button>` : ""}</div><div class="chips">${woes}</div>`;
   const spells = t.spells.map((n) => `<button class="chip" data-run="/thinking:emergent-practice cast my spell &quot;${esc(n)}&quot;">${esc(n)}</button>`).join("");
   const exp = t.experiments.map((e) => {
     const due = e.listenOn && e.listenOn <= today;
@@ -630,7 +637,7 @@ function thinkingSection() {
         ${t.recent ? `<div class="label">Lately</div><div class="html">${t.recent}</div>` : ""}
       </div>
       <div>
-        ${woes ? `<div class="label">Woes</div><div class="chips">${woes}</div>` : ""}
+        ${woesRow}
         ${spells ? `<div class="label">Spellbook</div><div class="chips">${spells}</div>` : ""}
         ${exp ? `<div class="label">Experiments</div><ul>${exp}</ul>` : ""}
       </div>
@@ -1384,6 +1391,16 @@ function catchUp() {
   awayAt = 0;
 }
 document.addEventListener("visibilitychange", catchUp);
+
+/* Back after two days or more (the server counts visits across every browser): the dashboard's own note is
+   stale too, so /kin:hearth starts by itself. With a conversation in the panel it asks first instead of replacing it. */
+function refreshAfterAway(days) {
+  if (running || proposal) return;
+  const prompt = S.config.actions.find((a) => /hearth/i.test(a.prompt))?.prompt ?? "/kin:hearth";
+  toast(`${days} days away: catching the hearth up.`);
+  if (hasThread()) startNew(prompt);
+  else { openChat(); send(prompt); }
+}
 setInterval(() => !document.hidden && catchUp(), 60_000);
 
 /* ---------- chat drawer: collapse to a rail ---------- */

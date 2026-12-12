@@ -74,6 +74,7 @@ src/
   inner/             proprioception, practice and spells, experiments, embers, thinking outputs
   hearth/            Hearth.md as the dashboard's config
   forecast/          the next 14 days and the moon
+  nudge/             the daily notification, and how long since the last visit
   talk/              Beeper's index (adapter) and what its rows mean (shifts, unread, rhythms)
   chat/              the permission policy, the Allow/Deny bridge, the Claude Code session, history
   skills/ attachments/ access/
@@ -93,9 +94,15 @@ other years.
 
 Hearth never needs a refresh. It already reloads when the vault changes; it also watches Beeper's index, and when someone on the kin map writes, or you write to one of them, the garden, Today and Talk catch up within about ten seconds. Answer someone in Beeper and they leave Today, counted as tended, with no button to press. The page also catches up when you come back to its tab after a minute or more away, and when the day turns over while it is open.
 
+## A nudge a day, and catching up after time away
+
+Once a day, from 09:00 (`HEARTH_NUDGE_AT`, "HH:MM"), the Mac running Hearth shows a notification to come and reflect or reach someone. It is skipped on a day Hearth was already opened, and it never names a person or quotes the vault: it says whether a question is waiting, how many drafts wait, and how many days you have been away. With `terminal-notifier` installed a click opens Hearth. `HEARTH_NUDGE=off` turns it off.
+
+The server keeps when the page was last open and in front (two timestamps in `~/.config/hearth/presence.json`, counted across every browser). Come back after two days or more and Hearth starts `/kin:hearth` by itself, so pinned, watch and Now catch up with what the skills wrote meanwhile. With a conversation still in the panel it asks first.
+
 ## A question to carry
 
-The Inner work panel opens with one open question from Own psychology, a new one each day. It is read from the list items under the sections named "Open questions…", "What is still open" and "Question raised…", taken in turn, so each comes back once every as-many days as there are questions. **Sit with it** hands it to `/inner-work:jung-therapist`. It sits under the same veil as the rest of the panel.
+The Inner work panel opens with one open question from Own psychology, a new one each day. It is read from the list items under the sections named "Open questions…", "What is still open" and "Question raised…", taken in turn, so each comes back once every as-many days as there are questions. **Sit with it** hands it to `/inner-work:jung-therapist`. It sits under the same veil as the rest of the panel. So does the Woes row of the Practice panel: veiled, it shows only a count, and the names are not in the page.
 
 ## Names that match nobody
 

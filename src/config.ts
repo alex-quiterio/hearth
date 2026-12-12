@@ -30,6 +30,13 @@ export const config = {
     enabled: () => process.env.HEARTH_BEEPER !== "off",
   },
   pluginsDir: env.HEARTH_PLUGINS_DIR ?? join(homedir(), "code/alex-quiterio/buchecha/plugins"),
+  nudge: {
+    /** The daily notification to come and reflect; HEARTH_NUDGE=off turns it off. */
+    enabled: env.HEARTH_NUDGE !== "off",
+    /** Local time, "HH:MM". */
+    at: env.HEARTH_NUDGE_AT ?? "09:00",
+    presenceFile: env.HEARTH_PRESENCE_FILE ?? join(homedir(), ".config/hearth/presence.json"),
+  },
   authFile: env.HEARTH_AUTH_FILE ?? join(homedir(), ".config/hearth/auth.json"),
   /** Read when first asked, so a test can point it elsewhere before it loads the attachments. */
   get attachDir() {

@@ -4,7 +4,9 @@ import { fsVault } from "./vault/vault";
 import { WATCHED } from "./vault/layout";
 import { watchVault } from "./vault/watcher";
 import { watchBeeper } from "./talk/beeper-watcher";
-import { beeperPulse } from "./app/dashboard";
+import { beeperPulse, dashboard } from "./app/dashboard";
+import { presenceStore } from "./nudge/presence-repository";
+import { startNudger } from "./nudge/nudger";
 import { sweepAttachments } from "./attachments/attachments";
 import { loadAuth, AUTH_FILE } from "./access/auth";
 import { routes } from "./http/routes";
@@ -20,13 +22,26 @@ setInterval(sweepAttachments, 3600 * 1000);
 
 const hasPassword = await loadAuth();
 
+const presence = presenceStore();
+const url = `http://127.0.0.1:${config.server.port}`;
+if (config.nudge.enabled)
+  startNudger({
+    presence,
+    at: config.nudge.at,
+    url,
+    facts: async () => {
+      const d = await dashboard(vault);
+      return { question: !!d.inner.question, drafts: d.drafts.length };
+    },
+  });
+
 Bun.serve({
   hostname: "127.0.0.1", // never off this machine: the vault holds inner work
   port: config.server.port,
   idleTimeout: 0,
-  routes: routes({ vault, hasPassword, onVaultChange: watcher.subscribe, onBeeperChange: beeper.subscribe }),
+  routes: routes({ vault, hasPassword, onVaultChange: watcher.subscribe, onBeeperChange: beeper.subscribe, visit: presence.visit }),
   fetch: () => new Response("not found", { status: 404 }),
 });
 
-console.log(`hearth · vault ${vault.root}\n        http://127.0.0.1:${config.server.port}`);
+console.log(`hearth · vault ${vault.root}\n        ${url}`);
 if (!hasPassword) console.log(`        no password set (${AUTH_FILE}): run \`bun run password\` before sharing it beyond this Mac`);

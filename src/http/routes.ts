@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { config } from "../config";
 import type { WritableVault } from "../vault/vault";
 import { dashboard, kinIdentities } from "../app/dashboard";
+import { AWAY_DAYS, awayDays } from "../nudge/nudge";
 import { tend } from "../app/tend";
 import { chat, listModels, stop } from "../chat/session";
 import { answerPermission } from "../chat/permission-bridge";
@@ -69,9 +70,11 @@ export type RouteDeps = {
   onVaultChange: (l: VaultChanged) => () => void;
   /** Someone on the kin map wrote on Beeper, or was written to. Optional: without it the page hears of the vault only. */
   onBeeperChange?: (l: (at: number) => void) => () => void;
+  /** Stamps a visit and returns when the one before it was. */
+  visit?: (now?: number) => Promise<number | null>;
 };
 
-export function routes({ vault, hasPassword, onVaultChange, onBeeperChange }: RouteDeps) {
+export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visit }: RouteDeps) {
   return guardAll({
     "/login": {
       GET: (req) => (authed(req) ? Response.redirect("/", 303) : page("login.html")),
@@ -87,8 +90,12 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange }: Ro
     "/favicon.ico": asset("favicon.svg", { headers: { "content-type": "image/svg+xml" } }),
     ...Object.fromEntries(APP_FILES.map((f) => [`/${f}`, asset(f, APP_HEADERS[f])])),
 
-    "/api/state": async (req) =>
-      Response.json({ ...(await dashboard(vault)), auth: hasPassword, lockAfter: config.server.lockAfter, local: onThisMac(req), beeper: beeperOn() }),
+    "/api/state": async (req) => {
+      // The page says "seen" only when it is open and in front; a reload in a background tab is not a visit.
+      const now = Date.now();
+      const away = visit && new URL(req.url).searchParams.has("seen") ? awayDays(await visit(now), now) : 0;
+      return Response.json({ ...(await dashboard(vault)), auth: hasPassword, lockAfter: config.server.lockAfter, local: onThisMac(req), beeper: beeperOn(), away, refresh: away >= AWAY_DAYS });
+    },
     "/api/menu": async () => Response.json(await menu()),
 
     "/api/talk": (req) => beeper(() => talk(Math.min(3650, Math.max(1, Number(new URL(req.url).searchParams.get("days")) || 90)))),

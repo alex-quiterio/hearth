@@ -7,7 +7,7 @@
     "dev": "bun --watch src/server.ts",
     "check": "tsc --noEmit && node --check public/app.js",
     "test": "bun test",
-    "demo": "HEARTH_VAULT=test/fixtures/vault HEARTH_PORT=4748 bun src/server.ts",
+    "demo": "HEARTH_NUDGE=off HEARTH_PRESENCE_FILE=/tmp/hearth-demo-presence.json HEARTH_VAULT=test/fixtures/vault HEARTH_PORT=4748 bun src/server.ts",
     "smoke": "bun scripts/smoke.ts",
     "password": "bun scripts/password.ts"
   },
