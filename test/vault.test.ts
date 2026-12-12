@@ -107,6 +107,18 @@ describe("inner work and tending", () => {
     expect(s.inner.territory?.sections.map((x) => x.heading)).toEqual(["Where he lives now", "Where to walk next"]);
   });
 
+  test("one open question from Own psychology is carried each day, in turn", async () => {
+    // Three open questions in the fixture, one a day, in the order written, round and round.
+    const carried = async (d: string) => (await state(VAULT, d)).inner.question;
+    const first = (await carried("2026-10-09"))!;
+    expect(first.of).toBe(3);
+    const all = [first, (await carried("2026-10-10"))!, (await carried("2026-10-11"))!].map((q) => q.text);
+    expect([...all].sort()).toEqual(["**The well.** Is it empty, or only deep?", "What does the water want?", "Who taught the jaw to hold?\nIt started before the meetings."]);
+    expect((await carried("2026-10-12"))!.text).toBe(first.text);
+    const well = [first, (await carried("2026-10-10"))!, (await carried("2026-10-11"))!].find((q) => q.text.includes("well"))!;
+    expect(well).toMatchObject({ from: "Question raised", html: expect.stringContaining("<strong>The well.</strong>") });
+  });
+
   test("tending shows the latest blocks", () => {
     expect(s.tending?.latest.map((b) => b.heading)).toEqual(["2026-W40 · 2026-09-28", "2026-W41 · 2026-10-06"]);
   });

@@ -14,6 +14,7 @@ import { excerpt, PSYCHOLOGY_SECTIONS, TERRITORY_SECTIONS } from "../inner/psych
 import { moments, newestFirst, weekly } from "../inner/proprioception";
 import { datedPractices, practiceDays, practiceEntries, practicesHeld, spellbook } from "../inner/practice";
 import { gatherEmbers } from "../inner/embers";
+import { openQuestions, questionFor } from "../inner/questions";
 import { latestOutputs } from "../inner/outputs";
 import { loadExperiments, loadOutputs } from "../inner/inner-repository";
 import { loadHearthConfig } from "../hearth/hearth-repository";
@@ -115,6 +116,8 @@ export async function dashboard(vault: Vault, today = todayIs(), chatsFor: (kin:
     notes: latestOutputs(outputs),
   };
 
+  const carried = questionFor(openQuestions(psychology), today);
+
   const embers = gatherEmbers({
     moments: allMoments,
     practices: datedPractices(practiceLog),
@@ -131,6 +134,8 @@ export async function dashboard(vault: Vault, today = todayIs(), chatsFor: (kin:
     inner: {
       psychology: excerptView(psychology && excerpt(psychology, PSYCHOLOGY_SECTIONS)),
       territory: excerptView(territory && excerpt(territory, TERRITORY_SECTIONS)),
+      // Today's open question from Own psychology: as private as the note, so the page keeps it under the same veil.
+      question: carried && { ...carried, html: md(carried.text) },
     },
     tending: tendingView(tendingNote),
     thinking,

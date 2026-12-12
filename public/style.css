@@ -232,6 +232,11 @@ button.name { cursor: pointer; } button.name:hover { color: var(--clay-ink); }
 .veil-cover { display: none; }
 .veil.veiled .veil-cover { display: grid; place-items: center; position: absolute; inset: 0; }
 .inner-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+/* today's open question, across the top of the Inner work panel */
+.carry { grid-column: 1 / -1; padding: 12px 14px; border-left: 3px solid var(--amber); background: var(--surface-2); border-radius: 0 10px 10px 0; }
+.carry .label { margin-top: 0; }
+.carry .html { font-family: Fraunces, Georgia, serif; font-size: 18px; line-height: 1.4; margin-bottom: 8px; }
+[data-style="ink"] .carry { border-radius: 0; background: none; border-left-color: var(--clay); }
 .soil { background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--t-wilting) 8%, var(--surface))); }
 .journal summary { cursor: pointer; list-style: none; }
 .journal summary::-webkit-details-marker { display: none; }

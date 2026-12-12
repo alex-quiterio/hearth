@@ -588,10 +588,15 @@ function soilSection() {
   const col = (title, note) =>
     note ? `<div><div class="label">${esc(title)}${note.updated ? ` · ${esc(day(note.updated))}` : ""}</div>
       ${note.sections.map((s) => `<h3>${esc(s.heading)}</h3><div class="html">${s.html}</div>`).join("")}</div>` : "";
+  // One open question from Own psychology, a new one each day, under the same veil as the note it comes from.
+  const q = S.inner.question;
+  const carry = q ? `<div class="carry"><div class="label">A question to carry today · from ${esc(q.from)}${q.of > 1 ? ` · one of ${q.of}` : ""}</div>
+      <div class="html">${q.html}</div>
+      <button class="tiny" data-run="${esc(`/inner-work:jung-therapist Sit with me on this open question from my case file (${q.from}): ${q.text}`)}" title="Ask your AI buddy to sit with this one">Sit with it</button></div>` : "";
   const veiled = S.config.innerVeiled && !unveiled;
   return `<section class="panel soil"><h2>Inner work ${S.config.innerVeiled && unveiled ? `<button class="tiny ghost" data-veil>veil again</button>` : ""}</h2>
     <div class="veil ${veiled ? "veiled" : ""}">
-      <div class="veil-body inner-cols">${col("Own psychology", psychology)}${col("Own territory", territory)}</div>
+      <div class="veil-body inner-cols">${carry}${col("Own psychology", psychology)}${col("Own territory", territory)}</div>
       <div class="veil-cover"><button data-unveil>Tap to unveil</button></div>
     </div></section>`;
 }

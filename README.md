@@ -93,6 +93,10 @@ other years.
 
 Hearth never needs a refresh. It already reloads when the vault changes; it also watches Beeper's index, and when someone on the kin map writes, or you write to one of them, the garden, Today and Talk catch up within about ten seconds. Answer someone in Beeper and they leave Today, counted as tended, with no button to press. The page also catches up when you come back to its tab after a minute or more away, and when the day turns over while it is open.
 
+## A question to carry
+
+The Inner work panel opens with one open question from Own psychology, a new one each day. It is read from the list items under the sections named "Open questions…", "What is still open" and "Question raised…", taken in turn, so each comes back once every as-many days as there are questions. **Sit with it** hands it to `/inner-work:jung-therapist`. It sits under the same veil as the rest of the panel.
+
 ## Names that match nobody
 
 `pinned` and `watch` in Hearth.md are matched to Kin map people by name. A name that matches nobody (a typo, a nickname, "Name, their father", someone since removed from the map) gets a notice at the top, "Hearth.md: not on the Kin map: …", and shows in Focus as plain text.
