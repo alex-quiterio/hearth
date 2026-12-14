@@ -446,6 +446,22 @@ body.chat-collapsed .chat-resize { display: none; }
 .menu-name { display: block; font-weight: 600; font-size: 14px; text-transform: capitalize; }
 .menu-hint { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .menu-modes .chip { font-size: 11.5px; padding: 2px 8px; }
+/* Each emergent-practice mode gets its own hue, mixed with the theme so it reads in light, dark and ink. */
+.menu-modes .chip {
+  --m: hsl(var(--h, 30) 65% 48%);
+  color: color-mix(in oklab, var(--m) 70%, var(--ink));
+  background: color-mix(in oklab, var(--m) 13%, var(--surface));
+  border-color: color-mix(in oklab, var(--m) 45%, var(--surface));
+}
+.menu-modes .chip:hover { border-color: var(--m); }
+.menu-modes .chip:nth-child(1) { --h: 0; }
+.menu-modes .chip:nth-child(2) { --h: 30; }
+.menu-modes .chip:nth-child(3) { --h: 50; }
+.menu-modes .chip:nth-child(4) { --h: 110; }
+.menu-modes .chip:nth-child(5) { --h: 170; }
+.menu-modes .chip:nth-child(6) { --h: 210; }
+.menu-modes .chip:nth-child(7) { --h: 265; }
+.menu-modes .chip:nth-child(8) { --h: 320; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* screens */
@@ -456,7 +472,6 @@ body.chat-collapsed .chat-resize { display: none; }
 #innerScreen[hidden], #talkScreen[hidden], .screens a[hidden] { display: none; }
 #innerScreen .inner-cols { align-items: start; }
 #innerScreen .inner-cols:empty { display: none; }
-.inner-launch .menu-group:first-of-type h3 { margin-top: 6px; }
 .notes { margin: 0; padding-left: 18px; }
 .notes li { margin: 4px 0; }
 

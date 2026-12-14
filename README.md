@@ -32,7 +32,7 @@ pandora vault ──read──▶ hearth (Bun server) ──▶ browser dashboar
   a dandelion seed drifting for each spell), then **an ember**: one dated thing from the logs (a
   proprioception moment, a practice, a spell, a tending gesture) at least a week old, from a year, a
   season or a month ago today when there is one. **Sit with it** asks Claude to bring it back; **Another**
-  draws the next. It gathers inner work and thinking: a Begin grid of every inner-work and thinking skill, Own psychology and
+  draws the next. It gathers inner work and thinking (every inner-work and thinking skill is in the menu): Own psychology and
   Own territory (veiled), the latest Proprioception moments, the Practice panel, the
   Coordination partner note, and what the thinking skills lately left in Rough Notes.
 - **Each screen keeps to its own world.** The line under the date is practice days on Inner, days in touch on Kin, and Beeper on Talk; each screen's Forecast holds only its own dates; the menu opens with that screen's skills first; and an empty conversation suggests what to bring from there.

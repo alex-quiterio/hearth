@@ -627,10 +627,10 @@ function thinkingSection() {
       ${e.listenOn ? `<span class="${due ? "badge" : "muted"}">listen ${due ? "now" : `on ${esc(e.listenOn)}`}</span>` : ""}
       ${due ? `<button class="tiny" data-run="/thinking:emergent listen back on ${esc(e.name)}">Listen back</button>` : ""}</li>`;
   }).join("");
-  const start = `<button class="tiny" data-run="/thinking:emergent-practice">A practice for today</button>`;
-  if (!t.exists && !woes) return `<section class="panel thinking"><h2>Practice ${start}</h2>
+  // No start button here: the menu already holds emergent practice and every mode of it.
+  if (!t.exists && !woes) return `<section class="panel thinking"><h2>Practice</h2>
     <p class="muted">Nothing kept yet. The first practice starts the log and the spellbook; every mode is in the menu.</p></section>`;
-  return `<section class="panel thinking"><h2>Practice ${start}</h2>
+  return `<section class="panel thinking"><h2>Practice</h2>
     <div class="inner-cols">
       <div>
         ${t.practices ? `<div class="label">Practices held</div><div class="html">${t.practices}</div>` : ""}
@@ -1005,21 +1005,6 @@ function showScreen() {
 }
 window.addEventListener("hashchange", () => { showScreen(); window.scrollTo(0, 0); });
 
-// The skills this screen launches, from the menu when it has loaded, else a fixed few.
-const INNER_FALLBACK = [
-  ["/inner-work:jung-therapist", "Jung session"], ["/inner-work:proprioception", "Proprioception"],
-  ["/inner-work:jung-therapist analyze my journal", "Journal patterns"], ["/thinking:emergent-practice", "A practice for today"],
-  ["/thinking:emergent", "Unstick a plan"], ["/thinking:atomic-notes", "Atomic notes"],
-];
-function innerLaunch() {
-  const BEGIN = ["inner-work", "thinking"];
-  const loaded = MENU.filter((g) => BEGIN.includes(g.plugin));
-  const groups = loaded.length
-    ? loaded
-    : BEGIN.map((plugin) => ({ plugin, items: INNER_FALLBACK.filter(([c]) => c.startsWith(`/${plugin}:`)).map(([command, name]) => ({ command, name, hint: "" })) }));
-  return `<section class="panel inner-launch"><h2>Begin</h2>${groups.map((g) => menuGroup(g.plugin, g.items.map(menuCell).join(""))).join("")}</section>`;
-}
-
 function proprioceptionSection() {
   const p = S.innerScreen?.proprioception;
   if (!p) return "";
@@ -1193,7 +1178,6 @@ function innerScreen() {
     nowSection(),
     forecastSection("inner"),
     emberSection(),
-    innerLaunch(),
     soilSection(),
     `<div class="inner-cols">${proprioceptionSection()}${thinkingSection()}</div>`,
     `<div class="inner-cols">${coordinationSection()}${notesSection()}</div>`,
@@ -1221,7 +1205,7 @@ const SCREEN_CHAT = {
   kin: ["Pick a person from Today or the map to write, tend or repair, or ask who needs you this week.", "Ask about someone, or who to reach…"],
   talk: ["Ask what the shifts mean, or who to answer first.", "Ask about who you talk to…"],
 };
-// One command, and one plugin's group of them: the menu sheet and the Inner screen's Begin list are built from the same two pieces.
+// One command, and one plugin's group of them: the two pieces the menu sheet is built from.
 function menuCell(it) {
   const modes = SKILL_MODES[it.command];
   return `<div class="menu-cell"><button class="menu-item" data-run="${esc(it.command)}" title="${esc(it.command)}"><span><span class="menu-name">${esc(it.name)}</span>${it.hint ? `<span class="menu-hint">${esc(it.hint)}</span>` : ""}</span></button>

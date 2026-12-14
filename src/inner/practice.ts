@@ -4,8 +4,13 @@ import { headedSections, sectionText, type Note } from "../shared/note";
 // thinking:emergent-practice keeps a log (`## Practices` held, `## Log` newest first) and a spellbook
 // (one `## ` per spell). thinking:emergent leaves experiments in Rough Notes, each with a listen date.
 
-/** The practices held, as markdown. */
-export const practicesHeld = (log: Note | null) => sectionText(log, /^practices/i);
+/** The practices held, as markdown. The woes check-in is left out: the Woes row already shows it, veiled. */
+export const practicesHeld = (log: Note | null) =>
+  sectionText(log, /^practices/i)
+    .split(/\n(?=- )/)
+    .filter((item) => !/^- \**woes\b/i.test(item.trim()))
+    .join("\n")
+    .trim();
 
 /** Log entries, newest first: either `### ` blocks or top-level list items. */
 export function practiceEntries(log: Note | null): string[] {
