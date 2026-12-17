@@ -4,15 +4,38 @@ import { parseNote } from "../shared/note";
 // Rules the harness keeps, so they hold even when the model forgets them. Pure: no IO.
 
 /** The diary databases (`~/Documents/obsidian-diary-<year>.db`). Reading them needs Alex's consent every time. */
-const DIARY = /obsidian-diary/i;
+const NAMES_DIARY = /obsidian[-_ ]?dia|diary[^"]*\.(db|sqlite)/i;
+/** The diary's folder, however it is written: ~/Documents, $HOME/Documents, /Users/a/Documents, Documents/ from home. */
+const DIARY_FOLDER = /(^|[\s"'=:(\/~])Documents([\/\\"'\s*:)]|$)/;
+/** The home folder or the disk as a whole argument: ~, ~/, $HOME, /Users/a, /. */
+const HOME_ARG = /(^|[\s"'=])(~\/?|"?\$HOME"?\/?|\$\{HOME\}\/?|\/Users\/[^\/\s"']+\/?|\/)(?=[\s"';|&)]|$)/;
+/** Shell commands that walk a folder tree. */
+const WALKS = /\b(find|rg|fd|ag|ack|tree|du|tar|zip|rsync|strings)\b|\bgrep\s+(-\S+\s+)*-\w*[rR]|\b(ls|cp)\s+(-\S+\s+)*-\w*R/;
+/** Code that walks from the home folder: os.walk(expanduser("~")), Path.home().rglob, readdir(homedir()). */
+const CODE_WALKS_HOME = /(expanduser\(\s*["']~["']\s*\)|Path\.home\(\)|homedir\(\)|os\.environ\[["']HOME["']\]|getenv\(["']HOME["']\))[\s\S]*?(walk|glob|rglob|scandir|listdir|readdir|iterdir)|(walk|glob|rglob|scandir|listdir|readdir|iterdir)[\s\S]*?(expanduser\(\s*["']~["']\s*\)|Path\.home\(\)|homedir\(\))/;
 
-/** Whether a tool call names the diary anywhere in its input: a path, a glob, a shell or python line. */
-export const touchesDiary = (input: unknown): boolean => {
-  try {
-    return DIARY.test(JSON.stringify(input ?? ""));
-  } catch {
-    return false;
-  }
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+
+/**
+ * Whether a tool call could reach the diary: it names a diary file, touches the folder the diary
+ * lives in, or searches the whole home folder (or the disk), where the diary would be found
+ * without being named. A write only counts by its path, so a note that mentions the diary is fine.
+ */
+export const touchesDiary = (input: unknown, tool = ""): boolean => {
+  if (!input || typeof input !== "object") return false;
+  const i = input as Record<string, unknown>;
+  if (WRITES.has(tool)) return NAMES_DIARY.test(str(i.file_path) + str(i.notebook_path)) || DIARY_FOLDER.test(str(i.file_path));
+  const all = Object.values(i)
+    .map((v) => (typeof v === "string" ? v : JSON.stringify(v) ?? ""))
+    .join("\n");
+  if (NAMES_DIARY.test(all) || DIARY_FOLDER.test(all)) return true;
+  // Grep and Glob search where their path points; the home folder or the disk holds the diary.
+  if (HOME_ARG.test(str(i.path).trim())) return true;
+  const command = str(i.command);
+  if (!command) return false;
+  if (/\bmdfind\b/.test(command) && !/-onlyin\s/.test(command)) return true;
+  if (WALKS.test(command) && HOME_ARG.test(command)) return true;
+  return CODE_WALKS_HOME.test(command);
 };
 
 const WRITES = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);

@@ -82,7 +82,7 @@ export async function* chat({ message, vault, briefing = "", mcpServers, session
     return r.behavior === "allow" ? { ...r, updatedInput: input } : r;
   };
 
-  // The harness's own rules. Before a tool runs: a call that names the diary goes to the card even when
+  // The harness's own rules. Before a tool runs: a call that could reach the diary (names it, its folder, or searches all of home) goes to the card even when
   // Claude Code's settings would allow it unasked (python3 - is allowed there). After a vault note is
   // written: its frontmatter must still parse, or Claude hears why at once and fixes it in the same turn.
   const hooks: Partial<Record<HookEvent, HookCallbackMatcher[]>> = {
@@ -90,7 +90,7 @@ export async function* chat({ message, vault, briefing = "", mcpServers, session
       {
         hooks: [
           async (h) =>
-            h.hook_event_name === "PreToolUse" && touchesDiary(h.tool_input)
+            h.hook_event_name === "PreToolUse" && touchesDiary(h.tool_input, h.tool_name)
               ? { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: "The diary is read only with Alex's consent, every time." } }
               : {},
         ],

@@ -212,9 +212,14 @@ send that follows still asks unless Auto-allow is on.
 Two rules are kept by the harness itself, as hooks on the session (`chat/guards.ts`), so they
 hold even when Claude forgets them:
 
-- **The diary asks, always.** Any tool call that names `obsidian-diary` (a read, a glob, a
-  shell or python line) shows the card, whatever Auto-allow says and even when Claude Code's
-  own settings would allow the command unasked. The page never clicks Allow for it.
+- **The diary asks, always.** Any tool call that could reach it shows the card, whatever
+  Auto-allow says and even when Claude Code's own settings would allow the command unasked.
+  That is a call that names it (`obsidian-diary`, a `diary….db`, even half of it in a glob),
+  touches `Documents` where it lives, or searches the whole home folder or disk (`find ~`,
+  `grep -r … $HOME`, Grep or Glob pointed at home, `mdfind` without `-onlyin`, code walking
+  `Path.home()`). A write counts only by its path, so a note that mentions the diary is fine.
+  The page never clicks Allow for it. It reads the call's text, so code built to hide the
+  path would still get past; it is a guard against forgetting, not against intent.
 - **A vault note must still parse.** After Claude edits or writes a note in the vault, Hearth
   parses its frontmatter. If it broke, Claude is told why at once and fixes it in the same turn,
   before the dashboard ever sees it.

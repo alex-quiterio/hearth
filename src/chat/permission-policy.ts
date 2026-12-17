@@ -80,8 +80,8 @@ export function autoAllowed(tool: string, input: Record<string, unknown>, vault?
 }
 
 /** The least Auto-allow for this exact call. One that names the diary opens at none, so the page never clicks Allow for it. */
-export const opensAtFor = (tool: string, input: unknown): Exclude<AutoAllow, "off"> | null => (touchesDiary(input) ? null : opensAt(tool));
+export const opensAtFor = (tool: string, input: unknown): Exclude<AutoAllow, "off"> | null => (touchesDiary(input, tool) ? null : opensAt(tool));
 
 /** The whole decision: run now, or show the card. */
 export const runsWithoutCard = (tool: string, input: Record<string, unknown>, mode: AutoAllow, vault: string) =>
-  !touchesDiary(input) && (covers(mode, opensAt(tool)) || autoAllowed(tool, input, vault));
+  !touchesDiary(input, tool) && (covers(mode, opensAt(tool)) || autoAllowed(tool, input, vault));

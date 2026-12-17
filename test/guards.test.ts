@@ -15,6 +15,38 @@ describe("the diary asks every time", () => {
     expect(touchesDiary({ file_path: `${VAULT}/4 - Archive/kin/Kin map.md` })).toBe(false);
   });
 
+  test("and any call that could reach it without naming it", () => {
+    const reaches = [
+      { command: "grep -r 'kite' ~/Documents" },
+      { command: "ls ~/Documents" },
+      { command: "cd ~ && sqlite3 Documents/notes-2026.db" },
+      { command: "find ~ -name '*.db'" },
+      { command: 'rg kite "$HOME"' },
+      { command: "find / -name '*.db' 2>/dev/null" },
+      { command: "mdfind kite" },
+      { command: "python3 -c \"import os; [print(r) for r, d, f in os.walk(os.path.expanduser('~'))]\"" },
+      { command: "cat ~/Documents/obsidian-dia*" },
+      { pattern: "kite", path: "/Users/a" },
+      { pattern: "**/*.db", path: "~" },
+      { file_path: "/Users/a/Documents/anything.txt" },
+    ];
+    for (const input of reaches) expect([input, touchesDiary(input, "Bash")]).toEqual([input, true]);
+  });
+
+  test("but not everyday work", () => {
+    const quiet: [string, object][] = [
+      ["Bash", { command: "rg kite src/ test/" }],
+      ["Bash", { command: "find test -name '*.ts'" }],
+      ["Bash", { command: "cd $HOME/code/hearth && bun test" }],
+      ["Bash", { command: "ls -la ~/" }],
+      ["Bash", { command: "mdfind -onlyin ~/code kite" }],
+      ["Grep", { pattern: "kite", path: "/Users/a/code/hearth/src" }],
+      ["Glob", { pattern: "**/*.ts" }],
+      ["Write", { file_path: `${VAULT}/note.md`, content: "I kept a diary in Documents once, obsidian-diary and all." }],
+    ];
+    for (const [tool, input] of quiet) expect([input, touchesDiary(input, tool)]).toEqual([input, false]);
+  });
+
   test("even a plain read, even with Auto-allow all the way on", () => {
     expect(runsWithoutCard("Read", read, "all", VAULT)).toBe(false);
     expect(runsWithoutCard("Bash", { command: "ls ~/Documents/obsidian-diary-2026.db" }, "all", VAULT)).toBe(false);
