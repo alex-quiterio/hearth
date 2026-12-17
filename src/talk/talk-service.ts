@@ -1,7 +1,7 @@
 import { DAY_MS } from "../shared/dates";
 import type { KinIdentity } from "../kin/person";
 import { BEEPER_DB, BeeperIndex } from "./beeper-index";
-import { collectUnread, countTalkers, findShifts, measureRhythms, MONTH_MS, RHYTHM_DAYS, type RhythmsFound, type ShiftsFound, type Talker, type Unread } from "./talk";
+import { cameToYou, collectUnread, countTalkers, findShifts, measureRhythms, MONTH_MS, RHYTHM_DAYS, type Reached, type RhythmsFound, type ShiftsFound, type Talker, type Unread } from "./talk";
 
 // Application service for the Talk screen: open the index, read, let the domain make sense of it.
 // Read fresh on every call, so the screen is as current as Beeper is.
@@ -12,7 +12,7 @@ export type Failed = { error: string };
 export type Talk = { days: number; at: number; people: Talker[] } | Failed;
 export type Shifts = ShiftsFound | Failed;
 export type Unreads = { at: number; chats: Unread[] } | Failed;
-export type Rhythms = RhythmsFound | Failed;
+export type Rhythms = (RhythmsFound & { received: Reached[] }) | Failed;
 
 function reading<T>(file: string, read: (ix: BeeperIndex) => T): T | Failed {
   let ix: BeeperIndex;
@@ -40,5 +40,9 @@ export const shifts = (kin: KinIdentity[] = [], file = BEEPER_DB, now = Date.now
 export const unread = (kin: KinIdentity[] = [], file = BEEPER_DB, now = Date.now()): Unreads =>
   reading(file, (ix) => ({ at: now, chats: collectUnread(ix.unreadRooms(), (room, readTo) => ix.unreadLines(room, readTo), kin) }));
 
+// The same half year of timestamps also says who reached out first: care that came to him.
 export const rhythms = (kin: KinIdentity[] = [], file = BEEPER_DB, now = Date.now()): Rhythms =>
-  reading(file, (ix) => measureRhythms(ix.timestamps(now - RHYTHM_DAYS * DAY_MS), kin, now));
+  reading(file, (ix) => {
+    const rows = ix.timestamps(now - RHYTHM_DAYS * DAY_MS);
+    return { ...measureRhythms(rows, kin, now), received: cameToYou(rows, kin, now) };
+  });

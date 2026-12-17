@@ -138,6 +138,31 @@ describe("each person's clocks", () => {
     expect(p("Lena")).toMatchObject({ lastTended: "2026-10-06", lastTendedFrom: "beeper", replyWithin: 7, thirst: "fresh" });
     expect(p("Tom Placeholder")).toMatchObject({ waitingSince: null, lastTendedFrom: "beeper", replyWithin: 5, thirst: "fresh" }); // close ring's window
   });
+
+  test("their message counts as contact, and care given stays his", async () => {
+    const people = await kinPeople(FIXTURE);
+    // Ana was last written to on 2026-09-20 (wilting); she wrote two days ago and he answered within the hour.
+    const chats = [{ kin: "Ana Exemplo", lastSent: NOW - 47 * H, lastReceived: NOW - 48 * H }];
+    const g = await gardenFor(fsVault(FIXTURE), people, { pinned: [], watch: [] }, TODAY, chats, NOW);
+    const ana = g.plants.find((x) => x.name === "Ana Exemplo")!;
+    expect(ana).toMatchObject({ daysSince: 2, thirst: "fresh", lastTended: "2026-10-07", lastTendedFrom: "beeper" });
+    // Nobody answered Marco's silence, but he wrote yesterday: in touch, from him.
+    const g2 = await gardenFor(fsVault(FIXTURE), people, { pinned: [], watch: [] }, TODAY, [{ kin: "Marco Silent", lastSent: 0, lastReceived: NOW - 20 * H }], NOW);
+    expect(g2.plants.find((x) => x.name === "Marco Silent")).toMatchObject({ lastTended: "2026-09-30", lastHeard: "2026-10-08", daysSince: 1 });
+  });
+
+  test("a bond in his own words, and an unhurried one that never wilts", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "hearth-"));
+    await cp(FIXTURE, dir, { recursive: true });
+    const map = await Bun.file(join(dir, KIN)).text();
+    await Bun.write(join(dir, KIN), map.replace("Lena · ✈️ far (Berlin) · postcards.", "Lena · ✈️ far (Berlin) · bond: pen friend · no rhythm · postcards."));
+    const people = await kinPeople(dir);
+    const lena = people.find((p) => p.name === "Lena")!;
+    expect(lena).toMatchObject({ bond: "pen friend", unhurried: true, note: "postcards." });
+    expect(people.find((p) => p.name === "Ana Exemplo")).toMatchObject({ bond: null, unhurried: false });
+    const g = await gardenFor(fsVault(dir), people, { pinned: [], watch: [] }, TODAY, [{ kin: "Lena", lastSent: NOW - 200 * 24 * H, lastReceived: NOW - 300 * 24 * H }], NOW);
+    expect(g.plants.find((x) => x.name === "Lena")).toMatchObject({ interval: null, daysSince: 200, thirst: "fresh" });
+  });
 });
 
 describe("watering", () => {

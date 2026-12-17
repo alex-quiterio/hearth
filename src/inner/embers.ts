@@ -1,13 +1,13 @@
 import { firstDate, type IsoDate } from "../shared/dates";
-import type { TendingBlock } from "../tending/tending-log";
+import { isPlanned, type TendingBlock } from "../tending/tending-log";
 import type { Moment } from "./proprioception";
 import type { Spell } from "./practice";
 
 // An ember: one dated thing Alex wrote down in the logs, for the Inner screen to bring one back.
 
 export type EmberKind = "moment" | "practice" | "spell" | "tending";
-/** body is markdown; note is the note it came from, by name. */
-export type Ember = { date: IsoDate; kind: EmberKind; title: string; body: string; note: string };
+/** body is markdown; note is the note it came from, by name; who is the person, for a planned gesture that came to pass. */
+export type Ember = { date: IsoDate; kind: EmberKind; title: string; body: string; note: string; who?: string };
 
 export type EmberSources = {
   moments: Moment[];
@@ -31,6 +31,8 @@ export function gatherEmbers(s: EmberSources): Ember[] {
         title: `${e.kind} · ${e.name}`,
         body: [e.gesture && `Gesture: ${e.gesture}`, e.outcome && `Outcome: ${e.outcome}`].filter(Boolean).join("\n\n"),
         note: s.notes.tending,
+        // Something that happened between two people, not a bare "tended": the Kin screen brings these back.
+        ...(isPlanned(e) && e.outcome ? { who: e.name } : {}),
       });
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }

@@ -33,7 +33,7 @@ export function kinView<P extends Person>(map: KinMap | null, people: (p: Person
 export const tendingView = (log: Note | null) =>
   log ? { mtime: log.mtime, latest: headedSections(log).slice(-2).map(sectionView) } : null;
 
-export const emberView = ({ body, ...e }: Ember) => ({ date: e.date, kind: e.kind, title: e.title, html: md(body), note: e.note });
+export const emberView = ({ body, ...e }: Ember) => ({ date: e.date, kind: e.kind, title: e.title, html: md(body), note: e.note, who: e.who ?? null });
 
 export const gardenView = <P extends Person>(g: Garden<P>) => ({
   ...g,

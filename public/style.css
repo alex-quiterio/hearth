@@ -780,6 +780,15 @@ button, a, .plant { touch-action: manipulation; -webkit-tap-highlight-color: tra
 .today-more > summary { cursor: pointer; color: var(--muted); font-size: 13.5px; padding: 4px 0; }
 .today-more .today-list { margin-top: 8px; }
 .today-more .today-list li { border-left-color: var(--line); }
+/* Came to you: who reached out first. Clay, the colour of what arrives, beside Today's moss. */
+.came-panel { background: linear-gradient(180deg, color-mix(in srgb, var(--clay) 6%, var(--surface)), var(--surface)); }
+.came-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.came-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px; border-radius: 10px; background: var(--surface-2); border-left: 3px solid var(--clay); }
+.came-list .name { font-weight: 600; }
+.came-list .ring-tag { font-size: 11px; text-transform: lowercase; color: var(--ink-2); background: var(--surface); border-radius: 999px; padding: 0 7px; }
+.came-list .muted { margin-left: auto; font-size: 13px; }
+.came-line { margin-top: -4px; }
+.bond { margin: -6px 0 6px; font-family: Fraunces, Georgia, serif; font-style: italic; color: var(--ink-2); }
 /* Capacity: asked before Today, kept for the day. */
 .capacity-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 .capacity-opt { display: grid; justify-items: center; gap: 2px; text-align: center; padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); cursor: pointer; font: inherit; }

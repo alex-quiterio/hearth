@@ -155,3 +155,30 @@ test("rhythms: their hours, and how fast each side answers, kin only", () => {
   const m = rhythms([{ name: "Ada Lovelace", ring: "core" }], file, morning.getTime());
   expect("error" in m ? m.error : m.around).toEqual([]);
 });
+
+test("came to you: their messages that open a conversation, kin only, newest first", async () => {
+  const { cameToYou } = await import("../src/talk/talk");
+  const H = 3_600_000, D = 86_400_000;
+  const row = (room: string, name: string, ago: number, me: number) => ({ room, name, at: NOW - ago, me });
+  const rows = [
+    // Ada opens twice this month (after a quiet day), answers once, and opened once two months ago.
+    row("a", "Ada Lovelace", 60 * D, 0),
+    row("a", "Ada Lovelace", 20 * D, 1),
+    row("a", "Ada Lovelace", 10 * D, 0),
+    row("a", "Ada Lovelace", 10 * D - H, 1),
+    row("a", "Ada Lovelace", 10 * D - 2 * H, 0), // an answer, not a reach-out
+    row("a", "Ada Lovelace", 2 * D, 0),
+    // Mira only ever answers Alex.
+    row("m", "Mira Solis", 5 * D, 1),
+    row("m", "Mira Solis", 5 * D - H, 0),
+    // Bo opened once, a while back, and is not on the map.
+    row("s", "Bo Stranger", 3 * D, 0),
+    // Rui opened yesterday, from a long silence.
+    row("r", "Rui Teste", 1 * D, 0),
+  ];
+  const kin = [{ name: "Ada Lovelace", ring: "close" }, { name: "Mira Solis", ring: "core" }, { name: "Rui Teste", ring: "core" }];
+  expect(cameToYou(rows, kin, NOW)).toEqual([
+    { name: "Rui Teste", ring: "core", month: 1, season: 1, last: NOW - D },
+    { name: "Ada Lovelace", ring: "close", month: 2, season: 3, last: NOW - 2 * D },
+  ]);
+});

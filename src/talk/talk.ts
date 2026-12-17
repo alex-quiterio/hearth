@@ -209,3 +209,41 @@ export function measureRhythms(rows: TimestampRow[], kin: KinIdentity[], now: nu
   const around = people.filter((p) => now - p.lastReceived < 15 * 60_000 || (p.lift >= 1.5 && p.n >= 20)).map((p) => p.name);
   return { at: now, hour, people, around };
 }
+
+// ---- Came to you: who reached out first ------------------------------------------------------
+// Care runs both ways. A reach-out is a message of theirs that opens a conversation: nothing in
+// that chat for half a day before it. Kin map people only; timestamps only, never the text.
+
+export type Reached = {
+  name: string;
+  ring: string;
+  /** Their reach-outs in the last 30 days. */
+  month: number;
+  /** Their reach-outs in the last 90 days. */
+  season: number;
+  /** When they last reached out, in ms. */
+  last: number;
+};
+
+const OPENING_GAP = 12 * 60 * 60_000;
+const SEASON_MS = 90 * DAY_MS;
+
+/** rows: every message's time and side, chat by chat in time order. Newest reach-out first. */
+export function cameToYou(rows: TimestampRow[], kin: KinIdentity[], now: number): Reached[] {
+  const match = kinMatch([...new Set(rows.flatMap((r) => (r.name ? [r.name] : [])))], kin);
+  const acc = new Map<string, Reached>();
+  let prev: TimestampRow | null = null;
+  for (const r of rows) {
+    if (prev?.room !== r.room) prev = null;
+    const opens = !r.me && (!prev || r.at - prev.at > OPENING_GAP);
+    prev = r;
+    const k = opens && r.name && now - r.at <= SEASON_MS ? match(r.name) : null;
+    if (!k) continue;
+    const a = acc.get(k.name) ?? { name: k.name, ring: k.ring, month: 0, season: 0, last: 0 };
+    a.season++;
+    if (now - r.at <= MONTH_MS) a.month++;
+    a.last = Math.max(a.last, r.at);
+    acc.set(k.name, a);
+  }
+  return [...acc.values()].sort((a, b) => b.last - a.last);
+}

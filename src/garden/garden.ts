@@ -66,23 +66,29 @@ export function growGarden<P extends Person>({ people, tending, conversations, c
     const k = sameName(p.name);
     const w = water.get(k) ?? null;
     const interval = p.every ?? INTERVAL[p.ring] ?? 30;
-    const daysSince = w ? daysBetween(w.date, today) : null;
+    const c = chatOf.get(k);
+    const got = c?.lastReceived ? iso(new Date(c.lastReceived)) : "";
+    // Contact runs both ways: their message counts as much as his. Care given stays in lastTended.
+    const heard = got && got <= today ? got : null;
+    const contact = heard && (!w || heard > w.date) ? heard : (w?.date ?? null);
+    const daysSince = contact ? daysBetween(contact, today) : null;
     const wt = watch.get(k);
     // Their last message, if it is newer than his, still within the month, and not answered
     // off Beeper since: a later day, or marked tended here that same day. A thread dated the
     // same day may be the message she answered, and Beeper's timestamps know better.
-    const c = chatOf.get(k);
-    const got = c ? iso(new Date(c.lastReceived)) : "";
     const answeredElsewhere = !!c && !!w && w.from !== "beeper" && (w.date > got || (w.date === got && w.from === "water"));
     const waiting = c && c.lastReceived > c.lastSent && now - c.lastReceived < WAIT_LIMIT * DAY_MS && !answeredElsewhere ? c.lastReceived : null;
     const replyWithin = p.replyWithin ?? REPLY_WITHIN[p.ring] ?? 7;
-    const pace = thirstOf(daysSince, interval);
+    // An unhurried bond keeps no pace: it is never thirsty for want of contact, only for an unanswered message.
+    const pace = p.unhurried ? (daysSince === null ? "unknown" : "fresh") : thirstOf(daysSince, interval);
     return {
       ...p,
       lastTended: w?.date ?? null,
       lastTendedFrom: w?.from ?? null,
+      /** The day they last wrote on Beeper, when that is newer than any water: the contact came from them. */
+      lastHeard: heard && heard === contact && heard !== w?.date ? heard : null,
       daysSince,
-      interval,
+      interval: p.unhurried ? null : interval,
       replyWithin,
       waitingSince: waiting,
       thirst: waiting ? worse(pace, thirstOf((now - waiting) / DAY_MS, replyWithin)) : pace,

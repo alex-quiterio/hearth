@@ -29,6 +29,10 @@ export type Person = {
   aka: string[];
   /** From "birthday 31 Oct", "born 2 Jan 1990" or "🎂 31 Oct" in the note; null if not given. */
   birthday: MonthDay | null;
+  /** What they are to Alex, in his own words, from a "bond: chosen sibling" segment; null if not named. */
+  bond: string | null;
+  /** True for a bond with no rhythm to keep ("no rhythm" or "unhurried" segment): the pace clock never runs, only the reply clock. */
+  unhurried: boolean;
 };
 
 /** Who someone is to the chat networks: enough to match a Beeper name to them. */
@@ -45,6 +49,11 @@ const spanDays = (seg: string, re: RegExp) => {
   const m = seg.match(re)!;
   return (/^\d/.test(m[1] ?? "") ? Number(m[1]) : 1) * UNIT[m[2]!.toLowerCase()]!;
 };
+// "bond: chosen sibling", "bond comrade": the relation named in Alex's own words, not the ring's.
+const BOND = /^bond:?\s+/i;
+// "no rhythm", "unhurried": a bond that keeps no pace, so it never wilts for want of contact.
+const UNHURRIED = /^(?:no rhythm|unhurried)\.?$/i;
+
 /** Takes the first segment matching re out of parts, as days. */
 const takeSpan = (parts: string[], re: RegExp) => {
   const at = parts.findIndex((p) => re.test(p.trim()));
@@ -101,6 +110,10 @@ export function parsePerson(line: string, ring: Ring): Person {
   const woe = woeAt < 0 ? null : rest.splice(woeAt, 1)[0]!.trim().replace(/^woe,?\s*/i, "");
   const every = takeSpan(rest, EVERY);
   const replyWithin = takeSpan(rest, REPLY);
+  const bondAt = rest.findIndex((p) => BOND.test(p.trim()));
+  const bond = bondAt < 0 ? null : rest.splice(bondAt, 1)[0]!.trim().replace(BOND, "").replace(/\.$/, "").trim() || null;
+  const calmAt = rest.findIndex((p) => UNHURRIED.test(p.trim()));
+  if (calmAt >= 0) rest.splice(calmAt, 1);
   return {
     name,
     linked: !!link,
@@ -113,5 +126,7 @@ export function parsePerson(line: string, ring: Ring): Person {
     replyWithin,
     aka: [...line.matchAll(/shows as "([^"]+)"/gi)].map((m) => m[1]!),
     birthday: birthdayOf(line),
+    bond,
+    unhurried: calmAt >= 0,
   };
 }

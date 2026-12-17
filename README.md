@@ -114,6 +114,20 @@ The Kin screen opens on **Today**: the five people most worth reaching today, fr
 
 Before any of that, Today asks **how full is your jar?**, with three jars to pick from. **Full** shows the list above. **Half full** shows one person, the easiest: someone waiting on you, a birthday or this week's tending, never a draft to finish or a silence to break. **Empty** shows nobody and hides everything else that asks something of you: This week's tending, Focus, Drafts waiting and Weak points. The garden rests too: no plant droops or yellows that day. In their place are two buttons, one to ask someone for a small thing (`/kin:mutual-aid`) and one to sit with it (`/inner-work:jung-therapist`). The answer is kept in this browser for the day only, the heading has a "change" link, and the question comes back tomorrow.
 
+## Care that comes to you
+
+Contact runs both ways. A message from someone on the map counts as being in touch, so their plant does not wilt only because you were not the one to write; their sheet says "they wrote 2 days ago · on Beeper". What you gave stays separate (the Tended count and the Tending log are still yours).
+
+Under Today, **Came to you** lists who on the map reached out first in the last three months, newest first: a message of theirs after half a day of quiet in that chat, from Beeper's timestamps only. Each person's sheet carries the same line ("reached out to you 3 days ago, twice this month"). It asks nothing of you and shows on every jar, the empty one most of all.
+
+Below it, **Remember** brings back one moment with someone: a gesture from the Tending log that came to pass, at least a week old, a year, a season or a month ago today first. There is nothing to press but Another.
+
+## Bonds in your own words
+
+A Kin map line can name the bond: `bond: chosen sibling`, `bond: comrade`. It shows in italics on their sheet and in the garden's tooltip, beside the ring. A line with `no rhythm` (or `unhurried`) keeps no pace: the plant never thirsts for want of contact, only for a message of theirs left unanswered, and the sheet says "no set rhythm". For example:
+
+    - [[Ana Exemplo]] · 🌊 Lisbon · bond: chosen sibling · no rhythm · old friend.
+
 ## Forecast
 
 Both screens show a **Forecast** of the next 14 days, built from dates Hearth already reads: birthdays from the
