@@ -1,0 +1,53 @@
+import { addDays, today as todayIs } from "../shared/dates";
+import { PATHS } from "../vault/layout";
+import type { Vault, WritableVault } from "../vault/vault";
+import { loadHearthConfig } from "../hearth/hearth-repository";
+import { notOnMap } from "../hearth/hearth-config";
+import { editHearth, type HearthEdit } from "../hearth/hearth-edit";
+import { everyone } from "../kin/kin-map";
+import { loadKinMap } from "../kin/kin-map-repository";
+import { draftsWaiting, findPerson } from "./dashboard";
+import { tend } from "./tend";
+
+// Commands the chat can run on Hearth itself. Hearth.md is the second note Hearth writes, after the
+// Tending log, and only its pinned and watch lists, with a line under ## Changes for each change.
+
+/** What Hearth says is alive, as data: pinned, watched (and whether still open), Now, drafts waiting, names that match nobody. */
+export async function hearthNow(vault: Vault, today = todayIs()) {
+  const [config, map, drafts] = await Promise.all([loadHearthConfig(vault), loadKinMap(vault), draftsWaiting(vault, today)]);
+  const date = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : typeof v === "string" ? v : null);
+  return {
+    today,
+    pinned: config.pinned,
+    watch: config.watch.map((w) => ({ ...w, until: date(w.until), open: !date(w.until) || date(w.until)! >= today })),
+    now: config.now.map((n) => ({ ...n, until: date(n.until) })),
+    draftsWaiting: drafts,
+    notOnMap: map ? notOnMap(config, everyone(map)) : [],
+    frontmatterError: config.error,
+  };
+}
+
+/** Pin, unpin, watch or unwatch someone on the Kin map. Returns what was done, or throws with a reason for the model. */
+export async function changeHearth(vault: WritableVault, edit: HearthEdit, change: string, today = todayIs()): Promise<string> {
+  let name = edit.name;
+  if (edit.op === "watch" || edit.op === "pin") {
+    const person = await findPerson(vault, edit.name);
+    if (!person) throw new Error(`${edit.name} is not on the Kin map; use their name as the map writes it`);
+    name = person.name;
+  }
+  if (edit.op === "watch" && edit.until) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(edit.until)) throw new Error("until must be a date, YYYY-MM-DD");
+    if (edit.until < today) throw new Error(`until ${edit.until} is already past`);
+    if (edit.until > addDays(today, 366)) throw new Error("until is more than a year away; watch is for what is live now");
+  }
+  const text = await vault.text(PATHS.hearth);
+  if (text == null) throw new Error(`there is no ${PATHS.hearth} yet`);
+  await vault.write(PATHS.hearth, editHearth(text, { ...edit, name } as HearthEdit, change, today));
+  return `${edit.op} ${name}: done, logged under ## Changes`;
+}
+
+/** Mark someone tended today, as the page's button does. */
+export async function tendedFromChat(vault: WritableVault, name: string, note = "") {
+  if (!(await tend(vault, name, note))) throw new Error(`${name} is not on the Kin map`);
+  return `${name} marked tended today`;
+}

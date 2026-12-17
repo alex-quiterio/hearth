@@ -1,4 +1,4 @@
-import { query, type CanUseTool, type HookCallbackMatcher, type HookEvent, type ModelInfo, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import { query, type CanUseTool, type HookCallbackMatcher, type HookEvent, type McpServerConfig, type ModelInfo, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { opensAtFor, runsWithoutCard, type AutoAllow } from "./permission-policy";
 import { frontmatterProblem, touchesDiary, vaultNoteWritten } from "./guards";
 import { ask } from "./permission-bridge";
@@ -18,7 +18,7 @@ export type ChatEvent =
   | { type: "done"; costUsd: number; isError: boolean; result?: string }
   | { type: "error"; message: string };
 
-export type Turn = { message: string; vault: string; briefing?: string; sessionId?: string; model?: string; autoAllow?: AutoAllow; runId?: string };
+export type Turn = { message: string; vault: string; briefing?: string; mcpServers?: Record<string, McpServerConfig>; sessionId?: string; model?: string; autoAllow?: AutoAllow; runId?: string };
 
 // Every turn in flight, by the run id its page sent, so tabs work side by side and Stop ends only its own.
 const runs = new Map<string, AbortController>();
@@ -54,7 +54,7 @@ export function listModels(): Promise<ModelInfo[]> {
 }
 
 /** One turn, streamed as chat events. autoAllow: "most" runs everything without asking except Beeper changes; "all" lets Beeper sends through too. */
-export async function* chat({ message, vault, briefing = "", sessionId, model, autoAllow = "off", runId = crypto.randomUUID() }: Turn): AsyncGenerator<ChatEvent> {
+export async function* chat({ message, vault, briefing = "", mcpServers, sessionId, model, autoAllow = "off", runId = crypto.randomUUID() }: Turn): AsyncGenerator<ChatEvent> {
   // Another tab is mid-turn in this conversation: resuming it twice at once would fork it, so wait instead of stopping it.
   if (sessionId && busy.has(sessionId)) {
     yield { type: "error", message: "This conversation is still working in another tab. Wait for it to finish, or start a new conversation here." };
@@ -123,6 +123,7 @@ export async function* chat({ message, vault, briefing = "", sessionId, model, a
       permissionMode: "default",
       canUseTool,
       hooks,
+      mcpServers,
       disallowedTools: ["AskUserQuestion", "EnterPlanMode", "ExitPlanMode"],
       systemPrompt: { type: "preset", preset: "claude_code", append: hearthPrompt(vault, briefing) },
     },

@@ -2,7 +2,7 @@ import { sectionText, type Note } from "../shared/note";
 import { sameName } from "../shared/names";
 
 // Hearth.md: the dashboard's own configuration, kept in the vault and edited by the skills
-// (kin:hearth, the kin skills, jung-therapist), never by Hearth.
+// (kin:hearth, the kin skills, jung-therapist). Hearth itself changes only pinned and watch, through hearth-edit.ts.
 
 export type Pin = { name: string; why?: string };
 export type Watch = { name: string; why?: string; until?: string };

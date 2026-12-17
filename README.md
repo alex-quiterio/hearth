@@ -85,7 +85,7 @@ src/
   talk/              Beeper's index (adapter) and what its rows mean (shifts, unread, rhythms)
   chat/              the permission policy, the Allow/Deny bridge, the Claude Code session, history
   skills/ attachments/ access/
-  app/               dashboard (the read model) and tend (the one command)
+  app/               dashboard (the read model), tend, and the chat's Hearth commands
   http/              routes
 ```
 
@@ -213,6 +213,24 @@ hold even when Claude forgets them:
 - **A vault note must still parse.** After Claude edits or writes a note in the vault, Hearth
   parses its frontmatter. If it broke, Claude is told why at once and fixes it in the same turn,
   before the dashboard ever sees it.
+
+## Hearth's own tools
+
+The chat gets a few tools from Hearth itself (`chat/hearth-tools.ts`, run in process as
+`mcp__hearth__*`), so it changes Hearth's state through checked actions instead of hand-edited
+YAML. They run without a card, like any vault note write.
+
+| Tool | What it does |
+| --- | --- |
+| `hearth_now` | Hearth's state as data: pinned, watched (and whether still open), Now, drafts waiting, names that match nobody |
+| `hearth_watch`, `hearth_unwatch` | add, rewrite or remove someone in `watch` (`why`, optional `until`) |
+| `hearth_pin`, `hearth_unpin` | the same for `pinned` |
+| `hearth_tended` | mark someone tended today, as the page's button does |
+
+Each change names someone on the Kin map (or is refused), rewrites only that list in Hearth.md,
+bumps `updated:` and adds one line under `## Changes`. `hearth/hearth-edit.ts` reads the result
+back before writing and refuses any edit that would change anything else in the note. `now`,
+`actions` and `panels` are still edited by hand.
 
 ## Login
 

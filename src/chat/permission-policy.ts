@@ -15,6 +15,8 @@ export const autoAllowOf = (raw: unknown): AutoAllow => (raw === true || raw ===
 
 const READ_ONLY = new Set(["Read", "Glob", "Grep", "Skill", "ToolSearch", "WebSearch", "WebFetch", "TodoWrite", "Agent", "Task"]);
 const BEEPER = "mcp__beeper__";
+// Hearth.s own tools: they check every change before writing it, like a vault note write, so they run unasked.
+const HEARTH = "mcp__hearth__";
 const BEEPER_WRITE = /send|edit|delete|archive|mark|react|set_|create|update|remind|pin|mute/i;
 
 /** The least Auto-allow that lets a tool run without the card: "most" for anything off Beeper, "all" for a
@@ -64,7 +66,7 @@ function partAllowed(part: string): boolean {
 /** Pre-approve what the skills do all day: read, look around, and write notes in the vault
  *  (through the Obsidian CLI or straight to the file). Ask for the rest. */
 export function autoAllowed(tool: string, input: Record<string, unknown>, vault?: string): boolean {
-  if (READ_ONLY.has(tool)) return true;
+  if (READ_ONLY.has(tool) || tool.startsWith(HEARTH)) return true;
   if (tool === "Bash") {
     const parts = shellParts(String(input.command ?? ""));
     return !!parts?.length && parts.every(partAllowed);

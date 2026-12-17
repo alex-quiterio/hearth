@@ -5,7 +5,7 @@ import { recordTended } from "../tending/tending-log";
 import { openTendingLog, saveTendingLog } from "../tending/tending-repository";
 import { findPerson } from "./dashboard";
 
-// Command: mark someone tended today. The one thing Hearth writes, into the Tending log kin:tend already reads.
+// Command: mark someone tended today. One of Hearth's two writes, into the Tending log kin:tend already reads (the other is hearth-edit.ts).
 
 export async function waterPlant(vault: WritableVault, person: Pick<Person, "name" | "linked">, note = "", today = todayIs()) {
   await saveTendingLog(vault, recordTended(await openTendingLog(vault, today), person, note, today));

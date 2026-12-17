@@ -13,6 +13,7 @@ import { authed, login, logout, onThisMac } from "../access/auth";
 import { menu } from "../skills/catalog";
 import { readOutput } from "../inner/inner-repository";
 import { loadBriefing } from "../hearth/briefing-repository";
+import { hearthTools } from "../chat/hearth-tools";
 import { outputView } from "../app/views";
 import { beeperOn, talk, shifts, unread, rhythms } from "../talk/talk-service";
 import type { VaultChanged } from "../vault/watcher";
@@ -148,6 +149,7 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
           message,
           vault: vault.root,
           briefing: await loadBriefing(vault).catch(() => ""),
+          mcpServers: { hearth: hearthTools(vault) },
           sessionId: text(sessionId),
           model: model && model !== "default" ? text(model) : undefined,
           autoAllow: autoAllowOf(autoAllow),
