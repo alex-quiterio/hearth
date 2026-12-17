@@ -104,10 +104,10 @@ h1::before { content: ""; display: inline-block; width: 12px; height: 12px; bord
 @keyframes glow { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
 
 /* people who have each other: a clearing on the ground that holds them, brighter for the plant under the pointer, warm on a resting day */
-.thread { fill: none; stroke: var(--amber); stroke-linecap: round; stroke-linejoin: round; opacity: .11; transition: opacity .2s; }
-.threading .thread { opacity: .05; }
-.threading .thread.lit { opacity: .26; }
-.resting .thread { opacity: .22; }
+.thread { fill: none; stroke: var(--amber); stroke-linecap: round; stroke-linejoin: round; opacity: .06; transition: opacity .2s; }
+.threading .thread { opacity: .03; }
+.threading .thread.lit { opacity: .16; }
+.resting .thread { opacity: .12; }
 .plant.held .plabel { fill: var(--ink); font-weight: 600; }
 .lg-thread { opacity: .45; }
 .held-line { font-size: .92em; }
