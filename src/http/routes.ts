@@ -1,7 +1,8 @@
 import { join } from "node:path";
 import { config } from "../config";
 import type { WritableVault } from "../vault/vault";
-import { dashboard, kinIdentities, todayPicks } from "../app/dashboard";
+import { dashboard, findPerson, kinIdentities, todayPicks } from "../app/dashboard";
+import { putAside } from "../tending/set-aside-repository";
 import { AWAY_DAYS, awayDays } from "../nudge/nudge";
 import { tend } from "../app/tend";
 import { chat, listModels, stop } from "../chat/session";
@@ -197,6 +198,16 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
       POST: async (req) => {
         const { name, note } = (await req.json()) as { name?: string; note?: string };
         if (!(await tend(vault, name ?? "", note ?? ""))) return Response.json({ ok: false, error: `${name} is not on the kin map` }, { status: 404 });
+        return Response.json({ ok: true });
+      },
+    },
+
+    // "Not today" on the page: kept by Hearth, so every device and the chat honour it.
+    "/api/set-aside": {
+      POST: async (req) => {
+        const { name, days, why } = (await req.json()) as { name?: string; days?: number; why?: string };
+        if (!name || !(await findPerson(vault, name))) return Response.json({ ok: false, error: `${name} is not on the kin map` }, { status: 404 });
+        await putAside(name, Number(days) || 1, typeof why === "string" ? why : "");
         return Response.json({ ok: true });
       },
     },

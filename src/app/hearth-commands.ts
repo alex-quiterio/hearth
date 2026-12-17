@@ -8,6 +8,7 @@ import { everyone } from "../kin/kin-map";
 import { loadKinMap } from "../kin/kin-map-repository";
 import { draftsWaiting, findPerson, todayPicks } from "./dashboard";
 import { tend } from "./tend";
+import { asidesToday, putAside, takeBack } from "../tending/set-aside-repository";
 
 // Commands the chat can run on Hearth itself. Hearth.md is the second note Hearth writes, after the
 // Tending log, and only its pinned, watch, now and panels keys, with a line under ## Changes for each change.
@@ -23,6 +24,7 @@ export async function hearthNow(vault: Vault, today = todayIs()) {
     now: config.now.map((n) => ({ ...n, until: date(n.until) })),
     draftsWaiting: drafts,
     /** Today's ranking, as the page shows it: who is most worth reaching and why. */
+    setAside: await asidesToday(today).catch(() => []),
     reachToday: picks.slice(0, 5).map((x) => ({ name: x.name, why: x.why.map((r) => r.text), act: x.why[0]!.act })),
     notOnMap: map ? notOnMap(config, everyone(map)) : [],
     frontmatterError: config.error,
@@ -48,6 +50,18 @@ export async function changeHearth(vault: WritableVault, edit: HearthEdit, chang
   await vault.write(PATHS.hearth, editHearth(text, checked, change, today));
   const what = "name" in checked ? checked.name : "what" in checked ? `"${checked.what}"` : checked.panels.join(", ");
   return `${checked.op} ${what}: done, logged under ## Changes`;
+}
+
+/** Set someone aside from Today for some days, or bring them back. Not a vault write. */
+export async function asideFromChat(vault: Vault, name: string, days: number | null, why = "") {
+  const person = await findPerson(vault, name);
+  if (!person) throw new Error(`${name} is not on the Kin map`);
+  if (days == null) {
+    await takeBack(person.name);
+    return `${person.name} is back on Today`;
+  }
+  const out = await putAside(person.name, days, why);
+  return `${person.name} set aside until ${out.find((a) => a.name === person.name)?.until}`;
 }
 
 /** Mark someone tended today, as the page's button does. */

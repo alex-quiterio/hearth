@@ -11,6 +11,9 @@ import { loadConversations } from "../conversations/conversations-repository";
 import { loadTendingBlocks } from "../tending/tending-repository";
 import { growGarden, type Attention, type Chat } from "../garden/garden";
 import { todayQueue } from "../garden/today";
+import { asideNames } from "../tending/set-aside";
+import { loadAsides, asidesToday } from "../tending/set-aside-repository";
+import { sameName } from "../shared/names";
 import { excerpt, PSYCHOLOGY_SECTIONS, TERRITORY_SECTIONS } from "../inner/psyche";
 import { moments, newestFirst, weekly } from "../inner/proprioception";
 import { datedPractices, practiceDays, practiceEntries, practicesHeld, spellbook, spellOfDay, spellPage } from "../inner/practice";
@@ -147,6 +150,8 @@ export async function dashboard(vault: Vault, today = todayIs(), chatsFor: (kin:
     drafts: draftsSince(conversations, addDays(today, -DRAFTS_WITHIN)),
     garden: gardenView(garden),
     forecast: forecast({ people: garden.plants, watch: hearth.watch, now: hearth.now, experiments }, garden.today),
+    /** Who Alex set aside from Today, and until when (Hearth's own record, shared by every device and the chat). */
+    setAside: (await asidesToday(today).catch(() => [])).map((a) => ({ name: a.name, until: a.until })),
     at: Date.now(),
   };
 }
@@ -160,5 +165,7 @@ export async function todayPicks(vault: Vault, today = todayIs(), chatsFor: (kin
   const people = kin.exists ? kin.rings.flatMap((r) => r.people) : [];
   const now = Date.now();
   const garden = growGarden({ people, tending, conversations, chats: chatsFor(people.map(identity)), attention: hearth, today, now });
-  return todayQueue({ plants: garden.plants, thisWeek: garden.thisWeek, drafts: draftsSince(conversations, addDays(today, -DRAFTS_WITHIN)), today, now });
+  const aside = asideNames(await loadAsides(), today);
+  const plants = garden.plants.filter((p) => !aside.has(sameName(p.name)));
+  return todayQueue({ plants, thisWeek: garden.thisWeek, drafts: draftsSince(conversations, addDays(today, -DRAFTS_WITHIN)), today, now });
 }

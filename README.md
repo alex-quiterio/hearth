@@ -132,7 +132,7 @@ The Inner work panel opens with one open question from Own psychology, a new one
 
 ## Today
 
-The Kin screen opens on **Today**: the five people most worth reaching today, from every signal at once. The server ranks the same way (`garden/today.ts`), so the chat sees it too, in its briefing and in `hearth_now`; only "Not today" and who is around on Beeper stay in the browser. Waiting on your reply (longest past their window first), a birthday within two days, this week's tending, a draft from the last week, a watch ending within two days, and core or close people gone thirsty. Pinned people and anyone **around now** (from Rhythms) move up. Each row leads with its strongest reason and the matching button (Reply, Write or Finish, handed to `/beeper:thread-reply` with their best hours), plus Tended and **Not today**, which hides them until tomorrow in this browser. Someone tended today drops off, and the heading counts them.
+The Kin screen opens on **Today**: the five people most worth reaching today, from every signal at once. The server ranks the same way (`garden/today.ts`), so the chat sees it too, in its briefing and in `hearth_now`; only "Not today" and who is around on Beeper stay in the browser. Waiting on your reply (longest past their window first), a birthday within two days, this week's tending, a draft from the last week, a watch ending within two days, and core or close people gone thirsty. Pinned people and anyone **around now** (from Rhythms) move up. Each row leads with its strongest reason and the matching button (Reply, Write or Finish, handed to `/beeper:thread-reply` with their best hours), plus Tended and **Not today**, which hides them until tomorrow. Hearth keeps that answer itself (`~/.config/hearth/set-aside.json`, names and dates only), so every device and the chat honour it; tell the chat "not this week" about someone and it sets them aside for longer with `hearth_set_aside`. Someone tended today drops off, and the heading counts them.
 
 Before any of that, Today asks **how full is your jar?**, with three jars to pick from. **Full** shows the list above. **Half full** shows one person, the easiest: someone waiting on you, a birthday or this week's tending, never a draft to finish or a silence to break. **Empty** shows nobody and hides everything else that asks something of you: This week's tending, Focus, Drafts waiting and Weak points. The garden rests too: no plant droops or yellows that day. In their place are two buttons, one to ask someone for a small thing (`/kin:mutual-aid`) and one to sit with it (`/inner-work:jung-therapist`). The answer is kept in this browser for the day only, the heading has a "change" link, and the question comes back tomorrow.
 
@@ -248,6 +248,7 @@ YAML. They run without a card, like any vault note write.
 | `hearth_now_set`, `hearth_now_drop` | add or rewrite an item in `now` (`what`, `why`, `run`, `until`; fields left out stay, `""` drops one), or remove it |
 | `hearth_panels` | set the Kin screen's panels, in order, from the known ones |
 | `hearth_left_open` | one line on what this chat leaves unfinished, for the next chat's briefing (not a vault write) |
+| `hearth_set_aside`, `hearth_bring_back` | set someone aside from Today for 1 to 30 days on Alex's word, or bring them back (not a vault write) |
 | `hearth_tended` | mark someone tended today, as the page's button does |
 
 Each change is checked first (a name must be on the Kin map, a date real and within a year, a
@@ -315,6 +316,7 @@ Copy `.env.example` to `.env` (Bun loads it on its own; `.env` is git-ignored).
 | `HEARTH_PLUGINS_DIR` | `~/code/alex-quiterio/buchecha/plugins`: where the menu reads the skills |
 | `HEARTH_AUTH_FILE` | `~/.config/hearth/auth.json`: the password hash and cookie secret |
 | `HEARTH_SESSIONS_FILE` | `~/.config/hearth/sessions.json`: which vault notes each chat wrote and what it left open, for the briefing |
+| `HEARTH_SET_ASIDE_FILE` | `~/.config/hearth/set-aside.json`: who is set aside from Today and until when |
 | `ANTHROPIC_API_KEY` | unset: runs on your Claude Code login. Set, every turn bills that API key |
 
 ## Testing

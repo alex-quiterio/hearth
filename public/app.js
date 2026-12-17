@@ -511,10 +511,15 @@ function wgroup(title, list, card, empty = "") {
 /* ---------- today: the few people to reach today, from every signal at once ---------- */
 
 // Each signal scores a person; the strongest reason leads and picks the action, the rest ride along.
-// "Not today" hides someone until tomorrow, per browser.
+// "Not today" hides someone until tomorrow. Hearth keeps it (/api/set-aside), so every device and the chat
+// honour it, along with anyone the chat set aside for longer; this browser's own list covers the moment before.
 const TODAY_SHOWN = 5;
 let todayMoreOpen = false; // the rest of the queue stays open across re-renders once opened
-const notToday = () => { try { return JSON.parse(store.get(`hearth.notToday.${G.today}`) ?? "[]"); } catch { return []; } };
+const notToday = () => {
+  let mine = [];
+  try { mine = JSON.parse(store.get(`hearth.notToday.${G.today}`) ?? "[]"); } catch {}
+  return [...mine, ...(S.setAside ?? []).map((a) => a.name)];
+};
 function todayQueue() {
   const now = Date.now(), hidden = new Set(notToday());
   const recent = new Map((S.drafts ?? []).filter((d) => daysUntil(d.date) >= -7).map((d) => [d.name, d]));
@@ -626,6 +631,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-not-today]");
   if (!b) return;
   store.set(`hearth.notToday.${G.today}`, JSON.stringify([...notToday(), b.dataset.notToday]));
+  fetch("/api/set-aside", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: b.dataset.notToday, days: 1 }) }).catch(() => {});
   render();
 });
 

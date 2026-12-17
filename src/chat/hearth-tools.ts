@@ -1,7 +1,7 @@
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import type { WritableVault } from "../vault/vault";
-import { changeHearth, hearthNow, tendedFromChat } from "../app/hearth-commands";
+import { asideFromChat, changeHearth, hearthNow, tendedFromChat } from "../app/hearth-commands";
 import { PATHS } from "../vault/layout";
 import { DEFAULT_PANELS } from "../hearth/hearth-config";
 
@@ -72,6 +72,13 @@ export const hearthTools = (vault: WritableVault) =>
         { open: z.string().max(300).describe("One line, or \"\" when nothing is left open") },
         async () => text("noted for the next chat"),
       ),
+      tool(
+        "hearth_set_aside",
+        "Set someone aside from Today when Alex says not now about them: 1 day for not today, 3 for a few days, 14 for two weeks. The page, the ranking and your briefing all honour it until then. Only on Alex's word, never on your own judgement.",
+        { name: who, days: z.number().int().min(1).max(30), why: z.string().optional().describe("Alex's reason, in a few of their words, if they gave one") },
+        (a) => run(() => asideFromChat(vault, a.name, a.days, a.why ?? "")),
+      ),
+      tool("hearth_bring_back", "Bring someone set aside back onto Today before their date.", { name: who }, (a) => run(() => asideFromChat(vault, a.name, null))),
       tool(
         "hearth_tended",
         "Mark someone on the Kin map tended today, in the Tending log, as the page's button does. Only when Alex says they reached them.",
