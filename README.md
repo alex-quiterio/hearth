@@ -40,6 +40,8 @@ pandora vault ──read──▶ hearth (Bun server) ──▶ browser dashboar
 - **One menu for every command.** ☰ Menu (or ⌘K) lists every buchecha skill, read from the
   plugin checkout (`HEARTH_PLUGINS_DIR`) and grouped by plugin, with the hearth's own
   `actions` first and a search box. Only "Tend the hearth" stays in the header.
+  In the chat box, a `/` at the start lists the same skills as you type: arrows and Enter
+  (or a tap) fill the command in, and nothing is sent until you press Enter again.
 - **A practice panel.** It reads `4 - Archive/practice/` (the `thinking:emergent-practice`
   log and spellbook) and the `1 - Rough Notes/Emergent *.md` experiments from
   `thinking:emergent`, sorted by their listen date. Its buttons start a practice, write a

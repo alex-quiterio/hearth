@@ -2057,6 +2057,53 @@ $("#form").addEventListener("submit", async (e) => {
   $("#input").value = "";
   send(await withAttachments(v));
 });
+/* ---------- slash: a "/" at the start of the box lists the skills ---------- */
+
+let slashAt = 0;
+// The skills whose command holds what is typed after the slash: a plugin or skill that starts with it first.
+function slashMatches() {
+  const m = $("#input").value.match(/^\/(\S*)$/);
+  if (!m) return [];
+  const q = m[1].toLowerCase();
+  const rank = (i) => {
+    const c = i.command.slice(1).toLowerCase(), skill = c.split(":")[1] ?? "";
+    return c.startsWith(q) || skill.startsWith(q) ? 0 : c.includes(q) || i.name.toLowerCase().includes(q) ? 1 : 2;
+  };
+  return MENU.flatMap((g) => g.items.map((i) => ({ ...i, icon: g.icon, rank: rank(i) }))).filter((i) => i.rank < 2).sort((a, b) => a.rank - b.rank);
+}
+function slashRender() {
+  const list = slashMatches(), box = $("#slash");
+  box.hidden = !list.length;
+  if (!list.length) return;
+  slashAt = Math.min(slashAt, list.length - 1);
+  box.innerHTML = list.map((i, n) => `<button type="button" role="option" class="slash-item${n === slashAt ? " on" : ""}" aria-selected="${n === slashAt}" data-slash="${esc(i.command)}">
+    <span class="slash-cmd">${i.icon} ${esc(i.command)}</span><span class="slash-hint">${esc(i.hint)}</span></button>`).join("");
+  $(".slash-item.on", box)?.scrollIntoView({ block: "nearest" });
+}
+function slashPick(command) {
+  const box = $("#input");
+  box.value = `${command} `;
+  $("#slash").hidden = true;
+  box.focus();
+  box.setSelectionRange(box.value.length, box.value.length);
+}
+$("#input").addEventListener("input", () => { slashAt = 0; slashRender(); });
+$("#input").addEventListener("blur", () => ($("#slash").hidden = true));
+// Keep the focus in the box while a skill is being tapped, so the list is still there for the click.
+$("#slash").addEventListener("mousedown", (e) => e.preventDefault());
+$("#slash").addEventListener("click", (e) => { const b = e.target.closest("[data-slash]"); if (b) slashPick(b.dataset.slash); });
+$("#input").addEventListener("keydown", (e) => {
+  if ($("#slash").hidden || e.isComposing) return;
+  const list = slashMatches();
+  const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+  if (step) slashAt = (slashAt + step + list.length) % list.length, slashRender();
+  else if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") slashPick(list[slashAt].command);
+  else if (e.key === "Escape") $("#slash").hidden = true;
+  else return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+});
+
 $("#input").addEventListener("keydown", (e) => {
   // On a touch screen Enter is a new line, as in any messaging app; Send sends.
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !TOUCH.matches) { e.preventDefault(); $("#form").requestSubmit(); }
