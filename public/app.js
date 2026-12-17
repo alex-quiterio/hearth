@@ -1769,7 +1769,7 @@ document.addEventListener("click", (e) => {
     const inGarden = document.querySelector(`#garden .plant[data-plant="${CSS.escape(name)}"]`);
     inGarden?.classList.add("rippling");
     water(name, card);
-  } else if (t.dataset.action != null) { if ($("#menu").open) $("#menu").close(); startNew(S.config.actions[+t.dataset.action].prompt); }
+  } else if (t.dataset.action != null) { if ($("#menu").open) $("#menu").close(); { const a = S.config.actions[+t.dataset.action]; startNew(a.prompt, a.model); } }
   else if (t.dataset.run != null) { for (const d of ["#sheet", "#menu"]) if ($(d).open) $(d).close(); startNew(t.dataset.run); }
   else if (t.dataset.sheet != null) openSheet(t.dataset.sheet);
   else if (t.dataset.filter) { placeFilter = t.dataset.filter; render(); }
@@ -2101,14 +2101,20 @@ $("#input").addEventListener("paste", (e) => {
 let proposal = null;
 const hasThread = () => !!sessionId || !!$(".msg", $("#log"));
 
-function startNew(prompt) {
+/** A fresh conversation's model: the one an action names (`model:` in Hearth.md), else the picker's saved choice. */
+function useModel(model) {
+  const pick = $("#model"), want = model || store.get("hearth.model") || "opus";
+  if ([...pick.options].some((o) => o.value === want)) pick.value = want;
+}
+
+function startNew(prompt, model) {
   openChat();
   if (!$("#history").hidden) showHistory(false);
   proposal?.remove();
   const thread = hasThread();
   proposal = append("proposal", `
     <div class="proposal-head"><strong>Send this to your AI buddy?</strong>
-      <span class="muted">${thread ? "You are in a conversation." : "Edit it first if you like."}</span></div>
+      <span class="muted">${thread ? "You are in a conversation." : "Edit it first if you like."}${model ? ` A new conversation runs on ${esc(model)}.` : ""}</span></div>
     <textarea rows="2" aria-label="Prompt to send"></textarea>
     <div class="chat-buttons">
       <button type="button" class="ghost" data-cancel>Cancel</button>
@@ -2124,7 +2130,7 @@ function startNew(prompt) {
     const text = box.value.trim();
     if (!text || running) return;
     card.remove(); proposal = null;
-    if (fresh) { sessionId = null; $("#log").innerHTML = ""; }
+    if (fresh) { sessionId = null; $("#log").innerHTML = ""; useModel(model); }
     send(text);
   };
   const cancel = () => { card.remove(); proposal = null; };
@@ -2366,6 +2372,7 @@ $("#newChat").onclick = () => {
   if ($(".msg", $("#log")) && !confirm("Start a new conversation? This one stays in your AI buddy's history but leaves this panel.")) return;
   proposal = null;
   sessionId = null;
+  useModel();
   $("#log").innerHTML = `<p class="muted hint">New conversation.</p>`;
   setRunning(false);
 };

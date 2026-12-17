@@ -1,6 +1,7 @@
 import type { IsoDate } from "../shared/dates";
 import { dateOf } from "../shared/dates";
 import type { HearthConfig } from "./hearth-config";
+import { sectionText, type Note } from "../shared/note";
 
 // What the chat pane knows before Alex says a word: the vault's own instructions, their
 // principles, and what Hearth says is alive today. Rebuilt every turn, so an edit in Obsidian
@@ -13,7 +14,20 @@ export type BriefingSources = {
   principles: string | null;
   hearth: Pick<HearthConfig, "exists" | "pinned" | "watch" | "now">;
   today: IsoDate;
+  /** The latest crossing's agreed step, from crossingStep. */
+  crossing?: CrossingStep | null;
+  /** The last chats and what each wrote, from Hearth's session record. */
+  lately?: string;
 };
+
+export type CrossingStep = { note: string; step: string; check: IsoDate | null };
+
+/** The step a crossing note agreed for the next 30 days, and when it is checked; null when the note has none. */
+export function crossingStep(name: string, note: Note | null): CrossingStep | null {
+  const step = sectionText(note, /^step for/i).trim();
+  if (!step) return null;
+  return { note: name, step: step.length > 700 ? `${step.slice(0, 699).trimEnd()}…` : step, check: dateOf(note?.frontmatter.check) };
+}
 
 const line = (head: string, why?: unknown, until?: unknown) => {
   const by = dateOf(until);
@@ -27,7 +41,7 @@ const open = (until: unknown, today: IsoDate) => {
 };
 
 /** The briefing as markdown, or "" when the vault has none of it. */
-export function briefing({ home, principles, hearth, today }: BriefingSources): string {
+export function briefing({ home, principles, hearth, today, crossing, lately }: BriefingSources): string {
   const parts: string[] = [];
   if (home?.trim()) parts.push(`## The vault's own instructions (its CLAUDE.md)\n\n${home.trim()}`);
   if (principles?.trim()) parts.push(`## Alex's principles\n\n${principles.trim()}`);
@@ -47,6 +61,11 @@ export function briefing({ home, principles, hearth, today }: BriefingSources): 
         `## What Hearth says is alive today (${today})\n\nFrom the frontmatter of the Hearth note. It may be a few days behind; what Alex says now wins.\n\n${alive.join("\n\n")}`,
       );
   }
+
+  if (crossing)
+    parts.push(`## The crossing's step (from [[${crossing.note}]]${crossing.check ? `, checked ${crossing.check}` : ""})\n\n${crossing.step}`);
+  if (lately?.trim())
+    parts.push(`## Lately in this chat (Hearth's own record: the last conversations and the notes each wrote)\n\n${lately.trim()}`);
 
   return parts.length ? `# Before Alex speaks\n\n${parts.join("\n\n")}` : "";
 }

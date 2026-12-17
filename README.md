@@ -54,8 +54,11 @@ pandora vault ──read──▶ hearth (Bun server) ──▶ browser dashboar
 - **The chat starts warm.** Every message carries a briefing read fresh from the vault: its
   root `CLAUDE.md`, the principles note (`4 - Archive/kin/Principles.md`), and who is
   pinned and watched and what is on the Now list today (watch and Now entries past their
-  `until` drop out). Edit any of them in Obsidian and the next message knows. The briefing
-  is built in `hearth/briefing.ts` and never written anywhere.
+  `until` drop out), the step the latest `Crossing YYYY-MM` note agreed and its check date,
+  and the last five conversations with the notes each one wrote. Edit any of them in Obsidian
+  and the next message knows. The briefing is built in `hearth/briefing.ts` and never written
+  anywhere. Which notes a chat wrote is Hearth's own record, kept by a hook on every vault
+  write in `~/.config/hearth/sessions.json` (paths and dates, never content).
 - **The dashboard configures itself.** Its layout lives in the note
   `4 - Archive/kin/Hearth.md`: `pinned`, `watch`, `now` (the Inner screen's list of what is
   alive inside), `actions`, `panels`. `/kin:hearth` refreshes all of it from what the skills
@@ -63,6 +66,8 @@ pandora vault ──read──▶ hearth (Bun server) ──▶ browser dashboar
   jung-therapist edit that frontmatter when a session changes what matters and log the
   change under `## Changes`. The "Tend the hearth" button asks Claude to reshape it on
   purpose.
+  An action may name a `model:` (`sonnet`, `opus`, `haiku`…): a new conversation started from
+  that button runs on it, and other conversations keep the model picked in the chat.
 
 ## Code layout
 
@@ -291,6 +296,7 @@ Copy `.env.example` to `.env` (Bun loads it on its own; `.env` is git-ignored).
 | `HEARTH_BEEPER_DB` | `~/Library/Application Support/BeeperTexts/index.db`: Beeper Desktop's local index, read only |
 | `HEARTH_PLUGINS_DIR` | `~/code/alex-quiterio/buchecha/plugins`: where the menu reads the skills |
 | `HEARTH_AUTH_FILE` | `~/.config/hearth/auth.json`: the password hash and cookie secret |
+| `HEARTH_SESSIONS_FILE` | `~/.config/hearth/sessions.json`: which vault notes each chat wrote, for the briefing |
 | `ANTHROPIC_API_KEY` | unset: runs on your Claude Code login. Set, every turn bills that API key |
 
 ## Testing

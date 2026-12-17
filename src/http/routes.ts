@@ -14,6 +14,7 @@ import { menu } from "../skills/catalog";
 import { readOutput } from "../inner/inner-repository";
 import { loadBriefing } from "../hearth/briefing-repository";
 import { hearthTools } from "../chat/hearth-tools";
+import { latelyFor } from "../chat/session-record-repository";
 import { outputView } from "../app/views";
 import { beeperOn, talk, shifts, unread, rhythms } from "../talk/talk-service";
 import type { VaultChanged } from "../vault/watcher";
@@ -148,7 +149,7 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
         const turn = {
           message,
           vault: vault.root,
-          briefing: await loadBriefing(vault).catch(() => ""),
+          briefing: await loadBriefing(vault, { lately: await latelyFor(text(sessionId)) }).catch(() => ""),
           mcpServers: { hearth: hearthTools(vault) },
           sessionId: text(sessionId),
           model: model && model !== "default" ? text(model) : undefined,

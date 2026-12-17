@@ -11,20 +11,20 @@ const hearth = {
     { name: "Duda" },
   ],
   now: [
-    { what: "a plan", why: "for the kite season" },
+    { what: "a kite", why: "for the windy days" },
     { what: "an old thing", until: "2026-11-01" },
   ],
 };
 
 describe("chat briefing", () => {
   test("carries the vault's instructions, the principles and only what is still open", () => {
-    const b = briefing({ home: "# vault\nUse they/them.", principles: "1. Be kind to bees.", hearth, today: "2026-12-17" });
-    expect(b).toContain("Use they/them.");
+    const b = briefing({ home: "# vault\nSpeak softly.", principles: "1. Be kind to bees.", hearth, today: "2026-12-17" });
+    expect(b).toContain("Speak softly.");
     expect(b).toContain("1. Be kind to bees.");
     expect(b).toContain("- Ana: held close");
     expect(b).toContain("- Bea: ball with her (until 2026-12-20)");
     expect(b).toContain("- Duda");
-    expect(b).toContain("- a plan: for the kite season");
+    expect(b).toContain("- a kite: for the windy days");
     expect(b).not.toContain("Caio");
     expect(b).not.toContain("an old thing");
   });

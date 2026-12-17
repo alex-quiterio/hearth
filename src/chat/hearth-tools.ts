@@ -2,6 +2,7 @@ import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import type { WritableVault } from "../vault/vault";
 import { changeHearth, hearthNow, tendedFromChat } from "../app/hearth-commands";
+import { PATHS } from "../vault/layout";
 
 // Hearth's own tools for the chat: its state as data, and the few changes it makes itself, each
 // checked before anything is written. They run in this process, as mcp__hearth__*.
@@ -48,3 +49,16 @@ export const hearthTools = (vault: WritableVault) =>
       ),
     ],
   });
+
+/** The vault note a Hearth tool call wrote, or null: none for hearth_now, none when the tool refused. */
+export function toolWrites(tool: string, response: unknown): string | null {
+  const name = tool.replace(/^mcp__hearth__/, "");
+  let refused = false;
+  try {
+    refused = JSON.stringify(response ?? "").includes("Not done:");
+  } catch {}
+  if (refused) return null;
+  if (/^hearth_(un)?(watch|pin)$/.test(name)) return PATHS.hearth;
+  if (name === "hearth_tended") return PATHS.tendingLog;
+  return null;
+}

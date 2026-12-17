@@ -7,7 +7,7 @@ import { sameName } from "../shared/names";
 export type Pin = { name: string; why?: string };
 export type Watch = { name: string; why?: string; until?: string };
 export type NowItem = { what: string; why?: string; run?: string; until?: string };
-export type Action = { label: string; prompt: string; hint?: string };
+export type Action = { label: string; prompt: string; hint?: string; /** A model for a fresh conversation started from this button (opus, sonnet, haiku…). */ model?: string };
 
 export type HearthConfig = {
   exists: boolean;

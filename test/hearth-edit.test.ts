@@ -15,8 +15,8 @@ watch:
   - name: Caio
     why: quiet, nothing owed
 now:
-  - what: a plan
-    why: for the kite season
+  - what: a kite
+    why: for the windy days
 panels: [focus, rings]
 inner:
   veiled: true

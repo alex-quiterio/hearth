@@ -1,6 +1,9 @@
 import { query, type CanUseTool, type HookCallbackMatcher, type HookEvent, type McpServerConfig, type ModelInfo, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { opensAtFor, runsWithoutCard, type AutoAllow } from "./permission-policy";
 import { frontmatterProblem, touchesDiary, vaultNoteWritten } from "./guards";
+import { noteTouched } from "./session-record-repository";
+import { toolWrites } from "./hearth-tools";
+import { join } from "node:path";
 import { ask } from "./permission-bridge";
 import { activity, summarize } from "./tool-activity";
 import { hearthPrompt } from "./system-prompt";
@@ -102,10 +105,23 @@ export async function* chat({ message, vault, briefing = "", mcpServers, session
             const path = vaultNoteWritten(h.tool_name, h.tool_input, vault);
             const file = path && Bun.file(path);
             if (!file || !(await file.exists())) return {};
+            void noteTouched(h.session_id, vault, path);
             const problem = frontmatterProblem(await file.text());
             return problem
               ? { decision: "block", reason: `${path} no longer parses, so Hearth cannot read it: ${problem}. Fix the frontmatter now (a value must not start with a quote unless the whole value is quoted), then check it parses.` }
               : {};
+          },
+        ],
+      },
+      {
+        // Hearth's own tools write too; the record should show it like any note write.
+        matcher: "mcp__hearth__.*",
+        hooks: [
+          async (h) => {
+            if (h.hook_event_name !== "PostToolUse") return {};
+            const wrote = toolWrites(h.tool_name, h.tool_response);
+            if (wrote) void noteTouched(h.session_id, vault, join(vault, wrote));
+            return {};
           },
         ],
       },

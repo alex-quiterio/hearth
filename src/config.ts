@@ -38,6 +38,8 @@ export const config = {
     presenceFile: env.HEARTH_PRESENCE_FILE ?? join(homedir(), ".config/hearth/presence.json"),
   },
   authFile: env.HEARTH_AUTH_FILE ?? join(homedir(), ".config/hearth/auth.json"),
+  /** Which vault notes each chat wrote, by session: paths and dates only, outside the repo and the vault. */
+  sessionsFile: env.HEARTH_SESSIONS_FILE ?? join(homedir(), ".config/hearth/sessions.json"),
   /** Read when first asked, so a test can point it elsewhere before it loads the attachments. */
   get attachDir() {
     return env.HEARTH_ATTACH_DIR ?? join(tmpdir(), "hearth-attachments");
