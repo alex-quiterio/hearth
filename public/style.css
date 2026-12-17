@@ -133,6 +133,23 @@ h1::before { content: ""; display: inline-block; width: 12px; height: 12px; bord
 .glow { animation: glow 3.5s ease-in-out infinite; transform-origin: 400px 400px; }
 @keyframes flicker { 0%, 100% { transform: scale(1, 1) skewX(0); } 30% { transform: scale(.94, 1.06) skewX(-2deg); } 60% { transform: scale(1.04, .95) skewX(2deg); } }
 @keyframes glow { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
+/* sparks lift off the fire and fade */
+.spark { fill: #ffd27a; opacity: 0; animation: spark 4s ease-out infinite; }
+@keyframes spark { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: .9; } 100% { transform: translate(var(--dx), -58px); opacity: 0; } }
+/* the fallen leaves rock in the wind, each on its own clock */
+.fallen { transform-box: fill-box; transform-origin: 50% 50%; animation: rock 9s ease-in-out infinite; }
+@keyframes rock { 0%, 100% { transform: rotate(-14deg) translateX(0); } 50% { transform: rotate(16deg) translateX(3px); } }
+/* the drifting ring slowly drifts */
+.bed-drifting { animation: drift-ring 40s linear infinite; }
+@keyframes drift-ring { to { stroke-dashoffset: -240; } }
+/* first sight of the map: beds and plants fill in from the fire outward */
+.arriving .bed, .arriving .plant, .arriving .bed-label { animation: arrive .9s ease-out both; }
+.arriving .bed-close, .arriving .ring-close { animation-delay: .12s; }
+.arriving .bed-warm, .arriving .ring-warm { animation-delay: .24s; }
+.arriving .bed-new, .arriving .ring-new { animation-delay: .36s; }
+.arriving .bed-drifting, .arriving .ring-drifting { animation-delay: .48s; }
+.arriving .bed-drifting { animation: arrive .9s ease-out .48s both, drift-ring 40s linear 1.4s infinite; }
+@keyframes arrive { from { opacity: 0; } }
 
 /* people who have each other: a clearing on the ground that holds them, brighter for the plant under the pointer, warm on a resting day */
 .thread { fill: none; stroke: var(--amber); stroke-linecap: round; stroke-linejoin: round; opacity: .06; transition: opacity .2s; }
@@ -405,7 +422,8 @@ body.chat-collapsed .rail { display: flex; flex-direction: column; align-items: 
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flame, .glow, .sway, .rail-dot { animation: none; }
+  .flame, .glow, .sway, .rail-dot, .fallen, .bed-drifting, .arriving :is(.bed, .plant, .bed-label) { animation: none; }
+  .spark { display: none; }
   .plant.rippling .ripple, .rippling .wave { animation: none; }
   .layout, .chat { transition: none; }
 }

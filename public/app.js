@@ -197,6 +197,7 @@ function hash(s) {
   return (h >>> 0) / 4294967295;
 }
 
+let gardenShown = false;
 function gardenSvg() {
   const C = 400;
   let beds = "";
@@ -209,7 +210,9 @@ function gardenSvg() {
   let fallen = "";
   for (let i = 0; i < 18; i++) {
     const t = (i / 18) * Math.PI * 2 + 0.3, r = 360 + hash("leaf" + i) * 30;
-    fallen += `<path class="fallen" d="M0 0 C 4 -3, 8 -3, 11 0 C 8 3, 4 3, 0 0Z" transform="translate(${C + r * Math.cos(t)} ${C + r * Math.sin(t)}) rotate(${hash("r" + i) * 360})"/>`;
+    // the outer group places the leaf; the inner path rocks in the wind on its own clock
+    fallen += `<g transform="translate(${C + r * Math.cos(t)} ${C + r * Math.sin(t)}) rotate(${hash("r" + i) * 360})"><path class="fallen" d="M0 0 C 4 -3, 8 -3, 11 0 C 8 3, 4 3, 0 0Z"
+      style="animation-duration:${(7 + hash("fd" + i) * 6).toFixed(1)}s;animation-delay:-${(hash("fl" + i) * 8).toFixed(1)}s"/></g>`;
   }
   let plants = "";
   const at = {};
@@ -227,7 +230,10 @@ function gardenSvg() {
       plants += plantSvg(p, C + r * Math.cos(t), C + r * Math.sin(t));
     });
   }
-  return `<svg viewBox="0 0 800 800" class="${capacity() === "none" ? "resting" : ""}" role="group" aria-label="Kin map: the rings around the hearth">
+  // The rings fill in from the fire outward the first time the map appears, not on every refresh.
+  const arriving = !gardenShown;
+  gardenShown = true;
+  return `<svg viewBox="0 0 800 800" class="${capacity() === "none" ? "resting" : ""}${arriving ? " arriving" : ""}" role="group" aria-label="Kin map: the rings around the hearth">
     <defs><radialGradient id="glow"><stop offset="0" stop-color="var(--amber)" stop-opacity=".45"/><stop offset="1" stop-color="var(--amber)" stop-opacity="0"/></radialGradient></defs>
     ${beds}${fallen}
     <circle cx="400" cy="400" r="78" fill="url(#glow)" class="glow"/>
@@ -374,7 +380,18 @@ function fire() {
     <path class="flame f1" d="M0 4 C -18 -4, -16 -26, -2 -44 C -2 -30, 10 -28, 8 -14 C 14 -20, 16 -10, 16 -4 C 14 2, 8 4, 0 4Z"/>
     <path class="flame f2" d="M0 4 C -10 0, -10 -16, 0 -28 C 2 -18, 9 -14, 8 -4 C 6 2, 3 4, 0 4Z"/>
     <path class="flame f3" d="M0 4 C -5 2, -5 -6, 0 -14 C 2 -8, 5 -5, 4 0 C 3 3, 1 4, 0 4Z"/>
+    ${sparks()}
   </g>`;
+}
+// A few sparks lift off the fire and fade, each on its own clock so they never rise together.
+function sparks() {
+  let out = "";
+  for (let i = 0; i < 7; i++) {
+    const x = (hash("spark" + i) - 0.5) * 22, dx = (hash("sdx" + i) - 0.5) * 30;
+    out += `<circle class="spark" cx="${x.toFixed(1)}" cy="-18" r="${(1 + hash("sr" + i) * 1.2).toFixed(2)}"
+      style="--dx:${dx.toFixed(1)}px;animation-duration:${(3.2 + hash("sd" + i) * 2.6).toFixed(2)}s;animation-delay:-${(hash("sl" + i) * 5).toFixed(2)}s"/>`;
+  }
+  return out;
 }
 
 const LEAF = "M0 0 C 5 -4, 11 -4, 15 0 C 11 4, 5 4, 0 0Z";
