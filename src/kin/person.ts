@@ -33,6 +33,10 @@ export type Person = {
   bond: string | null;
   /** True for a bond with no rhythm to keep ("no rhythm" or "unhurried" segment): the pace clock never runs, only the reply clock. */
   unhurried: boolean;
+  /** Groups they belong to, from "circle: climbing" or "circles: climbing, dance": people sharing one hold each other. */
+  circles: string[];
+  /** Others on the map they have, as written after "with [[Ana Exemplo]]" or "with: Rui, Ana". */
+  ties: string[];
 };
 
 /** Who someone is to the chat networks: enough to match a Beeper name to them. */
@@ -53,6 +57,23 @@ const spanDays = (seg: string, re: RegExp) => {
 const BOND = /^bond:?\s+/i;
 // "no rhythm", "unhurried": a bond that keeps no pace, so it never wilts for want of contact.
 const UNHURRIED = /^(?:no rhythm|unhurried)\.?$/i;
+// "circle: climbing", "circles: climbing, dance": a group whose members hold each other.
+const CIRCLE = /^circles?:\s*/i;
+// "with [[Ana Exemplo]] and [[Rui Teste]]", or "with: Rui, Ana" for people without a note. A plain "with her kids" stays a note.
+const TIES = /^with(?::\s*|\s+(?=\[\[))/i;
+
+/** Takes every segment matching re out of parts, as the names listed after it. */
+const takeNames = (parts: string[], re: RegExp, split: RegExp) => {
+  const out: string[] = [];
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const seg = parts[i]!.trim();
+    if (!re.test(seg)) continue;
+    parts.splice(i, 1);
+    const names = seg.replace(re, "").replace(/\.$/, "").split(split);
+    out.unshift(...names.map((n) => n.replace(/\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g, "$1").trim().normalize("NFC")).filter(Boolean));
+  }
+  return [...new Set(out)];
+};
 
 /** Takes the first segment matching re out of parts, as days. */
 const takeSpan = (parts: string[], re: RegExp) => {
@@ -114,6 +135,8 @@ export function parsePerson(line: string, ring: Ring): Person {
   const bond = bondAt < 0 ? null : rest.splice(bondAt, 1)[0]!.trim().replace(BOND, "").replace(/\.$/, "").trim() || null;
   const calmAt = rest.findIndex((p) => UNHURRIED.test(p.trim()));
   if (calmAt >= 0) rest.splice(calmAt, 1);
+  const circles = takeNames(rest, CIRCLE, /\s*,\s*/);
+  const ties = takeNames(rest, TIES, /\s*(?:,|&|\band\b)\s*/i);
   return {
     name,
     linked: !!link,
@@ -128,5 +151,7 @@ export function parsePerson(line: string, ring: Ring): Person {
     birthday: birthdayOf(line),
     bond,
     unhurried: calmAt >= 0,
+    circles,
+    ties,
   };
 }

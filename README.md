@@ -128,6 +128,17 @@ A Kin map line can name the bond: `bond: chosen sibling`, `bond: comrade`. It sh
 
     - [[Ana Exemplo]] · 🌊 Lisbon · bond: chosen sibling · no rhythm · old friend.
 
+## People who have each other
+
+The garden can show that your people hold each other, not only you. Nothing is guessed: a thread exists because the Kin map says so, in one of two ways.
+
+    - [[Ana Exemplo]] · 🌊 Lisbon · circle: climbing · with [[Rui Teste]] · old friend.
+
+- `circle: climbing` (or `circles: climbing, dance`) names a group. Everyone on the map with the same circle is connected.
+- `with [[Rui Teste]]` names a pair, and one of the two lines is enough. For someone without a note, write `with: Rui`. A first name works when only one person has it.
+
+Each circle is drawn as one faint loop through its people, running along the ground around the fire, and each pair as one strand. Hover or focus a plant to light its threads. A person's sheet says "Also held by Rui and Inês · climbing". On a day with an empty jar the threads glow warmer and Today says how many of your people have each other. Hearth never points at someone only you hold.
+
 ## Forecast
 
 Both screens show a **Forecast** of the next 14 days, built from dates Hearth already reads: birthdays from the

@@ -3,6 +3,7 @@ import { byName, sameName } from "../shared/names";
 import { mapDate, nextBirthday, type Person } from "../kin/person";
 import { sentDates, type Conversation } from "../conversations/thread";
 import { currentBlock, isPlanned, tendedOn, type TendingBlock } from "../tending/tending-log";
+import { holdersOf, weave } from "../kin/threads";
 import { INTERVAL, REPLY_WITHIN, thirstOf, worse } from "./thirst";
 
 // The garden: each person a plant, Alex's attention the water. A pure domain service:
@@ -62,6 +63,8 @@ export function growGarden<P extends Person>({ people, tending, conversations, c
   const planned = (week?.entries ?? []).filter(isPlanned);
   const thisWeek = new Set(planned.map((e) => sameName(e.name)));
 
+  const mesh = weave(people);
+
   const plants = people.map((p) => {
     const k = sameName(p.name);
     const w = water.get(k) ?? null;
@@ -93,6 +96,8 @@ export function growGarden<P extends Person>({ people, tending, conversations, c
       waitingSince: waiting,
       thirst: waiting ? worse(pace, thirstOf((now - waiting) / DAY_MS, replyWithin)) : pace,
       thisWeek: thisWeek.has(k),
+      /** Who else on the map holds them, from the circles and pairs the map names. */
+      heldBy: holdersOf(mesh, p.name),
       nextBirthday: nextBirthday(p.birthday, today),
       pinned: pinned.get(k)?.why ?? (pinned.has(k) ? "" : null),
       watch: wt ? { why: wt.why ?? "", until: wt.until ? String(wt.until instanceof Date ? iso(wt.until) : wt.until).slice(0, 10) : null } : null,
@@ -113,6 +118,7 @@ export function growGarden<P extends Person>({ people, tending, conversations, c
       done: !!e.outcome,
     })),
     plants,
+    mesh,
     rhythm: lastSevenDays(activeDays(tending, conversations, attention.changesRaw ?? ""), today),
   };
 }

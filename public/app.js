@@ -212,6 +212,7 @@ function gardenSvg() {
     fallen += `<path class="fallen" d="M0 0 C 4 -3, 8 -3, 11 0 C 8 3, 4 3, 0 0Z" transform="translate(${C + r * Math.cos(t)} ${C + r * Math.sin(t)}) rotate(${hash("r" + i) * 360})"/>`;
   }
   let plants = "";
+  const at = {};
   for (const k of RING_ORDER) {
     const list = G.plants.filter((p) => p.ring === k);
     const [a, b] = BEDS[k];
@@ -221,16 +222,85 @@ function gardenSvg() {
       const step = span / Math.max(list.length, 1);
       const t = -Math.PI / 2 + gap / 2 + step * (i + 0.5) + (hash(p.name) - 0.5) * step * 0.35;
       const r = (a + b) / 2 + 8 + (hash(p.name + "r") - 0.5) * (b - a) * 0.25;
+      at[p.name] = { t, r };
       plants += plantSvg(p, C + r * Math.cos(t), C + r * Math.sin(t));
     });
   }
-  return `<svg viewBox="0 0 800 800" role="group" aria-label="Kin map: the rings around the hearth">
+  return `<svg viewBox="0 0 800 800" class="${capacity() === "none" ? "resting" : ""}" role="group" aria-label="Kin map: the rings around the hearth">
     <defs><radialGradient id="glow"><stop offset="0" stop-color="var(--amber)" stop-opacity=".45"/><stop offset="1" stop-color="var(--amber)" stop-opacity="0"/></radialGradient></defs>
     ${beds}${fallen}
     <circle cx="400" cy="400" r="78" fill="url(#glow)" class="glow"/>
     ${fire()}
+    ${threadsSvg(at)}
     ${plants}
   </svg>`;
+}
+
+/* The threads between people: who has whom besides you. They run along the ground like roots,
+   bending round the fire with the beds, never across it. */
+const TAU = Math.PI * 2;
+// One strand from a to b ({t, r} around the fire), the short way round unless told to go forward.
+function strand(a, b, lift, forward) {
+  let d = (((b.t - a.t) % TAU) + TAU) % TAU;
+  if (!forward && d > Math.PI) d -= TAU;
+  const n = Math.max(2, Math.ceil(Math.abs(d) / 0.1));
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, t = a.t + d * u, r = a.r + (b.r - a.r) * u + lift * Math.sin(Math.PI * u);
+    pts.push(`${(400 + r * Math.cos(t)).toFixed(1)} ${(400 + r * Math.sin(t)).toFixed(1)}`);
+  }
+  return `M${pts.join("L")}`;
+}
+let THREADS = [];
+function threadsSvg(at) {
+  const mesh = G.mesh ?? { circles: [], pairs: [] };
+  THREADS = [];
+  const line = (members, d, title) => {
+    THREADS.push(members);
+    return `<path class="thread" data-thread="${THREADS.length - 1}" d="${d}"><title>${esc(title)}</title></path>`;
+  };
+  let out = "";
+  for (const c of mesh.circles) {
+    // A circle is one loop through its people, in the order they sit round the fire, starting after the widest gap.
+    const m = c.members.filter((n) => at[n]).sort((x, y) => at[x].t - at[y].t);
+    if (m.length < 2) continue;
+    const gap = (i) => (((at[m[(i + 1) % m.length]].t - at[m[i]].t) % TAU) + TAU) % TAU;
+    let widest = 0;
+    m.forEach((_, i) => { if (gap(i) > gap(widest)) widest = i; });
+    const order = m.map((_, i) => m[(widest + 1 + i) % m.length]);
+    const lift = 6 + hash(c.name) * 6;
+    let d = "";
+    for (let i = 0; i + 1 < order.length; i++) d += strand(at[order[i]], at[order[i + 1]], lift, true);
+    if (order.length > 2) d += strand(at[order.at(-1)], at[order[0]], -lift);
+    out += line(m, d, `${c.name}: ${listNames(m)}`);
+  }
+  for (const [a, b] of mesh.pairs)
+    if (at[a] && at[b]) out += line([a, b], strand(at[a], at[b], (hash(a + b) - 0.5) * 16), `${firstName(a)} and ${firstName(b)}`);
+  return `<g class="threads" aria-hidden="true">${out}</g>`;
+}
+const listNames = (names) => {
+  const f = names.map(firstName);
+  return f.length < 3 ? f.join(" and ") : `${f.slice(0, -1).join(", ")} and ${f.at(-1)}`;
+};
+// "Rui and Inês · climbing; Tom": who else holds someone, circle by circle, then the pairs.
+function heldText(p) {
+  const groups = new Map();
+  for (const h of p.heldBy ?? []) groups.set(h.circle ?? "", [...(groups.get(h.circle ?? "") ?? []), h.name]);
+  return [...groups].map(([c, names]) => `${listNames(names)}${c ? ` · ${c}` : ""}`).join("; ");
+}
+// Light the threads of the plant under the pointer, and the people at their other ends.
+function lightThreads(name) {
+  const svg = $("#garden svg");
+  if (!svg) return;
+  const lit = new Set();
+  svg.querySelectorAll(".thread").forEach((el) => {
+    const m = THREADS[+el.dataset.thread] ?? [];
+    const on = !!name && m.includes(name);
+    el.classList.toggle("lit", on);
+    if (on) m.forEach((n) => lit.add(n));
+  });
+  svg.classList.toggle("threading", lit.size > 0);
+  svg.querySelectorAll(".plant").forEach((el) => el.classList.toggle("held", lit.has(el.dataset.plant) && el.dataset.plant !== name));
 }
 
 function fire() {
@@ -316,6 +386,7 @@ function legend() {
       <span class="lg"><svg viewBox="-6 -5 12 10" width="12" height="10" aria-hidden="true"><ellipse class="stone" rx="5" ry="3.5"/></svg>pinned</span>
       <span class="lg"><svg viewBox="-2 -18 12 20" width="10" height="16" aria-hidden="true"><g class="flag"><path d="M0 0 V-16"/><path class="ribbon" d="M0 -16 L8 -13 L0 -10Z"/></g></svg>watching</span>
       <span class="lg"><svg viewBox="-4 -12 8 14" width="8" height="14" aria-hidden="true"><g class="bday">${CANDLE}</g></svg>birthday within ${SOON} days</span>
+      ${G.mesh?.held ? `<span class="lg"><svg viewBox="0 0 20 8" width="20" height="8" aria-hidden="true"><path class="thread lg-thread" d="M1 6 C 6 0, 14 0, 19 6"/></svg>they have each other</span>` : ""}
     </div>
     <div class="lg-row"><span class="lg-title">Place</span>${places}</div>`;
 }
@@ -428,6 +499,7 @@ function capacityEmpty() {
   return `<section class="panel today-panel capacity-none"><h2>Today ${capacityChange("none")}</h2>
     <p>Then nobody today. The people on the map will still be here tomorrow.</p>
     <p class="muted">You can't tend from empty. For today, someone else can do the giving.</p>
+    ${G.mesh?.held > 1 ? `<p class="held-line">${G.mesh.held} of your people also have each other. The circle holds when you can't.</p>` : ""}
     <div class="ops">${run("Ask someone for one small thing", "/kin:mutual-aid I'm depleted today and have nothing to give. Help me pick one person and make one small, concrete ask of them. Keep it light; don't ask me to tend anyone.")}
       ${run("Sit with it", "/inner-work:jung-therapist I'm depleted today, with no capacity to tend anyone. I want to sit with that, not fix it.")}</div></section>`;
 }
@@ -1418,6 +1490,7 @@ function openSheet(name) {
     <p class="muted">${esc(RING_NAME[p.ring])}${p.placeLabel ? ` · ${esc(p.placeLabel)}` : ""} · ${p.interval ? `every ${spanText(p.interval)}` : "no set rhythm"}${p.replyWithin ? `, reply within ${spanText(p.replyWithin)}` : ""}</p>
     <p class="since-line t-${esc(p.thirst)}"><i class="tdot t-${esc(p.thirst)}"></i>${esc(sinceText(p))}${p.lastHeard ? ` <span class="muted">· on Beeper</span>` : p.lastTendedFrom ? ` <span class="muted">· from ${esc(FROM[p.lastTendedFrom] ?? p.lastTendedFrom)}</span>` : ""}</p>
     ${reachedLine(p.name)}
+    ${p.heldBy?.length ? `<p class="held-line">Also held by ${esc(heldText(p))}</p>` : ""}
     ${p.note ? `<p class="note">${esc(p.note.replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, "$1"))}</p>` : ""}
     ${p.nextBirthday ? `<p class="muted">🎂 ${esc(birthdayDay(p.nextBirthday.date))} · ${birthdayWhen(p.nextBirthday.in)}</p>` : ""}
     ${p.draftsWaiting ? `<p><span class="badge">${p.draftsWaiting} draft${p.draftsWaiting > 1 ? "s" : ""} not fully sent</span></p>` : ""}
@@ -1442,7 +1515,7 @@ function showTip(g) {
   const p = plantOf(g.dataset.plant);
   if (!p) return;
   const tip = $("#tip");
-  tip.innerHTML = `<strong>${esc(p.name)}</strong>${p.bond ? `<span class="muted">${esc(p.bond)}</span>` : ""}<span>${esc(sinceText(p))}</span>${p.note ? `<span class="muted">${esc(p.note.replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, "$1").slice(0, 110))}${p.note.length > 110 ? "…" : ""}</span>` : ""}`;
+  tip.innerHTML = `<strong>${esc(p.name)}</strong>${p.bond ? `<span class="muted">${esc(p.bond)}</span>` : ""}<span>${esc(sinceText(p))}</span>${p.heldBy?.length ? `<span class="muted">with ${esc(listNames(p.heldBy.map((h) => h.name)))}</span>` : ""}${p.note ? `<span class="muted">${esc(p.note.replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, "$1").slice(0, 110))}${p.note.length > 110 ? "…" : ""}</span>` : ""}`;
   tip.hidden = false;
   const wrap = $(".garden-wrap").getBoundingClientRect();
   const r = g.getBoundingClientRect();
@@ -1452,10 +1525,10 @@ function showTip(g) {
 }
 const hideTip = () => ($("#tip").hidden = true);
 
-$("#garden").addEventListener("mouseover", (e) => { const g = e.target.closest(".plant"); g ? showTip(g) : hideTip(); });
-$("#garden").addEventListener("mouseleave", hideTip);
-$("#garden").addEventListener("focusin", (e) => { const g = e.target.closest(".plant"); if (g) showTip(g); });
-$("#garden").addEventListener("focusout", hideTip);
+$("#garden").addEventListener("mouseover", (e) => { const g = e.target.closest(".plant"); g ? showTip(g) : hideTip(); lightThreads(g?.dataset.plant); });
+$("#garden").addEventListener("mouseleave", () => { hideTip(); lightThreads(); });
+$("#garden").addEventListener("focusin", (e) => { const g = e.target.closest(".plant"); if (g) { showTip(g); lightThreads(g.dataset.plant); } });
+$("#garden").addEventListener("focusout", () => { hideTip(); lightThreads(); });
 $("#garden").addEventListener("keydown", (e) => {
   const g = e.target.closest(".plant");
   if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openSheet(g.dataset.plant); }

@@ -163,6 +163,38 @@ describe("each person's clocks", () => {
     const g = await gardenFor(fsVault(dir), people, { pinned: [], watch: [] }, TODAY, [{ kin: "Lena", lastSent: NOW - 200 * 24 * H, lastReceived: NOW - 300 * 24 * H }], NOW);
     expect(g.plants.find((x) => x.name === "Lena")).toMatchObject({ interval: null, daysSince: 200, thirst: "fresh" });
   });
+
+  test("circles and pairs on the map become the threads between people", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "hearth-"));
+    await cp(FIXTURE, dir, { recursive: true });
+    const map = await Bun.file(join(dir, KIN)).text();
+    await Bun.write(
+      join(dir, KIN),
+      map
+        .replace("old friend, call slipping.", "circle: Climbing · with: Rui · old friend, call slipping.")
+        .replace("carpentry, forest.", "circles: climbing, dance · with her kids on weekends.")
+        .replace("climbing on Thursdays", "circle: climbing · with [[Ana Exemplo|Ana]] and [[Nobody Here]] · Thursdays")
+        .replace("dance teacher.", "circle: solo · dance teacher."),
+    );
+    const people = await kinPeople(dir);
+    expect(people.find((p) => p.name === "Ana Exemplo")).toMatchObject({ circles: ["Climbing"], ties: ["Rui"], note: "old friend, call slipping." });
+    expect(people.find((p) => p.name === "Inês Pinhal")).toMatchObject({ circles: ["climbing", "dance"], ties: [], note: "with her kids on weekends." });
+    const g = await gardenFor(fsVault(dir), people, { pinned: [], watch: [] }, TODAY);
+    // A circle of one is no thread, an unknown name is dropped, and a pair is kept once.
+    expect(g.mesh).toEqual({
+      circles: [{ name: "Climbing", members: ["Ana Exemplo", "Inês Pinhal", "Tom Placeholder"] }],
+      pairs: [["Ana Exemplo", "Rui Teste"], ["Tom Placeholder", "Ana Exemplo"]],
+      held: 4,
+    });
+    const held = (n: string) => g.plants.find((x) => x.name === n)!.heldBy;
+    expect(held("Ana Exemplo")).toEqual([
+      { name: "Inês Pinhal", circle: "Climbing" },
+      { name: "Tom Placeholder", circle: "Climbing" },
+      { name: "Rui Teste", circle: null },
+    ]);
+    expect(held("Rui Teste")).toEqual([{ name: "Ana Exemplo", circle: null }]);
+    expect(held("Sol Novo")).toEqual([]);
+  });
 });
 
 describe("watering", () => {
