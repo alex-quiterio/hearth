@@ -1,5 +1,6 @@
-import { query, type CanUseTool, type ModelInfo, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
-import { opensAt, runsWithoutCard, type AutoAllow } from "./permission-policy";
+import { query, type CanUseTool, type HookCallbackMatcher, type HookEvent, type ModelInfo, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import { opensAtFor, runsWithoutCard, type AutoAllow } from "./permission-policy";
+import { frontmatterProblem, touchesDiary, vaultNoteWritten } from "./guards";
 import { ask } from "./permission-bridge";
 import { activity, summarize } from "./tool-activity";
 import { hearthPrompt } from "./system-prompt";
@@ -73,9 +74,42 @@ export async function* chat({ message, vault, briefing = "", sessionId, model, a
   const canUseTool: CanUseTool = async (tool, input, { signal }) => {
     if (runsWithoutCard(tool, input, autoAllow, vault)) return { behavior: "allow", updatedInput: input };
     const id = crypto.randomUUID();
-    push({ type: "permission", id, tool, summary: summarize(tool, input), opensAt: opensAt(tool) });
+    push({ type: "permission", id, tool, summary: summarize(tool, input), opensAt: opensAtFor(tool, input) });
     const r = await ask(id, signal);
     return r.behavior === "allow" ? { ...r, updatedInput: input } : r;
+  };
+
+  // The harness's own rules. Before a tool runs: a call that names the diary goes to the card even when
+  // Claude Code's settings would allow it unasked (python3 - is allowed there). After a vault note is
+  // written: its frontmatter must still parse, or Claude hears why at once and fixes it in the same turn.
+  const hooks: Partial<Record<HookEvent, HookCallbackMatcher[]>> = {
+    PreToolUse: [
+      {
+        hooks: [
+          async (h) =>
+            h.hook_event_name === "PreToolUse" && touchesDiary(h.tool_input)
+              ? { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: "The diary is read only with Alex's consent, every time." } }
+              : {},
+        ],
+      },
+    ],
+    PostToolUse: [
+      {
+        matcher: "Edit|Write|MultiEdit",
+        hooks: [
+          async (h) => {
+            if (h.hook_event_name !== "PostToolUse") return {};
+            const path = vaultNoteWritten(h.tool_name, h.tool_input, vault);
+            const file = path && Bun.file(path);
+            if (!file || !(await file.exists())) return {};
+            const problem = frontmatterProblem(await file.text());
+            return problem
+              ? { decision: "block", reason: `${path} no longer parses, so Hearth cannot read it: ${problem}. Fix the frontmatter now (a value must not start with a quote unless the whole value is quoted), then check it parses.` }
+              : {};
+          },
+        ],
+      },
+    ],
   };
 
   const q = query({
@@ -88,6 +122,7 @@ export async function* chat({ message, vault, briefing = "", sessionId, model, a
       includePartialMessages: true,
       permissionMode: "default",
       canUseTool,
+      hooks,
       disallowedTools: ["AskUserQuestion", "EnterPlanMode", "ExitPlanMode"],
       systemPrompt: { type: "preset", preset: "claude_code", append: hearthPrompt(vault, briefing) },
     },

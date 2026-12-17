@@ -1,8 +1,10 @@
 import { resolve, sep } from "node:path";
+import { touchesDiary } from "./guards";
 
 // What Claude may do without the Allow/Deny card. Pure policy: no state, no IO.
 // Reads, skills, plain `obsidian` CLI calls and vault note writes run without asking.
 // Any Beeper call that changes anything asks, every time, unless Auto-allow is all the way on and it's a send.
+// Anything that names the diary asks, every time, whatever Auto-allow says.
 
 /** The page's Auto-allow: off, "most" (everything but Beeper changes), or "all" (Beeper sends too). */
 export type AutoAllow = "off" | "most" | "all";
@@ -75,6 +77,9 @@ export function autoAllowed(tool: string, input: Record<string, unknown>, vault?
   return false;
 }
 
+/** The least Auto-allow for this exact call. One that names the diary opens at none, so the page never clicks Allow for it. */
+export const opensAtFor = (tool: string, input: unknown): Exclude<AutoAllow, "off"> | null => (touchesDiary(input) ? null : opensAt(tool));
+
 /** The whole decision: run now, or show the card. */
 export const runsWithoutCard = (tool: string, input: Record<string, unknown>, mode: AutoAllow, vault: string) =>
-  covers(mode, opensAt(tool)) || autoAllowed(tool, input, vault);
+  !touchesDiary(input) && (covers(mode, opensAt(tool)) || autoAllowed(tool, input, vault));

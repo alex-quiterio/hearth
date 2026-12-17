@@ -204,6 +204,16 @@ which the page hides, and **Yes** and **No** buttons appear under it. A press se
 your answer; typing instead takes the buttons away. They answer Claude, not the card: a Beeper
 send that follows still asks unless Auto-allow is on.
 
+Two rules are kept by the harness itself, as hooks on the session (`chat/guards.ts`), so they
+hold even when Claude forgets them:
+
+- **The diary asks, always.** Any tool call that names `obsidian-diary` (a read, a glob, a
+  shell or python line) shows the card, whatever Auto-allow says and even when Claude Code's
+  own settings would allow the command unasked. The page never clicks Allow for it.
+- **A vault note must still parse.** After Claude edits or writes a note in the vault, Hearth
+  parses its frontmatter. If it broke, Claude is told why at once and fixes it in the same turn,
+  before the dashboard ever sees it.
+
 ## Login
 
 `bun run password` sets a password (and changing it logs out every browser). From then on
