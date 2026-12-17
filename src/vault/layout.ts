@@ -6,6 +6,9 @@ import { config } from "../config";
 const DIRS = config.vault.dirs;
 
 export const PATHS = {
+  /** The vault's own instructions for Claude, at its root. */
+  home: "CLAUDE.md",
+  principles: `${DIRS.kin}/Principles.md`,
   kinDir: DIRS.kin,
   kinMap: `${DIRS.kin}/Kin map.md`,
   tendingLog: `${DIRS.kin}/Tending log.md`,

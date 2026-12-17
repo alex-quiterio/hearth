@@ -51,6 +51,11 @@ pandora vault ──read──▶ hearth (Bun server) ──▶ browser dashboar
   through the Agent SDK with your user settings, so every installed buchecha plugin is
   there. A button sends `/kin:tend`; a follow-up resumes the same session. It uses your
   Claude Code login and its usage limits, not an API key.
+- **The chat starts warm.** Every message carries a briefing read fresh from the vault: its
+  root `CLAUDE.md`, the principles note (`4 - Archive/kin/Principles.md`), and who is
+  pinned and watched and what is on the Now list today (watch and Now entries past their
+  `until` drop out). Edit any of them in Obsidian and the next message knows. The briefing
+  is built in `hearth/briefing.ts` and never written anywhere.
 - **The dashboard configures itself.** Its layout lives in the note
   `4 - Archive/kin/Hearth.md`: `pinned`, `watch`, `now` (the Inner screen's list of what is
   alive inside), `actions`, `panels`. `/kin:hearth` refreshes all of it from what the skills
@@ -74,7 +79,7 @@ src/
   tending/           the Tending log, and recording a tending (text in, text out)
   garden/            thirst and the garden: plants, both clocks, this week, rhythm
   inner/             proprioception, practice and spells, experiments, embers, thinking outputs
-  hearth/            Hearth.md as the dashboard's config
+  hearth/            Hearth.md as the dashboard's config, and the chat's briefing
   forecast/          the next 14 days and the moon
   nudge/             the daily notification, and how long since the last visit
   talk/              Beeper's index (adapter) and what its rows mean (shifts, unread, rhythms)
