@@ -78,3 +78,32 @@ describe("Hearth's own edits to Hearth.md", () => {
     expect(appendChange("# H\n", T, "a\nb")).toBe("# H\n\n## Changes\n\n- 2026-12-17 · a b\n");
   });
 });
+
+describe("Now and panels, through the same checked edit", () => {
+  test("a new Now item is added at the end, with its date left plain", () => {
+    const out = editHearth(NOTE, { op: "now", what: "the bread oven", why: "fire it once before frost", until: "2026-12-28" }, "bread oven added", T);
+    expect(added(NOTE, out)).toEqual(["updated: 2026-12-17", "  - what: the bread oven", "    why: fire it once before frost", "    until: 2026-12-28", "- 2026-12-17 · bread oven added"]);
+    expect(frontmatterOf(out).now).toHaveLength(2);
+  });
+
+  test("rewriting one keeps the fields left out, and an empty one drops", () => {
+    const one = editHearth(NOTE, { op: "now", what: "A Kite", run: "help me fold it" }, "kite gets a button", T);
+    expect(frontmatterOf(one).now).toEqual([{ what: "a kite", why: "for the windy days", run: "help me fold it" }]);
+    const two = editHearth(one, { op: "now", what: "a kite", why: "" }, "kite why dropped", T);
+    expect(frontmatterOf(two).now).toEqual([{ what: "a kite", run: "help me fold it" }]);
+  });
+
+  test("dropping one, or one that is not there", () => {
+    const out = editHearth(NOTE, { op: "unnow", what: "a kite" }, "kite flown", T);
+    expect(out).toContain("now: []");
+    expect(() => editHearth(NOTE, { op: "unnow", what: "a boat" }, "x", T)).toThrow('there is no Now item "a boat"');
+  });
+
+  test("panels: reordered on their one line, and only known panels, once each", () => {
+    const out = editHearth(NOTE, { op: "panels", panels: ["rings", "focus", "tending"] }, "rings first", T);
+    expect(added(NOTE, out)).toEqual(["updated: 2026-12-17", "panels: [rings, focus, tending]", "- 2026-12-17 · rings first"]);
+    expect(() => editHearth(NOTE, { op: "panels", panels: ["rings", "garden"] }, "x", T)).toThrow("no panel called garden");
+    expect(() => editHearth(NOTE, { op: "panels", panels: ["rings", "rings"] }, "x", T)).toThrow("twice");
+    expect(() => editHearth(NOTE, { op: "panels", panels: [] }, "x", T)).toThrow("at least one");
+  });
+});

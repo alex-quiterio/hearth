@@ -1,7 +1,7 @@
 import { query, type CanUseTool, type HookCallbackMatcher, type HookEvent, type McpServerConfig, type ModelInfo, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { opensAtFor, runsWithoutCard, type AutoAllow } from "./permission-policy";
 import { frontmatterProblem, touchesDiary, vaultNoteWritten } from "./guards";
-import { noteTouched } from "./session-record-repository";
+import { noteOpen, noteTouched } from "./session-record-repository";
 import { toolWrites } from "./hearth-tools";
 import { join } from "node:path";
 import { ask } from "./permission-bridge";
@@ -121,6 +121,7 @@ export async function* chat({ message, vault, briefing = "", mcpServers, session
             if (h.hook_event_name !== "PostToolUse") return {};
             const wrote = toolWrites(h.tool_name, h.tool_response);
             if (wrote) void noteTouched(h.session_id, vault, join(vault, wrote));
+            if (h.tool_name === "mcp__hearth__hearth_left_open") void noteOpen(h.session_id, String((h.tool_input as { open?: unknown })?.open ?? ""));
             return {};
           },
         ],

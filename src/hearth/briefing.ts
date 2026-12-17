@@ -65,7 +65,7 @@ export function briefing({ home, principles, hearth, today, crossing, lately }: 
   if (crossing)
     parts.push(`## The crossing's step (from [[${crossing.note}]]${crossing.check ? `, checked ${crossing.check}` : ""})\n\n${crossing.step}`);
   if (lately?.trim())
-    parts.push(`## Lately in this chat (Hearth's own record: the last conversations and the notes each wrote)\n\n${lately.trim()}`);
+    parts.push(`## Lately in this chat (Hearth's own record: the last conversations, the notes each wrote and what each left open)\n\n${lately.trim()}`);
 
   return parts.length ? `# Before Alex speaks\n\n${parts.join("\n\n")}` : "";
 }

@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { WritableVault } from "../vault/vault";
 import { changeHearth, hearthNow, tendedFromChat } from "../app/hearth-commands";
 import { PATHS } from "../vault/layout";
+import { DEFAULT_PANELS } from "../hearth/hearth-config";
 
 // Hearth's own tools for the chat: its state as data, and the few changes it makes itself, each
 // checked before anything is written. They run in this process, as mcp__hearth__*.
@@ -42,6 +43,36 @@ export const hearthTools = (vault: WritableVault) =>
       ),
       tool("hearth_unpin", "Unpin someone.", { name: who, change }, (a) => run(() => changeHearth(vault, { op: "unpin", name: a.name }, a.change))),
       tool(
+        "hearth_now_set",
+        "Add an item to the Inner screen's Now list, or rewrite the one with this `what`. Fields you leave out stay as they are; pass \"\" to drop one. Use this instead of editing Hearth.md's now list by hand.",
+        {
+          what: z.string().min(1).describe("The item, in a few words; also how an existing one is found"),
+          why: z.string().optional().describe("Why it matters now, a line or two"),
+          run: z.string().optional().describe("The prompt its button starts in the chat"),
+          until: z.string().optional().describe("YYYY-MM-DD, when it stops being live, or \"\" to drop the date"),
+          change,
+        },
+        (a) => run(() => changeHearth(vault, { op: "now", what: a.what, why: a.why, run: a.run, until: a.until }, a.change)),
+      ),
+      tool(
+        "hearth_now_drop",
+        "Take an item off the Now list, by its `what`.",
+        { what: z.string().min(1), change },
+        (a) => run(() => changeHearth(vault, { op: "unnow", what: a.what }, a.change)),
+      ),
+      tool(
+        "hearth_panels",
+        `Set which panels the Kin screen shows, in order. The panels: ${DEFAULT_PANELS.join(", ")}.`,
+        { panels: z.array(z.string()).min(1), change },
+        (a) => run(() => changeHearth(vault, { op: "panels", panels: a.panels }, a.change)),
+      ),
+      tool(
+        "hearth_left_open",
+        "Tell the next chat what this one leaves unfinished, in one line: a draft not sent, a question waiting on Alex, a step promised. It shows in the next chat's briefing under Lately. Call it again to change it, or with \"\" once nothing is left open. Never the content of a draft or anything from the diary: just what is open.",
+        { open: z.string().max(300).describe("One line, or \"\" when nothing is left open") },
+        async () => text("noted for the next chat"),
+      ),
+      tool(
         "hearth_tended",
         "Mark someone on the Kin map tended today, in the Tending log, as the page's button does. Only when Alex says they reached them.",
         { name: who, note: z.string().optional().describe("A few words on how") },
@@ -58,7 +89,7 @@ export function toolWrites(tool: string, response: unknown): string | null {
     refused = JSON.stringify(response ?? "").includes("Not done:");
   } catch {}
   if (refused) return null;
-  if (/^hearth_(un)?(watch|pin)$/.test(name)) return PATHS.hearth;
+  if (/^hearth_((un)?(watch|pin)|now_set|now_drop|panels)$/.test(name)) return PATHS.hearth;
   if (name === "hearth_tended") return PATHS.tendingLog;
   return null;
 }

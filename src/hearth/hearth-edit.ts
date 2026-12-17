@@ -2,22 +2,38 @@ import { isDeepStrictEqual } from "node:util";
 import { frontmatterOf } from "../shared/note";
 import { sameName } from "../shared/names";
 import type { IsoDate } from "../shared/dates";
+import { DEFAULT_PANELS } from "./hearth-config";
 
-// Hearth's own edits to Hearth.md, as text in and text out. Only two lists can change (pinned and
-// watch), each change adds one dated line under ## Changes and bumps `updated:`. Everything else in
-// the note is kept byte for byte, and an edit that would change anything else is refused.
+// Hearth's own edits to Hearth.md, as text in and text out. Four keys can change (pinned, watch,
+// now and panels), each change adds one dated line under ## Changes and bumps `updated:`.
+// Everything else in the note is kept byte for byte, and an edit that would change anything else
+// is refused.
 
 export type HearthEdit =
   | { op: "watch"; name: string; why: string; until?: IsoDate }
   | { op: "unwatch"; name: string }
   | { op: "pin"; name: string; why: string }
-  | { op: "unpin"; name: string };
+  | { op: "unpin"; name: string }
+  /** Add a Now item, or rewrite the one with this `what`: fields given replace, fields left out stay, "" drops one. */
+  | { op: "now"; what: string; why?: string; run?: string; until?: IsoDate | "" }
+  | { op: "unnow"; what: string }
+  /** The Kin screen's panels, in order. */
+  | { op: "panels"; panels: string[] };
 
-type Entry = { name: string; why?: string; until?: string };
+type Entry = Record<string, string>;
+
+/** The fields of each list's items, in the order they are written. The first one names the item. */
+const FIELDS = {
+  pinned: ["name", "why"],
+  watch: ["name", "why", "until"],
+  now: ["what", "why", "run", "until"],
+} as const;
+type ListKey = keyof typeof FIELDS;
 
 const FM = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/;
 const KEY = (k: string) => new RegExp(`^${k}:(.*)$`);
 const RESERVED = /^(true|false|yes|no|on|off|null|~|[-+]?\d[\d_.:eE+-]*)$/i;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** A YAML scalar: plain when that reads back the same, otherwise double quoted (JSON is valid YAML). */
 export function scalar(s: string): string {
@@ -31,15 +47,16 @@ export function scalar(s: string): string {
   return plain ? s : JSON.stringify(s);
 }
 
-const block = (key: string, list: Entry[]) =>
+/** A date stays plain so YAML reads it as a date, as the skills write it. */
+const value = (field: string, v: string) => (field === "until" && DATE.test(v) ? v : scalar(v));
+
+const block = (key: ListKey, list: Entry[]) =>
   list.length
     ? [
         `${key}:`,
-        ...list.flatMap((e) => [
-          `  - name: ${scalar(e.name)}`,
-          ...(e.why ? [`    why: ${scalar(e.why)}`] : []),
-          ...(e.until ? [`    until: ${e.until}`] : []),
-        ]),
+        ...list.flatMap((e) =>
+          FIELDS[key].filter((f) => e[f]).map((f, i) => `${i === 0 ? "  - " : "    "}${f}: ${value(f, e[f]!)}`),
+        ),
       ]
     : [`${key}: []`];
 
@@ -69,14 +86,63 @@ export function appendChange(body: string, today: IsoDate, line: string): string
   return [...lines.slice(0, last), entry, ...lines.slice(last)].join("\n");
 }
 
-const listOf = (fm: Record<string, unknown>, key: string): Entry[] =>
-  (Array.isArray(fm[key]) ? (fm[key] as unknown[]) : []).flatMap((e) =>
-    e && typeof e === "object" && typeof (e as Entry).name === "string"
-      ? [{ name: (e as Entry).name, why: typeof (e as Entry).why === "string" ? (e as Entry).why : undefined, until: dateText((e as Entry).until) }]
-      : [],
-  );
+const text = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : typeof v === "string" ? v : typeof v === "number" ? String(v) : undefined);
 
-const dateText = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : typeof v === "string" ? v : undefined);
+/** A list as plain entries: only the known fields, only the ones that are set. */
+const listOf = (fm: Record<string, unknown>, key: ListKey): Entry[] => {
+  const [id] = FIELDS[key];
+  return (Array.isArray(fm[key]) ? (fm[key] as unknown[]) : []).flatMap((e) => {
+    if (!e || typeof e !== "object" || typeof (e as Entry)[id] !== "string") return [];
+    const out: Entry = {};
+    for (const f of FIELDS[key]) {
+      const v = text((e as Record<string, unknown>)[f]);
+      if (v) out[f] = v;
+    }
+    return [out];
+  });
+};
+
+const panelsOf = (fm: Record<string, unknown>) => (Array.isArray(fm.panels) ? (fm.panels as unknown[]).map(String) : null);
+const sameWhat = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** The key an edit changes and its new value, or a thrown reason. */
+function apply(before: Record<string, unknown>, edit: HearthEdit): { key: ListKey; next: Entry[] } | { key: "panels"; next: string[] } {
+  if (edit.op === "panels") {
+    const next = edit.panels.map((p) => p.trim()).filter(Boolean);
+    const unknown = next.filter((p) => !DEFAULT_PANELS.includes(p));
+    if (unknown.length) throw new Error(`no panel called ${unknown.join(", ")}; the panels are ${DEFAULT_PANELS.join(", ")}`);
+    if (new Set(next).size !== next.length) throw new Error("a panel is listed twice");
+    if (!next.length) throw new Error("keep at least one panel");
+    return { key: "panels", next };
+  }
+  if (edit.op === "now" || edit.op === "unnow") {
+    if (!edit.what.trim()) throw new Error("a Now item needs its what");
+    const list = listOf(before, "now");
+    const i = list.findIndex((e) => sameWhat(e.what!, edit.what));
+    if (edit.op === "unnow") {
+      if (i < 0) throw new Error(`there is no Now item "${edit.what}"`);
+      return { key: "now", next: list.filter((_, j) => j !== i) };
+    }
+    const entry: Entry = { ...(i >= 0 ? list[i] : {}), what: i >= 0 ? list[i]!.what! : edit.what.trim() };
+    for (const f of ["why", "run", "until"] as const) {
+      const v = edit[f];
+      if (v === undefined) continue;
+      if (v.trim()) entry[f] = v.trim();
+      else delete entry[f];
+    }
+    return { key: "now", next: i >= 0 ? list.map((e, j) => (j === i ? entry : e)) : [...list, entry] };
+  }
+  const key = edit.op === "watch" || edit.op === "unwatch" ? "watch" : "pinned";
+  const list = listOf(before, key);
+  const i = list.findIndex((e) => sameName(e.name!) === sameName(edit.name));
+  if (edit.op === "unwatch" || edit.op === "unpin") {
+    if (i < 0) throw new Error(`${edit.name} is not ${key === "watch" ? "watched" : "pinned"}`);
+    return { key, next: list.filter((_, j) => j !== i) };
+  }
+  const entry: Entry = { name: i >= 0 ? list[i]!.name! : edit.name, why: edit.why.trim() };
+  if (edit.op === "watch" && edit.until) entry.until = edit.until;
+  return { key, next: i >= 0 ? list.map((e, j) => (j === i ? entry : e)) : [...list, entry] };
+}
 
 /** Hearth.md with one edit applied and logged. Throws, with a reason fit to show the model, when it cannot. */
 export function editHearth(text: string, edit: HearthEdit, change: string, today: IsoDate): string {
@@ -86,32 +152,23 @@ export function editHearth(text: string, edit: HearthEdit, change: string, today
   if (before._error || !Object.keys(before).length) throw new Error("Hearth.md's frontmatter does not parse; fix it by hand first");
   if (!change.trim()) throw new Error("say in one line what changed and why, for ## Changes");
 
-  const key = edit.op === "watch" || edit.op === "unwatch" ? "watch" : "pinned";
-  const list = listOf(before, key);
-  const i = list.findIndex((e) => sameName(e.name) === sameName(edit.name));
-  let next: Entry[];
-  if (edit.op === "unwatch" || edit.op === "unpin") {
-    if (i < 0) throw new Error(`${edit.name} is not ${key === "watch" ? "watched" : "pinned"}`);
-    next = list.filter((_, j) => j !== i);
-  } else {
-    const entry: Entry = { name: i >= 0 ? list[i]!.name : edit.name, why: edit.why.trim(), until: edit.op === "watch" ? edit.until : undefined };
-    next = i >= 0 ? list.map((e, j) => (j === i ? entry : e)) : [...list, entry];
-  }
+  const done = apply(before, edit);
+  const lines = m[1]!.split(/\r?\n/);
+  const replaced =
+    done.key === "panels"
+      ? replaceKey(lines, "panels", [`panels: [${done.next.join(", ")}]`])
+      : replaceKey(lines, done.key, block(done.key, done.next));
+  const out = `---\n${setUpdated(replaced, today).join("\n")}\n---\n${appendChange(text.slice(m[0].length), today, change)}`;
 
-  const lines = setUpdated(replaceKey(m[1]!.split(/\r?\n/), key, block(key, next)), today);
-  const body = text.slice(m[0].length);
-  const out = `---\n${lines.join("\n")}\n---\n${appendChange(body, today, change)}`;
-
-  // The guarantee: the edited list reads back as intended, and nothing else moved.
+  // The guarantee: the edited key reads back as intended, and nothing else moved.
   const after = frontmatterOf(out);
   if (after._error) throw new Error("the edit would break Hearth.md's frontmatter; nothing was written");
-  const expect = next.map((e) => ({ name: e.name, ...(e.why ? { why: e.why } : {}), ...(e.until ? { until: e.until } : {}) }));
-  const got = listOf(after, key).map((e) => ({ name: e.name, ...(e.why ? { why: e.why } : {}), ...(e.until ? { until: e.until } : {}) }));
+  const got = done.key === "panels" ? panelsOf(after) : listOf(after, done.key);
   const rest = (fm: Record<string, unknown>) => {
-    const { [key]: _, updated: __, ...others } = fm;
+    const { [done.key]: _, updated: __, ...others } = fm;
     return others;
   };
-  if (!isDeepStrictEqual(got, expect) || !isDeepStrictEqual(rest(after), rest(before)))
+  if (!isDeepStrictEqual(got, done.next) || !isDeepStrictEqual(rest(after), rest(before)))
     throw new Error("the edit would change more of Hearth.md than asked; nothing was written");
   return out;
 }

@@ -7,7 +7,14 @@ panel running the same buchecha skills as the terminal.
 bun install
 bun start            # http://127.0.0.1:4747
 bun run dev          # the same, restarting itself when src/ changes, so a refresh shows the latest
+bun run restart      # restart a running server in 5s (or `bun run restart 0` for now)
 ```
+
+`bun run restart` starts the server the way Hearth.app does: a clean environment, from the
+repo, so `.env` is what counts. Use it from the chat too: the chat's shell inherits the
+server's environment, and copying that back by hand once left Hearth empty. It waits 5
+seconds so a reply can finish, and writes `restart ok` or `restart FAILED` with the reason to
+`~/Library/Logs/hearth.log`.
 
 Or build a double-clickable launcher with the flame icon: `scripts/make-app.sh` puts
 `Hearth.app` in Applications (or pass another folder: `scripts/make-app.sh ~/Desktop`). It opens the page, starting the server first if needed; when the server is
@@ -55,10 +62,12 @@ pandora vault ──read──▶ hearth (Bun server) ──▶ browser dashboar
   root `CLAUDE.md`, the principles note (`4 - Archive/kin/Principles.md`), and who is
   pinned and watched and what is on the Now list today (watch and Now entries past their
   `until` drop out), the step the latest `Crossing YYYY-MM` note agreed and its check date,
-  and the last five conversations with the notes each one wrote. Edit any of them in Obsidian
+  and the last five conversations with the notes each one wrote and what each left open. Edit any of them in Obsidian
   and the next message knows. The briefing is built in `hearth/briefing.ts` and never written
   anywhere. Which notes a chat wrote is Hearth's own record, kept by a hook on every vault
-  write in `~/.config/hearth/sessions.json` (paths and dates, never content).
+  write in `~/.config/hearth/sessions.json` (paths and dates). What a chat left open is the
+  one line it gave `hearth_left_open` (a draft not sent, a question waiting), kept in the same
+  file; the chat is told never to put a draft's words or anything from the diary there.
 - **The dashboard configures itself.** Its layout lives in the note
   `4 - Archive/kin/Hearth.md`: `pinned`, `watch`, `now` (the Inner screen's list of what is
   alive inside), `actions`, `panels`. `/kin:hearth` refreshes all of it from what the skills
@@ -235,12 +244,15 @@ YAML. They run without a card, like any vault note write.
 | `hearth_now` | Hearth's state as data: pinned, watched (and whether still open), Now, drafts waiting, names that match nobody |
 | `hearth_watch`, `hearth_unwatch` | add, rewrite or remove someone in `watch` (`why`, optional `until`) |
 | `hearth_pin`, `hearth_unpin` | the same for `pinned` |
+| `hearth_now_set`, `hearth_now_drop` | add or rewrite an item in `now` (`what`, `why`, `run`, `until`; fields left out stay, `""` drops one), or remove it |
+| `hearth_panels` | set the Kin screen's panels, in order, from the known ones |
+| `hearth_left_open` | one line on what this chat leaves unfinished, for the next chat's briefing (not a vault write) |
 | `hearth_tended` | mark someone tended today, as the page's button does |
 
-Each change names someone on the Kin map (or is refused), rewrites only that list in Hearth.md,
-bumps `updated:` and adds one line under `## Changes`. `hearth/hearth-edit.ts` reads the result
-back before writing and refuses any edit that would change anything else in the note. `now`,
-`actions` and `panels` are still edited by hand.
+Each change is checked first (a name must be on the Kin map, a date real and within a year, a
+panel one Hearth knows), rewrites only that key in Hearth.md, bumps `updated:` and adds one line
+under `## Changes`. `hearth/hearth-edit.ts` reads the result back before writing and refuses
+any edit that would change anything else in the note. Only `actions` is still edited by hand.
 
 ## Login
 
@@ -301,7 +313,7 @@ Copy `.env.example` to `.env` (Bun loads it on its own; `.env` is git-ignored).
 | `HEARTH_BEEPER_DB` | `~/Library/Application Support/BeeperTexts/index.db`: Beeper Desktop's local index, read only |
 | `HEARTH_PLUGINS_DIR` | `~/code/alex-quiterio/buchecha/plugins`: where the menu reads the skills |
 | `HEARTH_AUTH_FILE` | `~/.config/hearth/auth.json`: the password hash and cookie secret |
-| `HEARTH_SESSIONS_FILE` | `~/.config/hearth/sessions.json`: which vault notes each chat wrote, for the briefing |
+| `HEARTH_SESSIONS_FILE` | `~/.config/hearth/sessions.json`: which vault notes each chat wrote and what it left open, for the briefing |
 | `ANTHROPIC_API_KEY` | unset: runs on your Claude Code login. Set, every turn bills that API key |
 
 ## Testing

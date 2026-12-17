@@ -4,7 +4,7 @@ import { parseNote, type Note } from "../shared/note";
 
 // The vault is the single source of truth. Hearth reads it; skills write it.
 // This port is the only way the domain sees it. Writing is a separate, narrower port,
-// used only for the Tending log and for Hearth.md's pinned and watch lists.
+// used only for the Tending log and for Hearth.md's pinned, watch, now and panels.
 
 export interface Vault {
   /** The vault's folder on disk, for the agent and for links dragged in from Obsidian. */

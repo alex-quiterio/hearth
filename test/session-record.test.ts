@@ -38,6 +38,21 @@ describe("Hearth's record of what each chat wrote", () => {
     expect(toolWrites("mcp__hearth__hearth_unpin", [{ type: "text", text: "Not done: Ana is not pinned" }])).toBeNull();
     expect(toolWrites("mcp__hearth__hearth_tended", {})).toBe(PATHS.tendingLog);
     expect(toolWrites("mcp__hearth__hearth_now", {})).toBeNull();
+    expect(toolWrites("mcp__hearth__hearth_now_set", {})).toBe(PATHS.hearth);
+    expect(toolWrites("mcp__hearth__hearth_panels", {})).toBe(PATHS.hearth);
+    expect(toolWrites("mcp__hearth__hearth_left_open", {})).toBeNull();
+  });
+});
+
+describe("what a chat leaves open for the next", () => {
+  test("is kept per session, shown under lately, and cleared with an empty line", async () => {
+    const { recordOpen, recordTouch, lately } = await import("../src/chat/session-record");
+    let r = recordTouch({}, "s1", "notes/Kites.md", "2026-12-16");
+    r = recordOpen(r, "s1", "  the  kite letter is drafted, not sent ", "2026-12-17");
+    expect(r.s1).toEqual({ touched: ["notes/Kites.md"], last: "2026-12-17", open: "the kite letter is drafted, not sent" });
+    const past = [{ id: "s1", title: "Kite letter", lastModified: Date.UTC(2026, 11, 17) }];
+    expect(lately(past, r)).toContain("wrote: Kites · left open: the kite letter is drafted, not sent");
+    expect(recordOpen(r, "s1", "", "2026-12-18").s1).toEqual({ touched: ["notes/Kites.md"], last: "2026-12-18" });
   });
 });
 

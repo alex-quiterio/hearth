@@ -10,7 +10,7 @@ import { draftsWaiting, findPerson } from "./dashboard";
 import { tend } from "./tend";
 
 // Commands the chat can run on Hearth itself. Hearth.md is the second note Hearth writes, after the
-// Tending log, and only its pinned and watch lists, with a line under ## Changes for each change.
+// Tending log, and only its pinned, watch, now and panels keys, with a line under ## Changes for each change.
 
 /** What Hearth says is alive, as data: pinned, watched (and whether still open), Now, drafts waiting, names that match nobody. */
 export async function hearthNow(vault: Vault, today = todayIs()) {
@@ -27,23 +27,25 @@ export async function hearthNow(vault: Vault, today = todayIs()) {
   };
 }
 
-/** Pin, unpin, watch or unwatch someone on the Kin map. Returns what was done, or throws with a reason for the model. */
+/** Change Hearth.md's pinned, watch, now or panels. Returns what was done, or throws with a reason for the model. */
 export async function changeHearth(vault: WritableVault, edit: HearthEdit, change: string, today = todayIs()): Promise<string> {
-  let name = edit.name;
+  let checked = edit;
   if (edit.op === "watch" || edit.op === "pin") {
     const person = await findPerson(vault, edit.name);
     if (!person) throw new Error(`${edit.name} is not on the Kin map; use their name as the map writes it`);
-    name = person.name;
+    checked = { ...edit, name: person.name };
   }
-  if (edit.op === "watch" && edit.until) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(edit.until)) throw new Error("until must be a date, YYYY-MM-DD");
-    if (edit.until < today) throw new Error(`until ${edit.until} is already past`);
-    if (edit.until > addDays(today, 366)) throw new Error("until is more than a year away; watch is for what is live now");
+  const until = edit.op === "watch" || edit.op === "now" ? edit.until : undefined;
+  if (until) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(until)) throw new Error("until must be a date, YYYY-MM-DD");
+    if (until < today) throw new Error(`until ${until} is already past`);
+    if (until > addDays(today, 366)) throw new Error("until is more than a year away; this is for what is live now");
   }
   const text = await vault.text(PATHS.hearth);
   if (text == null) throw new Error(`there is no ${PATHS.hearth} yet`);
-  await vault.write(PATHS.hearth, editHearth(text, { ...edit, name } as HearthEdit, change, today));
-  return `${edit.op} ${name}: done, logged under ## Changes`;
+  await vault.write(PATHS.hearth, editHearth(text, checked, change, today));
+  const what = "name" in checked ? checked.name : "what" in checked ? `"${checked.what}"` : checked.panels.join(", ");
+  return `${checked.op} ${what}: done, logged under ## Changes`;
 }
 
 /** Mark someone tended today, as the page's button does. */
