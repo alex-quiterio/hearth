@@ -782,10 +782,17 @@ button, a, .plant { touch-action: manipulation; -webkit-tap-highlight-color: tra
 .today-more .today-list li { border-left-color: var(--line); }
 /* Capacity: asked before Today, kept for the day. */
 .capacity-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
-.capacity-opt { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); cursor: pointer; font: inherit; }
+.capacity-opt { display: grid; justify-items: center; gap: 2px; text-align: center; padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); cursor: pointer; font: inherit; }
 .capacity-opt:hover { border-color: var(--moss); }
 .capacity-opt .muted { font-size: 12.5px; }
-.capacity-change { margin-left: 8px; font: 500 12.5px Inter, system-ui, sans-serif; color: var(--muted); }
+.capacity-change { margin-left: 8px; display: inline-flex; align-items: center; gap: 4px; font: 500 12.5px Inter, system-ui, sans-serif; color: var(--muted); }
+.jar { width: 44px; height: 55px; color: var(--ink-2); }
+.capacity-change .jar { width: 14px; height: 18px; }
+.jar-glass, .jar-neck { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.jar-lid { fill: var(--clay); }
+.jar-fill { fill: var(--amber); opacity: .75; }
+.capacity-opt .jar-fill { transition: transform .4s ease; }
+.capacity-opt:hover .jar-fill { transform: translateY(-1.5px); }
 .capacity-none .ops { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 /* The Inner screen's practice week glows amber, the Kin screen's contact week moss. */
 body[data-screen="inner"] .rhythm .dots i { border-color: var(--amber); }

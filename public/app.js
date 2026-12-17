@@ -175,7 +175,8 @@ function render() {
   // Inner work and practice live on the Inner screen; the kin screen keeps the rest, in config order.
   const byPanel = { focus: frostSection, "weak-points": weatherSection, rings: bedsSection };
   const rest = config.panels.filter((p) => byPanel[p]).map((p) => byPanel[p]());
-  $("#sections").innerHTML = [todaySection(), wateringSection(), forecastSection("kin"), draftsSection(), birthdaysSection(), ...rest, journalSection()].join("");
+  // An empty jar hides this week's tending too: nothing on the screen should ask for what isn't there.
+  $("#sections").innerHTML = [todaySection(), capacity() === "none" ? "" : wateringSection(), forecastSection("kin"), draftsSection(), birthdaysSection(), ...rest, journalSection()].join("");
   $("#innerScreen").innerHTML = innerScreen();
   showScreen();
   loadRhythms(); // once: Today and the sheets read who is around from it
@@ -397,15 +398,25 @@ function todayAction(x) {
 }
 // Before Today asks anything of you, it asks how much you have. The answer is kept in this browser for the day
 // only, and tomorrow it asks again. "Nothing" needs no reason and gets no "are you sure".
-const CAPACITY = { full: "Enough", some: "A little", none: "Nothing" };
+const CAPACITY = { full: "Full", some: "Half full", none: "Empty" };
 const capacityKey = () => `hearth.capacity.${G.today}`;
 const capacity = () => { const c = store.get(capacityKey()); return c in CAPACITY ? c : null; };
-const capacityChange = (c) => `<button class="linkish capacity-change" data-capacity="">${esc(CAPACITY[c].toLowerCase())} today · change</button>`;
+// A jar with a lid, filled to the day's level. The fill is clipped to the glass so its wavy top stays inside.
+const JAR_TOP = { full: 22, some: 38, none: 56 };
+let jarN = 0;
+function jar(c) {
+  const id = `jar${++jarN}`, top = JAR_TOP[c];
+  const glass = "M14 16h20a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6V22a6 6 0 0 1 6-6z";
+  const fill = c === "none" ? "" : `<path clip-path="url(#${id})" class="jar-fill" d="M4 ${top}q5-3 10 0t10 0t10 0t10 0V60H4z"/>`;
+  return `<svg class="jar jar-${c}" viewBox="0 0 48 60" aria-hidden="true"><defs><clipPath id="${id}"><path d="${glass}"/></clipPath></defs>
+    ${fill}<path class="jar-glass" d="${glass}"/><path class="jar-neck" d="M16 16v-4h16v4"/><rect class="jar-lid" x="14" y="6" width="20" height="6" rx="1.5"/></svg>`;
+}
+const capacityChange = (c) => `<button class="linkish capacity-change" data-capacity="" title="Change today's answer">${jar(c)}${esc(CAPACITY[c].toLowerCase())} today · change</button>`;
 // The one person for a day with a little: someone reaching toward you or a glad date, not a draft to finish or a silence to break.
 const EASY = ["reply", "birthday", "tend"];
 function capacityAsk() {
-  const opt = (c, hint) => `<button class="capacity-opt" data-capacity="${c}"><strong>${CAPACITY[c]}</strong><span class="muted">${hint}</span></button>`;
-  return `<section class="panel today-panel capacity-ask"><h2>Today <span class="sub">before anyone else: how much do you have?</span></h2>
+  const opt = (c, hint) => `<button class="capacity-opt" data-capacity="${c}">${jar(c)}<strong>${CAPACITY[c]}</strong><span class="muted">${hint}</span></button>`;
+  return `<section class="panel today-panel capacity-ask"><h2>Today <span class="sub">before anyone else: how full is your jar?</span></h2>
     <div class="capacity-opts">${opt("full", "show me who to reach")}${opt("some", "one person, an easy one")}${opt("none", "nobody today")}</div></section>`;
 }
 function capacityEmpty() {
