@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#c4572e">
+  <title>Hearth</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,600&family=Inter:wght@400;500;600&display=swap">
+  <script>let look; try { look = localStorage.getItem("hearth.style"); } catch {} if (look !== "garden") document.documentElement.dataset.style = "ink";</script>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<!-- One note from "Lately thought and made", read only, in a window of its own. -->
+<body class="reader">
+  <main class="reader-page">
+    <header class="reader-top">
+      <h1 id="title">…</h1>
+      <p class="muted" id="meta"></p>
+    </header>
+    <article class="panel reader-body html" id="body"><p class="muted">Reading…</p></article>
+    <p class="reader-foot"><a id="obsidian" href="#">Open in Obsidian</a></p>
+  </main>
+  <script>
+    const name = new URLSearchParams(location.search).get("name") ?? "";
+    const $ = (id) => document.getElementById(id);
+    document.title = `${name} · Hearth`;
+    $("title").textContent = name;
+    fetch(`/api/note?name=${encodeURIComponent(name)}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status === 404 ? "This note is not one Hearth can open." : `Could not read it (${r.status}).`))))
+      .then((n) => {
+        $("body").innerHTML = n.html || `<p class="muted">This note is empty.</p>`;
+        const changed = new Date(n.mtime).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+        $("meta").textContent = `changed ${changed}${n.updated ? ` · updated ${n.updated}` : ""}`;
+        $("obsidian").href = `obsidian://open?vault=${encodeURIComponent(n.vaultName)}&file=${encodeURIComponent(name)}`;
+      })
+      .catch((e) => { $("body").innerHTML = ""; const p = document.createElement("p"); p.className = "muted"; p.textContent = e.message; $("body").append(p); });
+  </script>
+</body>
+</html>

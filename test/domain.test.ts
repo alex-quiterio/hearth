@@ -7,6 +7,7 @@ import { growGarden } from "../src/garden/garden";
 import { parsePerson } from "../src/kin/person";
 import { dashboard } from "../src/app/dashboard";
 import { tend } from "../src/app/tend";
+import { readOutput } from "../src/inner/inner-repository";
 
 // The domain needs no filesystem, and the application runs over any Vault.
 
@@ -73,6 +74,19 @@ describe("pure domain", () => {
 });
 
 describe("over a vault in memory", () => {
+  test("an output note opens by name, and nothing outside the output folders does", async () => {
+    const vault = memoryVault({
+      [`${PATHS.projectsDir}/Code making.md`]: "---\nupdated: 2026-12-01\n---\n# Code making\n\nbuilt a thing\n",
+      [`${PATHS.projectsDir}/Secret plan.md`]: "no",
+      [`${PATHS.roughNotes}/Emergent land day.md`]: "# land day\n",
+    });
+    expect((await readOutput(vault, "Code making"))?.text).toContain("built a thing");
+    expect((await readOutput(vault, "Emergent land day"))?.text).toContain("land day");
+    expect(await readOutput(vault, "Secret plan")).toBeNull();
+    expect(await readOutput(vault, "Emergent ../../kin/Own psychology")).toBeNull();
+    expect(await readOutput(vault, "")).toBeNull();
+  });
+
   const files = () => ({
     [PATHS.kinMap]: "# Kin map\n\n## 🌱 New\n\n- Sol · 🌳 land · new here.\n",
     [PATHS.tendingLog]: LOG,

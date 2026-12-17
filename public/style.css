@@ -973,3 +973,19 @@ body[data-screen="inner"] .rhythm .dots i.on { background: var(--amber); }
 /* the style picker, at the foot of the menu */
 .style-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
 .style-pick .label { margin: 0 6px 0 0; }
+
+/* ---------- a note in its own window (note.html) ---------- */
+.reader-page { max-width: 760px; margin: 0 auto; padding: 36px clamp(16px, 5vw, 40px) 64px; }
+.reader-top { margin-bottom: 18px; }
+.reader-top h1::before { display: none; }
+.reader-top p { margin: 4px 0 0; font-size: 13px; }
+.reader-body { padding: 24px 28px; font-size: 16px; line-height: 1.65; }
+.reader-body h1, .reader-body h2, .reader-body h3 { margin: 22px 0 8px; }
+.reader-body h1:first-child, .reader-body h2:first-child { margin-top: 0; }
+.reader-body h1 { font-size: 26px; } .reader-body h2 { font-size: 21px; } .reader-body h3 { font-size: 17px; }
+.reader-body table { border-collapse: collapse; width: 100%; font-size: 14px; display: block; overflow-x: auto; }
+.reader-body th, .reader-body td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+.reader-body pre { background: var(--surface-2); padding: 10px 12px; border-radius: 8px; overflow-x: auto; font-size: 13px; }
+.reader-body code { font-size: .9em; }
+.reader-body img { max-width: 100%; }
+.reader-foot { margin-top: 14px; font-size: 13px; }

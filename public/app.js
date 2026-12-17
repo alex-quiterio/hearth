@@ -101,6 +101,8 @@ function deriveGarden(s) {
 
 const plantOf = (name) => G.plants.find((p) => p.name === name) ?? G.plants.find((p) => p.name.toLowerCase().includes(String(name).toLowerCase()));
 const firstName = (n) => String(n).replace(/^the\s+/i, "").split(/\s+/)[0];
+// A note from "Lately thought and made" (or an emergent experiment) opens read only in a window of its own.
+const noteLink = (name) => `/note?name=${encodeURIComponent(name)}`;
 const obsidianLink = (name) => `obsidian://open?vault=${encodeURIComponent(S.vaultName)}&file=${encodeURIComponent(name)}`;
 const daysUntil = (d) => (d ? Math.round((Date.parse(day(d)) - Date.parse(G.today)) / 864e5) : null);
 const spanText = (days) => (days < 1 ? `${Math.max(1, Math.round(days * 24))} hours` : days === 1 ? "1 day" : days % 7 === 0 ? (days === 7 ? "1 week" : `${days / 7} weeks`) : `${Math.round(days)} days`);
@@ -830,7 +832,7 @@ function thinkingSection() {
   const spells = t.spells.map((n) => `<button class="chip" data-run="/thinking:emergent-practice cast my spell &quot;${esc(n)}&quot;">${esc(n)}</button>`).join("");
   const exp = t.experiments.map((e) => {
     const due = e.listenOn && e.listenOn <= today;
-    return `<li><a href="${obsidianLink(e.name)}">${esc(e.name.replace(/^Emergent /, ""))}</a>
+    return `<li><a href="${noteLink(e.name)}" target="_blank" rel="noopener" title="Open in a new window">${esc(e.name.replace(/^Emergent /, ""))}</a>
       ${e.listenOn ? `<span class="${due ? "badge" : "muted"}">listen ${due ? "now" : `on ${esc(e.listenOn)}`}</span>` : ""}
       ${due ? `<button class="tiny" data-run="/thinking:emergent listen back on ${esc(e.name)}">Listen back</button>` : ""}</li>`;
   }).join("");
@@ -1261,7 +1263,7 @@ function notesSection() {
   const n = S.innerScreen?.notes ?? [];
   if (!n.length) return "";
   return `<section class="panel"><h2>Lately thought and made</h2><ul class="notes">${n.map((x) =>
-    `<li><a href="${obsidianLink(x.name)}">${esc(x.name)}</a> <span class="muted">${esc(new Date(x.mtime).toISOString().slice(0, 10))}</span></li>`).join("")}</ul></section>`;
+    `<li><a href="${noteLink(x.name)}" target="_blank" rel="noopener" title="Open in a new window">${esc(x.name)}</a> <span class="muted">${esc(new Date(x.mtime).toISOString().slice(0, 10))}</span></li>`).join("")}</ul></section>`;
 }
 
 /* ---------- the inner sky ---------- */

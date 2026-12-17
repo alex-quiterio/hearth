@@ -1,5 +1,5 @@
 import { md } from "../shared/markdown";
-import { headedSections, type Note, type Section } from "../shared/note";
+import { headedSections, parseNote, type Note, type Section } from "../shared/note";
 import type { KinMap } from "../kin/kin-map";
 import type { Person } from "../kin/person";
 import type { Excerpt } from "../inner/psyche";
@@ -47,3 +47,9 @@ export const gardenView = <P extends Person>(g: Garden<P>) => ({
   week: g.week && { heading: g.week.heading, intro: md(g.week.intro) },
   thisWeek: g.thisWeek.map(({ text, ...e }) => ({ ...e, html: md(text) })),
 });
+
+/** One output note, for its own page: the body rendered, the frontmatter left out. */
+export const outputView = (o: { name: string; text: string; mtime: number }) => {
+  const note = parseNote(o.text, o.mtime);
+  return { name: o.name, mtime: o.mtime, updated: note.frontmatter.updated ?? null, html: md(note.body) };
+};

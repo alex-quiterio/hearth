@@ -11,6 +11,8 @@ import { sessions, transcript, forget } from "../chat/history";
 import { saveAttachment, vaultFile, type Attachment } from "../attachments/attachments";
 import { authed, login, logout, onThisMac } from "../access/auth";
 import { menu } from "../skills/catalog";
+import { readOutput } from "../inner/inner-repository";
+import { outputView } from "../app/views";
 import { beeperOn, talk, shifts, unread, rhythms } from "../talk/talk-service";
 import type { VaultChanged } from "../vault/watcher";
 
@@ -97,6 +99,12 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
       return Response.json({ ...(await dashboard(vault)), auth: hasPassword, lockAfter: config.server.lockAfter, local: onThisMac(req), beeper: beeperOn(), away, refresh: away >= AWAY_DAYS });
     },
     "/api/menu": async () => Response.json(await menu()),
+    // One note from "Lately thought and made", read only, for the page that opens in its own window.
+    "/note": () => page("note.html"),
+    "/api/note": async (req) => {
+      const o = await readOutput(vault, new URL(req.url).searchParams.get("name") ?? "");
+      return o ? Response.json({ ...outputView(o), vaultName: config.vault.name }) : Response.json({ error: "not found" }, { status: 404 });
+    },
 
     "/api/talk": (req) => beeper(() => talk(Math.min(3650, Math.max(1, Number(new URL(req.url).searchParams.get("days")) || 90)))),
     // Who is warming, cooling, gone quiet or waiting on a reply, matched against the kin map.
