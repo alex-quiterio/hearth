@@ -309,3 +309,12 @@ Copy `.env.example` to `.env` (Bun loads it on its own; `.env` is git-ignored).
 
 The demo only fakes what the dashboard *reads*. A skill started from its chat still works
 on the real `pandora`, so in the demo stick to its "Say hello" button.
+
+Tests and fixtures use invented people and invented words only. A pre-commit hook holds
+that: `.githooks/pre-commit` runs `bun scripts/leak-guard.ts`, which blocks a commit whose
+added lines carry a name from the Kin map, or eight words in a row from the vault's kin,
+conversation and practice notes or a crossing. It reads the vault as it runs, so it keeps
+none of it, and prints where a hit is without repeating it. Turn it on once per clone with
+`git config core.hooksPath .githooks`. `bun scripts/leak-guard.ts --all` checks every
+tracked file; its hits there today are the vault quoting Hearth (its panels, its log
+headers), which a commit ignores because those words are already in the repo.

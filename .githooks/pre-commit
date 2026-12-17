@@ -1,0 +1,3 @@
+#!/bin/sh
+# Keeps the vault out of this repo. See scripts/leak-guard.ts.
+exec bun scripts/leak-guard.ts
