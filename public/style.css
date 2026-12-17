@@ -989,3 +989,92 @@ body[data-screen="inner"] .rhythm .dots i.on { background: var(--amber); }
 .reader-body code { font-size: .9em; }
 .reader-body img { max-width: 100%; }
 .reader-foot { margin-top: 14px; font-size: 13px; }
+
+/* ---------- the spellbook: an open tome across the whole page ---------- */
+:root { --page: #f4ead2; --page-2: #ead9b2; --page-ink: #3b2a16; --gilt: #a8781f; --gilt-soft: rgba(168, 120, 31, .35); --wax: #9c2f1e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --page: #1f1710; --page-2: #2a1f14; --page-ink: #eadcbc; --gilt: #d6aa52; --gilt-soft: rgba(214, 170, 82, .3); --wax: #b23a26; } }
+:root[data-theme="dark"] { --page: #1f1710; --page-2: #2a1f14; --page-ink: #eadcbc; --gilt: #d6aa52; --gilt-soft: rgba(214, 170, 82, .3); --wax: #b23a26; }
+.tome-panel {
+  position: relative; overflow: hidden; color: var(--page-ink); padding: 22px clamp(16px, 3vw, 34px) 26px; border-radius: 8px 18px 18px 8px; border: 0;
+  background: radial-gradient(ellipse at 70% 10%, color-mix(in srgb, var(--gilt) 14%, transparent), transparent 55%), var(--page);
+  box-shadow: inset 0 0 0 1px var(--gilt-soft), inset 0 0 0 6px var(--page), inset 0 0 0 7px var(--gilt-soft), inset 0 0 80px color-mix(in srgb, var(--page-2) 90%, transparent), 0 14px 40px rgba(0, 0, 0, .28);
+}
+.tome-head { display: flex; align-items: center; justify-content: center; gap: 18px; text-align: center; margin-bottom: 18px; }
+.tome-head h2 { display: block; margin: 0; font: italic 600 34px/1.1 Fraunces, Georgia, serif; letter-spacing: .05em; color: var(--page-ink); }
+.tome-head h2::before { display: none; }
+.tome-sub { margin: 4px 0 0; font: italic 13px Fraunces, Georgia, serif; color: color-mix(in srgb, var(--page-ink) 60%, transparent); }
+.tome-orn { color: var(--gilt); font-size: 30px; line-height: 1; }
+.tome-orn.flip { transform: scaleX(-1); }
+
+/* two facing pages: the index on the left, the open spell on the right, the gutter between */
+.tome { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr); }
+.tome-left { padding-right: 26px; border-right: 1px solid var(--gilt-soft); box-shadow: 12px 0 22px -16px rgba(0, 0, 0, .35); max-height: 640px; overflow-y: auto; scrollbar-width: thin; }
+.tome-left ol { list-style: none; margin: 0; padding: 0; }
+.tome-entry { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 5px 4px; background: none; border: 0; border-bottom: 1px dotted var(--gilt-soft); border-radius: 0; color: var(--page-ink); text-align: left; transition: color .2s, text-shadow .2s, padding .2s; }
+.tome-n { flex: none; width: 34px; text-align: right; font: 600 12px Fraunces, Georgia, serif; font-variant: small-caps; letter-spacing: .06em; color: var(--gilt); }
+.tome-name { flex: 1; min-width: 0; font: italic 400 16px/1.35 Fraunces, Georgia, serif; }
+.tome-entry:hover, .tome-entry:focus-visible { color: var(--gilt); text-shadow: 0 0 12px var(--gilt-soft); outline: none; padding-left: 10px; }
+.tome-entry[aria-current] { color: var(--gilt); }
+.tome-entry[aria-current] .tome-name::after { content: " ✦"; font-style: normal; font-size: 12px; }
+
+.tome-right { position: relative; padding: 6px 0 0 clamp(22px, 4vw, 56px); outline: none; isolation: isolate; }
+.sigil { position: absolute; z-index: -1; top: -10px; right: -20px; width: min(340px, 60%); aspect-ratio: 1; color: var(--gilt); opacity: .13; pointer-events: none; }
+.sigil svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: .6; animation: sigil-turn 120s linear infinite; }
+@keyframes sigil-turn { to { transform: rotate(360deg); } }
+.spell-kicker { font: 600 12px Fraunces, Georgia, serif; font-variant: small-caps; letter-spacing: .14em; color: var(--gilt); }
+.spell-title { margin: 2px 0 6px; font: italic 600 clamp(28px, 3.4vw, 40px)/1.1 Fraunces, Georgia, serif; color: var(--page-ink); }
+.spell-for { margin: 0 0 22px; max-width: 58ch; font: italic 14.5px/1.5 Fraunces, Georgia, serif; color: color-mix(in srgb, var(--page-ink) 72%, transparent); }
+.spell-for span { font-variant: small-caps; font-style: normal; letter-spacing: .1em; color: var(--wax); margin-right: 4px; }
+
+/* the incantation: each line rises a breath after the last, the first letter illumined */
+.incantation { font: 400 clamp(18px, 1.7vw, 21px)/1.7 Fraunces, Georgia, serif; }
+.stanza { margin: 0 0 1em; }
+.line { display: block; animation: line-rise .9s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i) * 90ms); transition: color .5s, text-shadow .5s; }
+@keyframes line-rise { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } }
+.incantation .stanza:first-child .line:first-child::first-letter { float: left; margin: .02em .1em 0 0; font: 600 3.4em/.8 Fraunces, Georgia, serif; color: var(--wax); text-shadow: 1px 1px 0 var(--gilt-soft); }
+
+.spell-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
+.cast { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 10px 22px; border-radius: 999px; font: italic 600 16px Fraunces, Georgia, serif; letter-spacing: .04em; color: var(--page); background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--gilt) 70%, #fff), var(--gilt) 60%, color-mix(in srgb, var(--gilt) 70%, #000)); border: 0; box-shadow: 0 0 0 3px var(--gilt-soft), 0 0 22px var(--gilt-soft); transition: transform .2s, box-shadow .3s; }
+.cast:hover, .cast:focus-visible { transform: translateY(-1px); box-shadow: 0 0 0 5px var(--gilt-soft), 0 0 36px var(--gilt); outline: none; }
+.cast-star { display: inline-block; transition: transform .6s; }
+.cast:hover .cast-star { transform: rotate(180deg) scale(1.2); }
+.turn { display: flex; gap: 4px; margin-left: auto; }
+.turn .tiny { font-size: 18px; padding: 2px 12px; color: var(--gilt); border-color: var(--gilt-soft); }
+
+/* casting: the verse kindles line by line, the sigil wakes */
+.casting .line { animation: line-kindle 1.4s ease both; animation-delay: calc(var(--i) * 110ms); }
+@keyframes line-kindle { 40% { color: var(--gilt); text-shadow: 0 0 14px var(--gilt), 0 0 2px var(--gilt); } 100% { color: var(--gilt); text-shadow: 0 0 8px var(--gilt-soft); } }
+.casting .sigil { opacity: .35; transition: opacity 1s; }
+.casting .sigil svg { animation-duration: 6s; }
+.casting .cast { box-shadow: 0 0 0 8px var(--gilt-soft), 0 0 60px var(--gilt); }
+
+.ritual { margin-top: 18px; padding-top: 10px; border-top: 1px dotted var(--gilt-soft); font-size: 14.5px; }
+.ritual summary { cursor: pointer; font: italic 600 15px Fraunces, Georgia, serif; color: var(--wax); }
+.ritual .html { margin-top: 8px; }
+.spell-origin { margin-top: 16px; font: italic 12.5px Fraunces, Georgia, serif; color: color-mix(in srgb, var(--page-ink) 55%, transparent); }
+.spell-origin p { margin: 0; }
+.tome-panel a { color: var(--gilt); }
+
+@media (max-width: 760px) {
+  .tome { grid-template-columns: 1fr; }
+  .tome-left { padding: 0 0 14px; border-right: 0; border-bottom: 1px solid var(--gilt-soft); box-shadow: none; max-height: 220px; }
+  .tome-right { padding: 18px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { .line, .casting .line, .sigil svg { animation: none; } }
+
+/* the woes, sealed in wax until touched */
+.woe-seal { display: inline-flex; align-items: center; gap: 12px; padding: 6px 16px 6px 6px; border-radius: 999px; background: color-mix(in srgb, var(--wax) 8%, transparent); border: 1px solid color-mix(in srgb, var(--wax) 35%, transparent); color: var(--ink); text-align: left; }
+.woe-seal small { display: block; font-size: 11.5px; color: var(--muted); }
+.seal { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; font: 600 15px Fraunces, Georgia, serif; color: #f6dcc8;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--wax) 70%, #fff), var(--wax) 55%, color-mix(in srgb, var(--wax) 70%, #000));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wax) 25%, transparent), inset 0 -2px 3px rgba(0, 0, 0, .35); transition: transform .3s; }
+.woe-seal:hover .seal { transform: rotate(-12deg) scale(1.06); }
+
+/* the Ink style keeps its flat paper, but the book stays a book */
+[data-style="ink"] .tome-panel { border-radius: 4px; }
+
+/* the spellbook shut: only the cover, until Alex opens it */
+.tome-panel.shut { padding-bottom: 22px; }
+.tome-panel.shut .tome-head { margin: 0; }
+.tome-panel.shut .cast { margin-top: 12px; }
+.tome-head [data-book="shut"] { margin-top: 6px; color: var(--gilt); border-color: var(--gilt-soft); }

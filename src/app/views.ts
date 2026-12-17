@@ -4,6 +4,7 @@ import type { KinMap } from "../kin/kin-map";
 import type { Person } from "../kin/person";
 import type { Excerpt } from "../inner/psyche";
 import type { Ember } from "../inner/embers";
+import type { SpellPage } from "../inner/practice";
 import type { HearthConfig } from "../hearth/hearth-config";
 import type { Garden } from "../garden/garden";
 import { asLog, type TendingBlock } from "../tending/tending-log";
@@ -39,6 +40,9 @@ export const tendingView = (log: Note | null, blocks: TendingBlock[] = []) =>
         log: asLog(blocks).map((w) => ({ ...w, intro: md(w.intro), lines: w.lines.map((l) => ({ ...l, note: md(l.note), gesture: md(l.gesture), outcome: md(l.outcome) })) })),
       }
     : null;
+
+/** A spell for the page: verse as plain lines (the page escapes them), origin and ritual rendered. */
+export const spellPageView = ({ origin, ritual, ...s }: SpellPage) => ({ ...s, origin: md(origin), ritual: ritual ? md(ritual) : "" });
 
 export const emberView = ({ body, ...e }: Ember) => ({ date: e.date, kind: e.kind, title: e.title, html: md(body), note: e.note, who: e.who ?? null });
 

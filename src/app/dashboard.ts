@@ -12,7 +12,7 @@ import { loadTendingBlocks } from "../tending/tending-repository";
 import { growGarden, type Attention, type Chat } from "../garden/garden";
 import { excerpt, PSYCHOLOGY_SECTIONS, TERRITORY_SECTIONS } from "../inner/psyche";
 import { moments, newestFirst, weekly } from "../inner/proprioception";
-import { datedPractices, practiceDays, practiceEntries, practicesHeld, spellbook } from "../inner/practice";
+import { datedPractices, practiceDays, practiceEntries, practicesHeld, spellbook, spellOfDay, spellPage } from "../inner/practice";
 import { gatherEmbers } from "../inner/embers";
 import { openQuestions, questionFor } from "../inner/questions";
 import { latestOutputs } from "../inner/outputs";
@@ -21,7 +21,7 @@ import { loadHearthConfig } from "../hearth/hearth-repository";
 import { notOnMap } from "../hearth/hearth-config";
 import { forecast } from "../forecast/forecast";
 import { beeperOn, shifts } from "../talk/talk-service";
-import { configView, emberView, excerptView, gardenView, kinView, tendingView } from "./views";
+import { configView, emberView, excerptView, gardenView, kinView, spellPageView, tendingView } from "./views";
 
 // Query service: the whole dashboard read model, assembled from every context. Each note is read once.
 
@@ -95,6 +95,8 @@ export async function dashboard(vault: Vault, today = todayIs(), chatsFor: (kin:
     practices: md(practicesHeld(practiceLog)),
     recent: md(entries.slice(0, 3).map((e) => e.trim()).join("\n")),
     spells: book.map((s) => s.name),
+    spellbook: book.map(spellPage).map(spellPageView),
+    spellOfDay: spellOfDay(book.length, today),
     experiments,
     days: practiceDays(entries),
     woes: woes(people),

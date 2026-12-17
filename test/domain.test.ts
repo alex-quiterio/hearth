@@ -109,3 +109,18 @@ describe("over a vault in memory", () => {
     expect(v.files_[PATHS.tendingLog]).toMatch(/- \*\*Tended · Sol\*\* \d{4}-\d{2}-\d{2}, from Hearth\./);
   });
 });
+
+describe("spell pages", () => {
+  test("splits a spell into origin, purpose, stanzas and ritual", async () => {
+    const { spellPage, spellOfDay } = await import("../src/inner/practice");
+    const text = "Kept 2026-10-10, from [[Freyia]].\nFor: feeling unfinished.\n\ni'm not here\nto craft perfection\n\nthe rocks taught me\n\n### the nine days\n\n- Day 1, set it down.";
+    const p = spellPage({ name: "craft attention", text, date: "2026-10-10" });
+    expect(p.origin).toBe("Kept 2026-10-10, from [[Freyia]].");
+    expect(p.for).toBe("feeling unfinished.");
+    expect(p.verse).toEqual([["i'm not here", "to craft perfection"], ["the rocks taught me"]]);
+    expect(p.ritual).toStartWith("### the nine days");
+    expect(spellOfDay(0, "2026-12-17")).toBe(-1);
+    expect(spellOfDay(5, "2026-12-17")).toBe(spellOfDay(5, "2026-12-17"));
+    expect(spellOfDay(5, "2026-12-18")).not.toBe(spellOfDay(5, "2026-12-17"));
+  });
+});

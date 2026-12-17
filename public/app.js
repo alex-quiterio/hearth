@@ -818,6 +818,7 @@ const PRACTICE_MODES = [
 ];
 const SKILL_MODES = { "/thinking:emergent-practice": PRACTICE_MODES };
 
+const roman = (n) => [[50, "l"], [40, "xl"], [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]].reduce((out, [v, r]) => { while (n >= v) { out += r; n -= v; } return out; }, "");
 function thinkingSection() {
   const t = S.thinking;
   if (!t) return "";
@@ -827,9 +828,8 @@ function thinkingSection() {
   const woeCount = (t.woes ?? []).length;
   const woesVeiled = S.config.innerVeiled && !unveiled;
   const woesRow = !woes ? "" : woesVeiled
-    ? `<div class="label">Woes</div><div class="chips"><button class="chip" data-unveil title="Tap to unveil">${woeCount} ${woeCount === 1 ? "woe" : "woes"} · tap to unveil</button></div>`
+    ? `<div class="label">Woes</div><button class="woe-seal" data-unveil title="Break the seal to read"><span class="seal" aria-hidden="true">${woeCount}</span><span>${woeCount === 1 ? "one woe" : `${woeCount} woes`}, sealed<small>touch to break the seal</small></span></button>`
     : `<div class="label">Woes ${S.config.innerVeiled ? `<button class="tiny ghost" data-veil>veil again</button>` : ""}</div><div class="chips">${woes}</div>`;
-  const spells = t.spells.map((n) => `<button class="chip" data-run="/thinking:emergent-practice cast my spell &quot;${esc(n)}&quot;">${esc(n)}</button>`).join("");
   const exp = t.experiments.map((e) => {
     const due = e.listenOn && e.listenOn <= today;
     return `<li><a href="${noteLink(e.name)}" target="_blank" rel="noopener" title="Open in a new window">${esc(e.name.replace(/^Emergent /, ""))}</a>
@@ -847,11 +847,87 @@ function thinkingSection() {
       </div>
       <div>
         ${woesRow}
-        ${spells ? `<div class="label">Spellbook</div><div class="chips">${spells}</div>` : ""}
         ${exp ? `<div class="label">Experiments</div><ul>${exp}</ul>` : ""}
       </div>
     </div></section>`;
 }
+
+/* ---------- the spellbook: a tome across the whole page ---------- */
+
+// One spell opens each day on its own; the index on the left page turns to any other.
+let spellOpen = null;
+// The book stays shut until Alex opens it, and stays as he left it.
+let bookOpen = localStorage.getItem("spellbookOpen") === "1";
+function spellbookSection() {
+  const book = S.thinking?.spellbook ?? [];
+  if (!book.length) return "";
+  const n = book.length;
+  if (!bookOpen) return `<section class="panel tome-panel shut" id="spellbook">
+    <header class="tome-head">
+      <span class="tome-orn" aria-hidden="true">❦</span>
+      <div><h2>Spellbook</h2><p class="tome-sub">${n} spells kept, the book is shut</p>
+        <button class="cast" data-book="open"><span class="cast-star" aria-hidden="true">✦</span> Open the book</button></div>
+      <span class="tome-orn flip" aria-hidden="true">❦</span>
+    </header></section>`;
+  const at = ((spellOpen ?? S.thinking.spellOfDay ?? 0) % n + n) % n;
+  const s = book[at];
+  const index = book.map((x, i) => `<li><button class="tome-entry" data-spell="${i}" ${i === at ? `aria-current="true"` : ""}>
+      <span class="tome-n">${roman(i + 1)}</span><span class="tome-name">${esc(x.name)}</span></button></li>`).join("");
+  let k = 0; // each line rises a breath after the one before
+  const verse = s.verse.map((st) => `<p class="stanza">${st.map((l) => `<span class="line" style="--i:${k++}">${esc(l)}</span>`).join("")}</p>`).join("");
+  return `<section class="panel tome-panel" id="spellbook">
+    <header class="tome-head">
+      <span class="tome-orn" aria-hidden="true">❦</span>
+      <div><h2>Spellbook</h2><p class="tome-sub">${n} spells kept · ${spellOpen == null ? "today's spell lies open" : "turned to by hand"} · said aloud, slowly, breathing between lines</p>
+        <button class="tiny ghost" data-book="shut">shut the book</button></div>
+      <span class="tome-orn flip" aria-hidden="true">❦</span>
+    </header>
+    <div class="tome">
+      <nav class="tome-left" aria-label="Spells"><ol>${index}</ol></nav>
+      <article class="tome-right" tabindex="-1" aria-live="polite">
+        <div class="sigil" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="38" stroke-dasharray="2 5"/><path d="M50 8 L86 71 L14 71 Z M50 92 L14 29 L86 29 Z"/></svg></div>
+        <div class="spell-kicker">Spell ${roman(at + 1)}${spellOpen == null && at === S.thinking.spellOfDay ? " · for today" : ""}</div>
+        <h3 class="spell-title">${esc(s.name)}</h3>
+        ${s.for ? `<p class="spell-for"><span>for</span> ${esc(s.for)}</p>` : ""}
+        <div class="incantation">${verse}</div>
+        <div class="spell-foot">
+          <button class="cast" data-cast="${esc(s.name)}"><span class="cast-star" aria-hidden="true">✦</span> Cast it</button>
+          <div class="turn">
+            <button class="tiny ghost" data-spell="${(at - 1 + n) % n}" title="The spell before">‹</button>
+            <button class="tiny ghost" data-spell="${(at + 1) % n}" title="The next spell">›</button>
+          </div>
+        </div>
+        ${s.ritual ? `<details class="ritual"><summary>The ritual around it</summary><div class="html">${s.ritual}</div></details>` : ""}
+        ${s.origin ? `<div class="spell-origin html">${s.origin}</div>` : ""}
+      </article>
+    </div></section>`;
+}
+document.addEventListener("click", (e) => {
+  const lid = e.target.closest("[data-book]");
+  if (lid) {
+    bookOpen = lid.dataset.book === "open";
+    localStorage.setItem("spellbookOpen", bookOpen ? "1" : "0");
+    $("#spellbook").outerHTML = spellbookSection();
+    return;
+  }
+  const turn = e.target.closest("[data-spell]");
+  if (turn) {
+    spellOpen = +turn.dataset.spell;
+    $("#spellbook").outerHTML = spellbookSection();
+    $("#spellbook .tome-right").focus?.();
+    return;
+  }
+  // Casting lights the verse line by line, then hands the spell to the practice.
+  const cast = e.target.closest("[data-cast]");
+  if (!cast) return;
+  const page = cast.closest(".tome-right");
+  const run = () => startNew(`/thinking:emergent-practice cast my spell "${cast.dataset.cast}"`);
+  if (page.classList.contains("casting")) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return run();
+  page.classList.add("casting");
+  const lines = page.querySelectorAll(".line").length;
+  setTimeout(run, Math.min(2400, 500 + lines * 120));
+});
 
 /* ---------- talk: who Alex talks to, live from Beeper ---------- */
 
@@ -1413,6 +1489,7 @@ function innerScreen() {
   return [
     skySection(),
     nowSection(),
+    spellbookSection(),
     forecastSection("inner"),
     emberSection(),
     soilSection(),

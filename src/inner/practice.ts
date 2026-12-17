@@ -38,7 +38,32 @@ export type Spell = { name: string; text: string; date: IsoDate | null };
 export const spellbook = (spells: Note | null): Spell[] =>
   headedSections(spells).map((s) => ({ name: s.heading, text: s.text, date: firstDate(s.text) }));
 
-export type Experiment = { name: string; listenOn: IsoDate | null; mtime: number };
+/**
+ * A spell laid out for reading: where it came from (the `Kept …`/`Written …` line), what it is for
+ * (the `For:` line), the verse as stanzas of lines, and any ritual kept under `### ` after it.
+ */
+export type SpellPage = { name: string; origin: string; for: string; verse: string[][]; ritual: string; date: IsoDate | null };
+
+export function spellPage(s: Spell): SpellPage {
+  const [head = "", ...rest] = s.text.split(/^(?=### )/m);
+  let origin = "";
+  let purpose = "";
+  const stanzas: string[][] = [[]];
+  for (const raw of head.split("\n")) {
+    const line = raw.trim();
+    if (!origin && /^(kept|written)\b/i.test(line)) origin = line;
+    else if (!purpose && /^for:/i.test(line)) purpose = line.replace(/^for:\s*/i, "");
+    else if (!line) stanzas.at(-1)!.length && stanzas.push([]);
+    else stanzas.at(-1)!.push(line);
+  }
+  return { name: s.name, origin, for: purpose, verse: stanzas.filter((st) => st.length), ritual: rest.join("").trim(), date: s.date };
+}
+
+/** The spell for a day: the same one all day, a different one the next. */
+export const spellOfDay = (count: number, today: IsoDate) =>
+  count ? Math.floor(Date.parse(today) / 86_400_000) % count : -1;
+
+export type Experiment ={ name: string; listenOn: IsoDate | null; mtime: number };
 
 export const EXPERIMENT_FILE = /^Emergent .+\.md$/;
 
