@@ -30,6 +30,8 @@
   --p-land: #c4572e;
   --p-lisbon: #2f78b3;
   --p-far: #9a9283;
+  /* the night sky behind the page: no stars by day */
+  --star: transparent; --star-dim: transparent; --star-warm: transparent;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -40,6 +42,7 @@
     --bed-core: #1e3129; --bed-close: #1a2c25; --bed-warm: #182822; --bed-new: #16251f; --bed-drifting: #14211c;
     --t-fresh: #74c26b; --t-ok: #a8c96c; --t-thirsty: #e2c35f; --t-wilting: #c48a5a; --t-unknown: #5d6b64; --bloom: #ef9a7a;
     --p-here: #a59ae0; --p-land: #e07a50; --p-lisbon: #79b4e2; --p-far: #8e8a7b; --chart-a: #3d93d9; --chart-b: #e07a50;
+    --star: rgba(255, 250, 235, .85); --star-dim: rgba(220, 225, 240, .4); --star-warm: rgba(255, 214, 150, .7);
     color-scheme: dark;
   }
 }
@@ -50,12 +53,40 @@
   --bed-core: #1e3129; --bed-close: #1a2c25; --bed-warm: #182822; --bed-new: #16251f; --bed-drifting: #14211c;
   --t-fresh: #74c26b; --t-ok: #a8c96c; --t-thirsty: #e2c35f; --t-wilting: #c48a5a; --t-unknown: #5d6b64; --bloom: #ef9a7a;
   --p-here: #a59ae0; --p-land: #e07a50; --p-lisbon: #79b4e2; --p-far: #8e8a7b; --chart-a: #3d93d9; --chart-b: #e07a50;
+  --star: rgba(255, 250, 235, .85); --star-dim: rgba(220, 225, 240, .4); --star-warm: rgba(255, 214, 150, .7);
   color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--ink); font: 15px/1.55 Inter, system-ui, sans-serif; overflow-x: hidden; }
+
+/* A starfield behind everything, in dark mode only. Tiles of different, unrelated sizes so the pattern never
+   visibly repeats; a second, sparser layer breathes slowly. Fixed, so the sky stays put while the page scrolls. */
+body::before, body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+body::before {
+  background-image:
+    radial-gradient(circle at 23px 41px, var(--star-dim) 0 0.9px, transparent 1.8px),
+    radial-gradient(circle at 131px 97px, var(--star-dim) 0 0.9px, transparent 1.8px),
+    radial-gradient(circle at 77px 173px, var(--star-dim) 0 0.9px, transparent 1.8px),
+    radial-gradient(circle at 189px 19px, var(--star-dim) 0 0.9px, transparent 1.8px),
+    radial-gradient(circle at 59px 119px, var(--star) 0 1.1px, transparent 2.0px),
+    radial-gradient(circle at 211px 263px, var(--star) 0 1.1px, transparent 2.0px),
+    radial-gradient(circle at 307px 61px, var(--star) 0 1.1px, transparent 2.0px),
+    radial-gradient(circle at 151px 331px, var(--star-warm) 0 1.4px, transparent 2.2px),
+    radial-gradient(circle at 401px 211px, var(--star) 0 1.4px, transparent 2.3px);
+  background-size: 197px 223px, 241px 179px, 283px 257px, 229px 307px, 331px 293px, 373px 401px, 419px 347px, 461px 433px, 523px 487px;
+}
+body::after {
+  background-image:
+    radial-gradient(circle at 97px 151px, var(--star) 0 1.6px, transparent 2.5px),
+    radial-gradient(circle at 419px 47px, var(--star-warm) 0 1.3px, transparent 2.2px),
+    radial-gradient(circle at 283px 397px, var(--star) 0 1.8px, transparent 2.7px);
+  background-size: 571px 509px, 631px 577px, 709px 653px;
+  animation: twinkle 7s ease-in-out infinite alternate;
+}
+@keyframes twinkle { from { opacity: .35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { body::after { animation: none; } }
 h1, h2, h3 { font-family: Fraunces, Georgia, serif; font-weight: 600; margin: 0; }
 a { color: var(--clay-ink); }
 button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 14px; }
@@ -856,6 +887,9 @@ body[data-screen="inner"] .rhythm .dots i.on { background: var(--amber); }
   --bed-core: #2b2b27; --bed-close: #272723; --bed-warm: #232320; --bed-new: #1f1f1c; --bed-drifting: #1b1b19;
   }
 }
+/* Ink panels are open (no fill), so the stars would sit behind text; dim the sky there. */
+[data-style="ink"] body::before { opacity: .6; }
+[data-style="ink"] body::after { opacity: .5; animation: none; }
 :root[data-style="ink"][data-theme="dark"] {
   --bg: #0f0f0e; --surface: #171715; --surface-2: #21211e; --ink: #ecebe6; --ink-2: #bdbbb2; --muted: #8a887f; --line: #30302c;
   --moss: #7fb878; --clay: #e2553a; --clay-ink: #f08a72; --amber: #f2b552; --water: #79b4e2;
