@@ -47,7 +47,8 @@ for (const el of document.querySelectorAll("[data-icon]")) el.innerHTML = icon(e
 let S = null;
 let G = null; // garden, from the server or derived
 let placeFilter = "all";
-let unveiled = false;
+// Inner work and the woes each keep their own veil: opening one leaves the other shut.
+const unveiled = { inner: false, woes: false };
 const watered = new Set(); // optimistic waterings until the vault catches up
 
 /* ---------- data ---------- */
@@ -803,11 +804,11 @@ function soilSection() {
   const carry = q ? `<div class="carry"><div class="label">A question to carry today · from ${esc(q.from)}${q.of > 1 ? ` · one of ${q.of}` : ""}</div>
       <div class="html">${q.html}</div>
       <button class="tiny" data-run="${esc(`/inner-work:jung-therapist Sit with me on this open question from my case file (${q.from}): ${q.text}`)}" title="Ask your AI buddy to sit with this one">Sit with it</button></div>` : "";
-  const veiled = S.config.innerVeiled && !unveiled;
-  return `<section class="panel soil"><h2>Inner work ${S.config.innerVeiled && unveiled ? `<button class="tiny ghost" data-veil>veil again</button>` : ""}</h2>
+  const veiled = S.config.innerVeiled && !unveiled.inner;
+  return `<section class="panel soil"><h2>Inner work ${S.config.innerVeiled && unveiled.inner ? `<button class="tiny ghost" data-veil="inner">veil again</button>` : ""}</h2>
     <div class="veil ${veiled ? "veiled" : ""}">
       <div class="veil-body inner-cols">${carry}${col("Own psychology", psychology)}${col("Own territory", territory)}</div>
-      <div class="veil-cover"><button data-unveil>Tap to unveil</button></div>
+      <div class="veil-cover"><button data-unveil="inner">Tap to unveil</button></div>
     </div></section>`;
 }
 
@@ -826,10 +827,10 @@ function thinkingSection() {
   const woes = (t.woes ?? []).map((w) => `<button class="chip" title="${esc(w.rhythm || "woe")}" data-run="/thinking:emergent-practice woes check-in with ${esc(w.name)}">${esc(w.name)}${w.rhythm ? ` <span class="muted">${esc(w.rhythm)}</span>` : ""}</button>`).join("");
   // Who is a woe is private: under the veil only the count shows, and the names are not in the page at all.
   const woeCount = (t.woes ?? []).length;
-  const woesVeiled = S.config.innerVeiled && !unveiled;
+  const woesVeiled = S.config.innerVeiled && !unveiled.woes;
   const woesRow = !woes ? "" : woesVeiled
-    ? `<div class="label">Woes</div><button class="woe-seal" data-unveil title="Break the seal to read"><span class="seal" aria-hidden="true">${woeCount}</span><span>${woeCount === 1 ? "one woe" : `${woeCount} woes`}, sealed<small>touch to break the seal</small></span></button>`
-    : `<div class="label">Woes ${S.config.innerVeiled ? `<button class="tiny ghost" data-veil>veil again</button>` : ""}</div><div class="chips">${woes}</div>`;
+    ? `<div class="label">Woes</div><button class="woe-seal" data-unveil="woes" title="Break the seal to read"><span class="seal" aria-hidden="true">${woeCount}</span><span>${woeCount === 1 ? "one woe" : `${woeCount} woes`}, sealed<small>touch to break the seal</small></span></button>`
+    : `<div class="label">Woes ${S.config.innerVeiled ? `<button class="tiny ghost" data-veil="woes">seal again</button>` : ""}</div><div class="chips">${woes}</div>`;
   const exp = t.experiments.map((e) => {
     const due = e.listenOn && e.listenOn <= today;
     return `<li><a href="${noteLink(e.name)}" target="_blank" rel="noopener" title="Open in a new window">${esc(e.name.replace(/^Emergent /, ""))}</a>
@@ -1739,8 +1740,8 @@ document.addEventListener("click", (e) => {
   else if (t.dataset.run != null) { for (const d of ["#sheet", "#menu"]) if ($(d).open) $(d).close(); startNew(t.dataset.run); }
   else if (t.dataset.sheet != null) openSheet(t.dataset.sheet);
   else if (t.dataset.filter) { placeFilter = t.dataset.filter; render(); }
-  else if (t.hasAttribute("data-unveil")) { unveiled = true; render(); }
-  else if (t.hasAttribute("data-veil")) { unveiled = false; render(); }
+  else if (t.hasAttribute("data-unveil")) { unveiled[t.dataset.unveil] = true; render(); }
+  else if (t.hasAttribute("data-veil")) { unveiled[t.dataset.veil] = false; render(); }
 });
 $("#sheet").addEventListener("click", (e) => { if (e.target === $("#sheet")) $("#sheet").close(); });
 
