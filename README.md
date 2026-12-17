@@ -139,7 +139,7 @@ The garden can show that your people hold each other, not only you. Nothing is g
 - `circle: climbing` (or `circles: climbing, dance`) names a group. Everyone on the map with the same circle is connected.
 - `with [[Rui Teste]]` names a pair, and one of the two lines is enough. For someone without a note, write `with: Rui`. A first name works when only one person has it.
 
-Each circle is drawn as one faint loop through its people, running along the ground around the fire, and each pair as one strand. Hover or focus a plant to light its threads. A person's sheet says "Also held by Rui and Inês · climbing". On a day with an empty jar the threads glow warmer and Today says how many of your people have each other. Hearth never points at someone only you hold.
+People who have each other sit together: each circle or pair gets one direction from the fire, and its members take neighbouring seats there in their own rings, with everyone else spread over the rest of the bed. Each circle or pair is drawn as a clearing: one soft pool of light on the ground that holds its people, a small circle of their own inside the rings. Hover or focus a plant to brighten the clearings it stands in. A person's sheet says "Also held by Rui and Inês · climbing". On a day with an empty jar the clearings glow warmer and Today says how many of your people have each other. Hearth never points at someone only you hold.
 
 ## Forecast
 

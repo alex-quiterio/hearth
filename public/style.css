@@ -103,13 +103,13 @@ h1::before { content: ""; display: inline-block; width: 12px; height: 12px; bord
 @keyframes flicker { 0%, 100% { transform: scale(1, 1) skewX(0); } 30% { transform: scale(.94, 1.06) skewX(-2deg); } 60% { transform: scale(1.04, .95) skewX(2deg); } }
 @keyframes glow { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
 
-/* threads between people: faint roots along the ground, lit for the plant under the pointer, warm on a resting day */
-.thread { fill: none; stroke: var(--clay); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; opacity: .28; transition: opacity .2s, stroke-width .2s; }
-.threading .thread { opacity: .08; }
-.threading .thread.lit { opacity: .9; stroke: var(--amber); stroke-width: 2; }
-.resting .thread { stroke: var(--amber); opacity: .6; stroke-width: 1.7; }
+/* people who have each other: a clearing on the ground that holds them, brighter for the plant under the pointer, warm on a resting day */
+.thread { fill: none; stroke: var(--amber); stroke-linecap: round; stroke-linejoin: round; opacity: .11; transition: opacity .2s; }
+.threading .thread { opacity: .05; }
+.threading .thread.lit { opacity: .26; }
+.resting .thread { opacity: .22; }
 .plant.held .plabel { fill: var(--ink); font-weight: 600; }
-.lg-thread { opacity: .7; }
+.lg-thread { opacity: .45; }
 .held-line { font-size: .92em; }
 .held-line::before { content: ""; display: inline-block; width: 14px; height: 0; border-top: 1.5px solid var(--amber); border-radius: 1px; vertical-align: middle; margin-right: 7px; }
 .plant { cursor: pointer; outline: none; }

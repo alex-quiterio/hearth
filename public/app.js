@@ -213,14 +213,15 @@ function gardenSvg() {
   }
   let plants = "";
   const at = {};
+  const anchors = groupAnchors();
   for (const k of RING_ORDER) {
     const list = G.plants.filter((p) => p.ring === k);
     const [a, b] = BEDS[k];
     const gap = 0.42; // keep the top of each bed free for its label
     const span = Math.PI * 2 - gap;
-    list.forEach((p, i) => {
-      const step = span / Math.max(list.length, 1);
-      const t = -Math.PI / 2 + gap / 2 + step * (i + 0.5) + (hash(p.name) - 0.5) * step * 0.35;
+    const { seats, step } = seatsFor(list, (a + b) / 2 + 8, anchors, k === "core" ? 96 : 66); // trees need more room than stems
+    list.forEach((p) => {
+      const t = seats.get(p.name) + (hash(p.name) - 0.5) * step * 0.35;
       const r = (a + b) / 2 + 8 + (hash(p.name + "r") - 0.5) * (b - a) * 0.25;
       at[p.name] = { t, r };
       plants += plantSvg(p, C + r * Math.cos(t), C + r * Math.sin(t));
@@ -234,6 +235,50 @@ function gardenSvg() {
     ${threadsSvg(at)}
     ${plants}
   </svg>`;
+}
+
+/* People who have each other sit together: each circle or pair gets a direction from the fire,
+   and its members take the seats nearest to it in their own ring. Everyone else keeps the map's order. */
+function groupAnchors() {
+  const mesh = G.mesh ?? { circles: [], pairs: [] };
+  const groups = [...mesh.circles.map((c) => c.members), ...mesh.pairs];
+  const of = new Map();
+  groups.forEach((members, i) => {
+    const angle = -Math.PI / 2 + 0.21 + ((Math.PI * 2 - 0.42) * (i + 0.5)) / groups.length;
+    for (const n of members) if (!of.has(n)) of.set(n, angle);
+  });
+  return of;
+}
+function seatsFor(list, r, anchors, width) {
+  const gap = 0.42, start = -Math.PI / 2 + gap / 2, span = Math.PI * 2 - gap; // the top of each bed stays free for its label
+  const step = span / Math.max(list.length, 1), tight = Math.min(step, width / r);
+  const seats = new Map();
+  // Each group present in this bed is a block of close seats centred on its direction.
+  const blocks = new Map();
+  for (const p of list) if (anchors.has(p.name)) blocks.set(anchors.get(p.name), [...(blocks.get(anchors.get(p.name)) ?? []), p]);
+  const taken = [];
+  for (const [angle, members] of blocks) {
+    const half = ((members.length - 1) * tight) / 2;
+    const mid = Math.min(Math.max(angle - start, half + tight / 2), span - half - tight / 2);
+    members.forEach((p, i) => seats.set(p.name, start + mid - half + i * tight));
+    taken.push([mid - half - tight, mid + half + tight]);
+  }
+  // Everyone else spreads evenly over what is left of the bed, in the map's order.
+  const free = [];
+  let from = 0;
+  for (const [a, b] of taken.sort((x, y) => x[0] - y[0])) {
+    if (a > from) free.push([from, a]);
+    from = Math.max(from, b);
+  }
+  if (from < span) free.push([from, span]);
+  const rest = list.filter((p) => !seats.has(p.name));
+  const room = free.reduce((n, [a, b]) => n + b - a, 0);
+  rest.forEach((p, i) => {
+    let u = ((i + 0.5) * room) / rest.length;
+    const seg = free.find(([a, b]) => (u <= b - a ? true : ((u -= b - a), false))) ?? [0, 0];
+    seats.set(p.name, start + (room > 0 ? seg[0] + u : step * (i + 0.5)));
+  });
+  return { seats, step: Math.min(tight, room > 0 && rest.length ? room / rest.length : tight) };
 }
 
 /* The threads between people: who has whom besides you. They run along the ground like roots,
@@ -252,31 +297,39 @@ function strand(a, b, lift, forward) {
   return `M${pts.join("L")}`;
 }
 let THREADS = [];
+// Each circle or pair is a clearing: one soft pool of light on the ground that holds its people,
+// a small circle of their own inside the rings.
 function threadsSvg(at) {
   const mesh = G.mesh ?? { circles: [], pairs: [] };
   THREADS = [];
-  const line = (members, d, title) => {
-    THREADS.push(members);
-    return `<path class="thread" data-thread="${THREADS.length - 1}" d="${d}"><title>${esc(title)}</title></path>`;
-  };
-  let out = "";
-  for (const c of mesh.circles) {
-    // A circle is one loop through its people, in the order they sit round the fire, starting after the widest gap.
-    const m = c.members.filter((n) => at[n]).sort((x, y) => at[x].t - at[y].t);
-    if (m.length < 2) continue;
-    const gap = (i) => (((at[m[(i + 1) % m.length]].t - at[m[i]].t) % TAU) + TAU) % TAU;
-    let widest = 0;
-    m.forEach((_, i) => { if (gap(i) > gap(widest)) widest = i; });
-    const order = m.map((_, i) => m[(widest + 1 + i) % m.length]);
-    const lift = 6 + hash(c.name) * 6;
+  const groups = [...mesh.circles.map((c) => ({ members: c.members, title: c.name })), ...mesh.pairs.map((m) => ({ members: m, title: "" }))];
+  const out = groups.map((g) => {
+    const m = g.members.filter((n) => at[n]);
+    if (m.length < 2) return "";
+    // Along each bed through the people in it, starting after the widest gap, then one short bridge from bed to bed.
+    const xy = (n) => [at[n].r * Math.cos(at[n].t), at[n].r * Math.sin(at[n].t)];
+    const far = (a, b) => Math.hypot(xy(a)[0] - xy(b)[0], xy(a)[1] - xy(b)[1]);
     let d = "";
-    for (let i = 0; i + 1 < order.length; i++) d += strand(at[order[i]], at[order[i + 1]], lift, true);
-    if (order.length > 2) d += strand(at[order.at(-1)], at[order[0]], -lift);
-    out += line(m, d, `${c.name}: ${listNames(m)}`);
-  }
-  for (const [a, b] of mesh.pairs)
-    if (at[a] && at[b]) out += line([a, b], strand(at[a], at[b], (hash(a + b) - 0.5) * 16), `${firstName(a)} and ${firstName(b)}`);
-  return `<g class="threads" aria-hidden="true">${out}</g>`;
+    const done = [];
+    for (const ring of RING_ORDER) {
+      const here = m.filter((n) => plantOf(n)?.ring === ring).sort((x, y) => at[x].t - at[y].t);
+      if (!here.length) continue;
+      const gap = (i) => (((at[here[(i + 1) % here.length]].t - at[here[i]].t) % TAU) + TAU) % TAU;
+      let widest = 0;
+      here.forEach((_, i) => { if (gap(i) > gap(widest)) widest = i; });
+      const order = here.map((_, i) => here[(widest + 1 + i) % here.length]);
+      for (let i = 0; i + 1 < order.length; i++) d += strand(at[order[i]], at[order[i + 1]], 0, true);
+      if (done.length) {
+        const [a, b] = here.flatMap((x) => done.map((y) => [x, y])).reduce((best, pair) => (far(...pair) < far(...best) ? pair : best));
+        d += strand(at[a], at[b], 0);
+      }
+      done.push(...here);
+    }
+    const wide = m.some((n) => plantOf(n)?.ring === "core") ? 118 : 80;
+    THREADS.push(m);
+    return `<path class="thread" data-thread="${THREADS.length - 1}" stroke-width="${wide}" d="${d}"><title>${esc(`${g.title ? `${g.title}: ` : ""}${listNames(m)}`)}</title></path>`;
+  });
+  return `<g class="threads" aria-hidden="true" transform="translate(0 -14)">${out.join("")}</g>`;
 }
 const listNames = (names) => {
   const f = names.map(firstName);
@@ -386,7 +439,7 @@ function legend() {
       <span class="lg"><svg viewBox="-6 -5 12 10" width="12" height="10" aria-hidden="true"><ellipse class="stone" rx="5" ry="3.5"/></svg>pinned</span>
       <span class="lg"><svg viewBox="-2 -18 12 20" width="10" height="16" aria-hidden="true"><g class="flag"><path d="M0 0 V-16"/><path class="ribbon" d="M0 -16 L8 -13 L0 -10Z"/></g></svg>watching</span>
       <span class="lg"><svg viewBox="-4 -12 8 14" width="8" height="14" aria-hidden="true"><g class="bday">${CANDLE}</g></svg>birthday within ${SOON} days</span>
-      ${G.mesh?.held ? `<span class="lg"><svg viewBox="0 0 20 8" width="20" height="8" aria-hidden="true"><path class="thread lg-thread" d="M1 6 C 6 0, 14 0, 19 6"/></svg>they have each other</span>` : ""}
+      ${G.mesh?.held ? `<span class="lg"><svg viewBox="0 0 20 8" width="20" height="8" aria-hidden="true"><path class="thread lg-thread" stroke-width="7" d="M4 4 H16"/></svg>they have each other</span>` : ""}
     </div>
     <div class="lg-row"><span class="lg-title">Place</span>${places}</div>`;
 }
