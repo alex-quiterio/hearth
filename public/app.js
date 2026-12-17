@@ -174,9 +174,11 @@ function render() {
 
   // Inner work and practice live on the Inner screen; the kin screen keeps the rest, in config order.
   const byPanel = { focus: frostSection, "weak-points": weatherSection, rings: bedsSection };
-  const rest = config.panels.filter((p) => byPanel[p]).map((p) => byPanel[p]());
-  // An empty jar hides this week's tending too: nothing on the screen should ask for what isn't there.
-  $("#sections").innerHTML = [todaySection(), capacity() === "none" ? "" : wateringSection(), forecastSection("kin"), draftsSection(), birthdaysSection(), ...rest, journalSection()].join("");
+  // An empty jar hides everything that asks something of you (this week's tending, Focus, Drafts waiting, Weak points):
+  // nothing on the screen should ask for what isn't there.
+  const empty = capacity() === "none";
+  const rest = config.panels.filter((p) => byPanel[p] && !(empty && (p === "focus" || p === "weak-points"))).map((p) => byPanel[p]());
+  $("#sections").innerHTML = [todaySection(), empty ? "" : wateringSection(), forecastSection("kin"), empty ? "" : draftsSection(), birthdaysSection(), ...rest, journalSection()].join("");
   $("#innerScreen").innerHTML = innerScreen();
   showScreen();
   loadRhythms(); // once: Today and the sheets read who is around from it
@@ -244,7 +246,8 @@ const LEAF = "M0 0 C 5 -4, 11 -4, 15 0 C 11 4, 5 4, 0 0Z";
 
 function plantSvg(p, x, y) {
   const s = SIZE[p.ring] ?? 1;
-  const th = p.thirst || "unknown";
+  // With an empty jar the garden rests: no plant droops or yellows to point at someone owed.
+  const th = capacity() === "none" && ["thirsty", "wilting"].includes(p.thirst) ? "ok" : p.thirst || "unknown";
   const droop = th === "wilting" ? 1 : th === "thirsty" ? 0.45 : 0;
   let body = "";
   if (th === "unknown") {
