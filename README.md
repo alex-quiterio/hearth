@@ -112,6 +112,8 @@ The Inner work panel opens with one open question from Own psychology, a new one
 
 The Kin screen opens on **Today**: the five people most worth reaching today, from every signal at once. Waiting on your reply (longest past their window first), a birthday within two days, this week's tending, a draft from the last week, a watch ending within two days, and core or close people gone thirsty. Pinned people and anyone **around now** (from Rhythms) move up. Each row leads with its strongest reason and the matching button (Reply, Write or Finish, handed to `/beeper:thread-reply` with their best hours), plus Tended and **Not today**, which hides them until tomorrow in this browser. Someone tended today drops off, and the heading counts them.
 
+Before any of that, Today asks **how much do you have?** **Enough** shows the list above. **A little** shows one person, the easiest: someone waiting on you, a birthday or this week's tending, never a draft to finish or a silence to break. **Nothing** shows nobody. In their place are two buttons, one to ask someone for a small thing (`/kin:mutual-aid`) and one to sit with it (`/inner-work:jung-therapist`). The answer is kept in this browser for the day only, the heading has a "change" link, and the question comes back tomorrow.
+
 ## Forecast
 
 Both screens show a **Forecast** of the next 14 days, built from dates Hearth already reads: birthdays from the

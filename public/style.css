@@ -780,6 +780,13 @@ button, a, .plant { touch-action: manipulation; -webkit-tap-highlight-color: tra
 .today-more > summary { cursor: pointer; color: var(--muted); font-size: 13.5px; padding: 4px 0; }
 .today-more .today-list { margin-top: 8px; }
 .today-more .today-list li { border-left-color: var(--line); }
+/* Capacity: asked before Today, kept for the day. */
+.capacity-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.capacity-opt { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); cursor: pointer; font: inherit; }
+.capacity-opt:hover { border-color: var(--moss); }
+.capacity-opt .muted { font-size: 12.5px; }
+.capacity-change { margin-left: 8px; font: 500 12.5px Inter, system-ui, sans-serif; color: var(--muted); }
+.capacity-none .ops { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 /* The Inner screen's practice week glows amber, the Kin screen's contact week moss. */
 body[data-screen="inner"] .rhythm .dots i { border-color: var(--amber); }
 body[data-screen="inner"] .rhythm .dots i.on { background: var(--amber); }

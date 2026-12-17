@@ -395,10 +395,36 @@ function todayAction(x) {
   if (lead === "tend") return run("Write", `/beeper:thread-reply ${p.name} — gesture: ${x.gesture ?? ""}${best}`);
   return run("Write", `/beeper:thread-reply ${p.name}${best}`);
 }
+// Before Today asks anything of you, it asks how much you have. The answer is kept in this browser for the day
+// only, and tomorrow it asks again. "Nothing" needs no reason and gets no "are you sure".
+const CAPACITY = { full: "Enough", some: "A little", none: "Nothing" };
+const capacityKey = () => `hearth.capacity.${G.today}`;
+const capacity = () => { const c = store.get(capacityKey()); return c in CAPACITY ? c : null; };
+const capacityChange = (c) => `<button class="linkish capacity-change" data-capacity="">${esc(CAPACITY[c].toLowerCase())} today · change</button>`;
+// The one person for a day with a little: someone reaching toward you or a glad date, not a draft to finish or a silence to break.
+const EASY = ["reply", "birthday", "tend"];
+function capacityAsk() {
+  const opt = (c, hint) => `<button class="capacity-opt" data-capacity="${c}"><strong>${CAPACITY[c]}</strong><span class="muted">${hint}</span></button>`;
+  return `<section class="panel today-panel capacity-ask"><h2>Today <span class="sub">before anyone else: how much do you have?</span></h2>
+    <div class="capacity-opts">${opt("full", "show me who to reach")}${opt("some", "one person, an easy one")}${opt("none", "nobody today")}</div></section>`;
+}
+function capacityEmpty() {
+  const run = (label, prompt) => `<button class="tiny" data-run="${esc(prompt)}">${label}</button>`;
+  return `<section class="panel today-panel capacity-none"><h2>Today ${capacityChange("none")}</h2>
+    <p>Then nobody today. The people on the map will still be here tomorrow.</p>
+    <p class="muted">You can't tend from empty. For today, someone else can do the giving.</p>
+    <div class="ops">${run("Ask someone for one small thing", "/kin:mutual-aid I'm depleted today and have nothing to give. Help me pick one person and make one small, concrete ask of them. Keep it light; don't ask me to tend anyone.")}
+      ${run("Sit with it", "/inner-work:jung-therapist I'm depleted today, with no capacity to tend anyone. I want to sit with that, not fix it.")}</div></section>`;
+}
 function todaySection() {
-  const all = todayQueue(), list = all.slice(0, TODAY_SHOWN);
+  const cap = capacity();
+  if (!cap) return capacityAsk();
+  if (cap === "none") return capacityEmpty();
+  const queue = todayQueue();
+  const all = cap === "some" ? [queue.find((x) => EASY.includes(x.why[0].act)) ?? queue[0]].filter(Boolean) : queue;
+  const list = all.slice(0, TODAY_SHOWN);
   const done = G.plants.filter((p) => p.lastTended === G.today).length;
-  const doneLine = done ? `<span class="today-done">✓ ${done} tended today</span>` : "";
+  const doneLine = `${done ? `<span class="today-done">✓ ${done} tended today</span>` : ""}${capacityChange(cap)}`;
   if (!list.length)
     return `<section class="panel today-panel"><h2>Today ${doneLine}</h2><p class="muted">No one is asking for you today. The garden is watered.</p></section>`;
   const row = (x) => {
@@ -412,10 +438,18 @@ function todaySection() {
       <span class="wave" aria-hidden="true"></span></li>`;
   };
   const more = all.length - list.length;
-  return `<section class="panel today-panel"><h2>Today <span class="sub">${list.length === 1 ? "one person" : `${list.length} people`} to reach, most pressing first</span>${doneLine}</h2>
+  const sub = cap === "some" ? "one person, and that is plenty" : `${list.length === 1 ? "one person" : `${list.length} people`} to reach, most pressing first`;
+  return `<section class="panel today-panel"><h2>Today <span class="sub">${sub}</span>${doneLine}</h2>
     <ul class="today-list">${list.map(row).join("")}</ul>
     ${more > 0 ? `<details class="today-more"${todayMoreOpen ? " open" : ""}><summary>${more} more, quieter</summary><ul class="today-list">${all.slice(TODAY_SHOWN).map(row).join("")}</ul></details>` : ""}</section>`;
 }
+document.addEventListener("click", (e) => {
+  const c = e.target.closest("[data-capacity]");
+  if (!c) return;
+  if (c.dataset.capacity) store.set(capacityKey(), c.dataset.capacity);
+  else { try { localStorage.removeItem(capacityKey()); } catch {} }
+  render();
+});
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-not-today]");
   if (!b) return;
