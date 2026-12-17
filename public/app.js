@@ -893,8 +893,8 @@ function spellbookSection() {
         <div class="spell-foot">
           <button class="cast" data-cast="${esc(s.name)}"><span class="cast-star" aria-hidden="true">✦</span> Cast it</button>
           <div class="turn">
-            <button class="tiny ghost" data-spell="${(at - 1 + n) % n}" title="The spell before">‹</button>
-            <button class="tiny ghost" data-spell="${(at + 1) % n}" title="The next spell">›</button>
+            <button class="turn-btn" data-spell="${(at - 1 + n) % n}" title="The spell before" aria-label="The spell before"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+            <button class="turn-btn" data-spell="${(at + 1) % n}" title="The next spell" aria-label="The next spell"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
           </div>
         </div>
         ${s.ritual ? `<details class="ritual"><summary>The ritual around it</summary><div class="html">${s.ritual}</div></details>` : ""}
