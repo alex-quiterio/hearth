@@ -743,8 +743,13 @@ function weatherSection() {
   const w = S.kin.exists && S.kin.weakPoints;
   const other = S.kin.exists ? S.kin.other : [];
   if (!w && !other.length) return "";
+  // A long running log (History) folds away at full width; short asides sit side by side.
+  const isHistory = (o) => /^(history|changes)\b/i.test(o.heading);
+  const history = other.filter(isHistory);
+  const asides = other.filter((o) => !isHistory(o));
   return `${w ? `<section class="panel weather"><h2>${esc(w.heading)}</h2><div class="html">${w.html}</div></section>` : ""}
-    ${other.length ? `<div class="minis">${other.map((o) => `<section class="panel mini"><h3>${esc(o.heading)}</h3><div class="html">${o.html}</div></section>`).join("")}</div>` : ""}`;
+    ${asides.length ? `<div class="minis">${asides.map((o) => `<section class="panel mini"><h3>${esc(o.heading)}</h3><div class="html">${o.html}</div></section>`).join("")}</div>` : ""}
+    ${history.map((o) => `<details class="panel journal kin-history"><summary><h2>${esc(o.heading)} <span class="sub">how the map has changed</span></h2></summary><div class="html">${o.html}</div></details>`).join("")}`;
 }
 
 function bedsSection() {

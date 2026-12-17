@@ -165,6 +165,9 @@ h1::before { content: ""; display: inline-block; width: 12px; height: 12px; bord
 .html { overflow-wrap: anywhere; }
 .html p, .html ul, .html ol { margin: 6px 0; }
 .html ul, .html ol { padding-left: 20px; }
+/* Quotes in vault notes sit on the same left edge as the text, marked by a rule instead of the browser's deep indent. */
+.html blockquote { margin: 8px 0; padding: 2px 0 2px 12px; border-left: 2px solid var(--line); color: var(--ink-2); }
+.html blockquote p { margin: 0; }
 .intro { color: var(--ink-2); font-size: 14px; }
 
 .wgroup { margin: 16px 0 8px; font-family: Inter, system-ui, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 6px; }
@@ -218,8 +221,14 @@ button.name { cursor: pointer; } button.name:hover { color: var(--clay-ink); }
 .forecast .frost li.fc-watch { border-left-color: var(--clay); }
 .forecast .frost li.fc-now, .forecast .frost li.fc-listen { border-left-color: var(--moss); }
 .forecast .label + .frost { margin-bottom: 10px; }
-.minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-.mini { padding: 14px 16px; } .mini h3 { margin-top: 0; }
+/* auto-fit, not auto-fill: one or two asides stretch across the row instead of leaving empty columns beside them */
+.minis { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.mini { padding: 18px 20px; } .mini h3 { margin-top: 0; }
+/* the Kin map's History: dated entries as an even, ruled list, scrolling inside the panel once open */
+.kin-history .html { max-height: 60vh; overflow-y: auto; margin-top: 12px; padding-right: 6px; }
+.kin-history .html blockquote { margin: 0; padding: 10px 0 10px 12px; border-left: 3px solid var(--line); border-bottom: 1px solid var(--line); font-size: 14px; }
+.kin-history .html blockquote:last-child { border-bottom: 0; }
+.kin-history .html blockquote strong:first-child { display: block; font-size: 12px; letter-spacing: .04em; color: var(--muted); margin-bottom: 2px; }
 
 .filters { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .chip { font: 500 12px Inter, sans-serif; padding: 3px 10px; }
