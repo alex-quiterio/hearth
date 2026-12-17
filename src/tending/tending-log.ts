@@ -55,6 +55,34 @@ export function tendedOn(e: TendingEntry, b: TendingBlock): IsoDate | null {
   return firstDate(e.outcome) ?? (e.kind === "Tended" ? firstDate(e.text) : null) ?? b.date;
 }
 
+/** One line of the log as it reads on screen: when, what kind, who, and what happened, without the markdown scaffolding. */
+export type LogLine = { date: IsoDate; kind: string; name: string; note: string; gesture: string; outcome: string; fromHearth: boolean };
+export type LogWeek = { heading: string; date: IsoDate; intro: string; lines: LogLine[] };
+
+/** The whole log as a log: weeks newest first (kin:tend writes them in any order), each week's lines newest first. */
+export function asLog(blocks: TendingBlock[]): LogWeek[] {
+  return [...blocks]
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+    .map((b) => ({
+      heading: b.heading,
+      date: b.date,
+      intro: b.intro.trim(),
+      lines: b.entries
+        .map((e, i) => {
+          const rest = e.text.replace(/^\*\*[^*]+\*\*\s*/, "");
+          const fromHearth = e.kind === "Tended" && /from Hearth\./.test(rest);
+          const note = rest
+            .replace(/Gesture:.*$/, "")
+            .replace(/Outcome:.*$/, "")
+            .replace(fromHearth ? /^\d{4}-\d{2}-\d{2},?\s*from Hearth\.\s*/ : /^$/, "")
+            .trim();
+          return { i, line: { date: tendedOn(e, b) ?? b.date, kind: e.kind, name: e.name, note, gesture: e.gesture, outcome: e.kind === "Tended" ? "" : e.outcome, fromHearth } };
+        })
+        .sort((x, y) => (x.line.date < y.line.date ? 1 : x.line.date > y.line.date ? -1 : y.i - x.i))
+        .map((x) => x.line),
+    }));
+}
+
 export const emptyLog = (today: IsoDate) =>
   `---\ntags: [kin]\ntype:\n  - tending-log\nupdated: ${today}\n---\n# Tending log\n\nThree people a week, one gesture each. Next week's run fills in the outcome. See [[Kin map]].\n`;
 

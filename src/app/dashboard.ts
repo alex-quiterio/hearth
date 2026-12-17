@@ -137,7 +137,7 @@ export async function dashboard(vault: Vault, today = todayIs(), chatsFor: (kin:
       // Today's open question from Own psychology: as private as the note, so the page keeps it under the same veil.
       question: carried && { ...carried, html: md(carried.text) },
     },
-    tending: tendingView(tendingNote),
+    tending: tendingView(tendingNote, tending),
     thinking,
     innerScreen,
     embers,

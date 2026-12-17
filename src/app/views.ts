@@ -6,6 +6,7 @@ import type { Excerpt } from "../inner/psyche";
 import type { Ember } from "../inner/embers";
 import type { HearthConfig } from "../hearth/hearth-config";
 import type { Garden } from "../garden/garden";
+import { asLog, type TendingBlock } from "../tending/tending-log";
 
 // Projections from the domain to what the page reads: markdown rendered, nothing else changed.
 // The page's JSON is a published contract (public/app.js reads it), so these keep its shape.
@@ -29,9 +30,15 @@ export function kinView<P extends Person>(map: KinMap | null, people: (p: Person
   };
 }
 
-/** The last two blocks of the tending log, as written. */
-export const tendingView = (log: Note | null) =>
-  log ? { mtime: log.mtime, latest: headedSections(log).slice(-2).map(sectionView) } : null;
+/** The tending log: the last two blocks as written, and the whole of it as a log, newest first. */
+export const tendingView = (log: Note | null, blocks: TendingBlock[] = []) =>
+  log
+    ? {
+        mtime: log.mtime,
+        latest: headedSections(log).slice(-2).map(sectionView),
+        log: asLog(blocks).map((w) => ({ ...w, intro: md(w.intro), lines: w.lines.map((l) => ({ ...l, note: md(l.note), gesture: md(l.gesture), outcome: md(l.outcome) })) })),
+      }
+    : null;
 
 export const emberView = ({ body, ...e }: Ember) => ({ date: e.date, kind: e.kind, title: e.title, html: md(body), note: e.note, who: e.who ?? null });
 

@@ -1493,12 +1493,34 @@ document.addEventListener("keydown", (e) => {
   $("#menu").open ? $("#menu").close() : openMenu();
 });
 
+// The Tending log as a log: one ruled line per entry, newest first, under a header per week.
+// date · kind · who · what happened, with the gesture and its outcome on the line beneath.
+const KIND_CLASS = { tended: "k-tended", carrying: "k-carrying", growing: "k-growing", drifting: "k-drifting", warm: "k-warm", new: "k-new" };
+const logDay = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+function logLine(l) {
+  const kind = l.kind.toLowerCase();
+  const detail = [
+    l.gesture ? `<span class="ll-tag">gesture</span>${l.gesture}` : "",
+    l.outcome ? `<span class="ll-tag">outcome</span>${l.outcome}` : l.gesture ? `<span class="ll-tag open">open</span>` : "",
+  ].filter(Boolean).map((d) => `<div class="ll-detail">${d}</div>`).join("");
+  return `<li class="ll"><time class="ll-date" datetime="${esc(l.date)}">${esc(logDay(l.date))}</time>
+    <span class="ll-kind ${KIND_CLASS[kind] ?? ""}">${esc(kind)}</span>
+    <div class="ll-body">${(S.config.notOnMap ?? []).some((n) => n.toLowerCase() === l.name.toLowerCase()) ? `<span class="name" title="Not on the Kin map">${esc(l.name)}</span>` : `<button class="linkish name" data-sheet="${esc(l.name)}">${esc(l.name)}</button>`}${l.note ? `<span class="ll-note">${l.note}</span>` : ""}${l.fromHearth ? `<span class="ll-src">from Hearth</span>` : ""}${detail}</div></li>`;
+}
 function journalSection() {
   const t = S.tending;
-  const log = t && t.latest.length ? t.latest.map((b) => `<h3>${esc(b.heading)}</h3><div class="html">${b.html}</div>`).join("") : `<p class="muted">No tending log yet.</p>`;
-  return `<details class="panel journal"><summary><h2>Tending log</h2></summary>
+  const weeks = t?.log ?? [];
+  const count = weeks.reduce((n, w) => n + w.lines.length, 0);
+  const log = weeks.length
+    ? `<ol class="tlog">${weeks.map((w) => `<li class="tlog-week"><div class="tlog-head"><span class="tlog-wk">${esc(w.heading.split("·")[0].trim())}</span><span class="muted">${esc(w.heading.split("·").slice(1).join("·").trim())}</span><span class="tlog-n">${w.lines.length}</span></div>
+        ${w.intro ? `<div class="tlog-intro html">${w.intro}</div>` : ""}
+        <ol class="tlog-lines">${w.lines.map(logLine).join("")}</ol></li>`).join("")}</ol>`
+    : t?.latest?.length // a server from before the log view: show the blocks as written
+      ? t.latest.map((b) => `<h3>${esc(b.heading)}</h3><div class="html">${b.html}</div>`).join("")
+      : `<p class="muted">No tending log yet.</p>`;
+  return `<details class="panel journal"><summary><h2>Tending log ${count ? `<span class="sub">${count} entries over ${weeks.length} week${weeks.length === 1 ? "" : "s"}, newest first</span>` : ""}</h2></summary>
     ${log}
-    ${S.config.changes ? `<div class="label">How the hearth has changed</div><div class="html">${S.config.changes}</div>` : ""}
+    ${S.config.changes ? `<details class="tlog-changes"><summary>How the hearth has changed</summary><div class="html">${S.config.changes}</div></details>` : ""}
   </details>`;
 }
 

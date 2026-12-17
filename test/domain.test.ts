@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { parseNote } from "../src/shared/note";
 import type { WritableVault } from "../src/vault/vault";
 import { PATHS } from "../src/vault/layout";
-import { recordTended, parseTending } from "../src/tending/tending-log";
+import { recordTended, parseTending, asLog } from "../src/tending/tending-log";
 import { growGarden } from "../src/garden/garden";
 import { parsePerson } from "../src/kin/person";
 import { dashboard } from "../src/app/dashboard";
@@ -42,6 +42,19 @@ describe("pure domain", () => {
     expect(out).toContain("Outcome: tended 2026-10-09, she is in.");
     expect(out).toContain("updated: 2026-10-09");
     expect(parseTending(out)[0]!.entries[0]!.outcome).toBe("tended 2026-10-09, she is in.");
+  });
+
+  test("the tending log reads as a log: weeks and lines newest first, scaffolding stripped", () => {
+    const text = "# Tending log\n\n## 2026-W41 · 2026-10-06\n\n- **Growing · [[Sol]]** (🌳). Gesture: ask about the class. Outcome: went, 2026-10-08.\n- **Carrying · Rui** Gesture: a call. Outcome:\n\n## 2026-W51 · 2026-12-14\n\nTended from Hearth, between tending runs.\n\n- **Tended · Ana** 2026-12-14, from Hearth.\n- **Tended · [[Rui]]** 2026-12-17, from Hearth. a long call\n";
+    const log = asLog(parseTending(text));
+    expect(log.map((w) => w.date)).toEqual(["2026-12-14", "2026-10-06"]);
+    expect(log[0]!.intro).toBe("Tended from Hearth, between tending runs.");
+    expect(log[0]!.lines.map((l) => [l.date, l.name, l.note, l.fromHearth])).toEqual([
+      ["2026-12-17", "Rui", "a long call", true],
+      ["2026-12-14", "Ana", "", true],
+    ]);
+    expect(log[1]!.lines[0]).toMatchObject({ date: "2026-10-08", kind: "Growing", name: "Sol", note: "(🌳).", gesture: "ask about the class.", outcome: "went, 2026-10-08." });
+    expect(log[1]!.lines[1]).toMatchObject({ date: "2026-10-06", kind: "Carrying", gesture: "a call.", outcome: "" });
   });
 
   test("the garden grows from what it is handed", () => {
