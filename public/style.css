@@ -1057,12 +1057,92 @@ body[data-screen="inner"] .rhythm .dots i.on { background: var(--amber); }
 .spell-origin p { margin: 0; }
 .tome-panel a { color: var(--gilt); }
 
+/* a turned page slides in from the side it fell toward */
+.tome-right[data-turn="next"] { animation: leaf-next .55s cubic-bezier(.2, .7, .2, 1) both; }
+.tome-right[data-turn="back"] { animation: leaf-back .55s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes leaf-next { from { opacity: 0; transform: perspective(900px) translateX(28px) rotateY(-10deg); } }
+@keyframes leaf-back { from { opacity: 0; transform: perspective(900px) translateX(-28px) rotateY(10deg); } }
+
+/* on a phone: one page at a time, a ribbon of spells above it, a sky of gilt dust behind */
 @media (max-width: 760px) {
-  .tome { grid-template-columns: 1fr; }
-  .tome-left { padding: 0 0 14px; border-right: 0; border-bottom: 1px solid var(--gilt-soft); box-shadow: none; max-height: 220px; }
-  .tome-right { padding: 18px 0 0; }
+  .tome-panel {
+    padding: 22px 16px 24px; border-radius: 16px;
+    background:
+      radial-gradient(1.8px 1.8px at 14% 12%, var(--gilt) 60%, transparent 70%),
+      radial-gradient(1px 1px at 82% 8%, var(--gilt) 60%, transparent 70%),
+      radial-gradient(2px 2px at 66% 22%, var(--gilt) 60%, transparent 70%),
+      radial-gradient(1px 1px at 26% 38%, var(--gilt) 60%, transparent 70%),
+      radial-gradient(1.8px 1.8px at 90% 46%, var(--gilt) 60%, transparent 70%),
+      radial-gradient(1px 1px at 8% 64%, var(--gilt) 60%, transparent 70%),
+      radial-gradient(1.6px 1.6px at 74% 72%, var(--gilt) 60%, transparent 70%),
+      radial-gradient(1px 1px at 38% 88%, var(--gilt) 60%, transparent 70%),
+      radial-gradient(ellipse 90% 45% at 50% 0%, color-mix(in srgb, var(--gilt) 22%, transparent), transparent 70%),
+      radial-gradient(ellipse 80% 40% at 50% 100%, color-mix(in srgb, var(--wax) 12%, transparent), transparent 70%),
+      var(--page);
+  }
+  /* gilt corners, like the clasps of an old binding */
+  .tome-panel::before, .tome-panel::after { content: ""; position: absolute; width: 34px; height: 34px; border: 1.5px solid var(--gilt); opacity: .55; pointer-events: none; }
+  .tome-panel::before { top: 12px; left: 12px; border-right: 0; border-bottom: 0; border-radius: 10px 0 0 0; }
+  .tome-panel::after { bottom: 12px; right: 12px; border-left: 0; border-top: 0; border-radius: 0 0 10px 0; }
+
+  .tome-head { flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .tome-orn { font-size: 22px; opacity: .8; }
+  .tome-orn.flip { transform: rotate(180deg); }
+  .tome-head h2 { font-size: 30px; letter-spacing: .12em; text-shadow: 0 0 18px var(--gilt-soft); animation: tome-breathe 6s ease-in-out infinite; }
+  .tome-sub { font-size: 12.5px; max-width: 30ch; margin-inline: auto; line-height: 1.45; text-wrap: balance; }
+
+  .tome { grid-template-columns: minmax(0, 1fr); }
+  .tome-left {
+    min-width: 0; max-height: none; overflow-x: auto; overflow-y: hidden; margin: 0 -16px; padding: 4px 16px 14px;
+    border: 0; box-shadow: none; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 22px, #000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 22px, #000 calc(100% - 22px), transparent);
+  }
+  .tome-left::-webkit-scrollbar { display: none; }
+  .tome-left ol { display: flex; gap: 8px; width: max-content; }
+  .tome-entry {
+    flex-direction: column; align-items: center; gap: 1px; width: auto; min-width: 76px; max-width: 136px; padding: 7px 12px 8px;
+    border: 1px solid var(--gilt-soft); border-radius: 14px; scroll-snap-align: center;
+    background: color-mix(in srgb, var(--page-2) 55%, transparent);
+  }
+  .tome-entry:hover, .tome-entry:focus-visible { padding-left: 12px; }
+  .tome-n { width: auto; text-align: center; font-size: 11px; }
+  .tome-name { max-width: 112px; font-size: 13.5px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tome-entry[aria-current] { color: var(--page-ink); border-color: var(--gilt); background: color-mix(in srgb, var(--gilt) 18%, transparent); box-shadow: 0 0 0 1px var(--gilt), 0 0 18px var(--gilt-soft); }
+  .tome-entry[aria-current] .tome-name::after { content: none; }
+
+  /* the open page: centred, the sigil turning behind the verse like a moon */
+  .tome-right { padding: 18px 4px 0; text-align: center; border-top: 1px solid var(--gilt-soft); }
+  .tome-right::before { content: "✦"; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 0 10px; font-size: 13px; line-height: 1; color: var(--gilt); background: var(--page); }
+  .sigil { top: 34px; left: 50%; right: auto; width: min(92%, 360px); transform: translateX(-50%); opacity: .17; }
+  .spell-kicker { letter-spacing: .22em; }
+  .tome-panel .spell-title { font-size: 30px; margin: 4px 0 8px; text-wrap: balance; }
+  .spell-for { margin: 0 auto 20px; font-size: 14px; text-wrap: balance; }
+  .incantation { font-size: 19px; line-height: 1.8; }
+  .stanza { margin-bottom: 1.1em; }
+  .stanza + .stanza::before { content: "· ✦ ·"; display: block; margin: -.35em 0 .55em; font-size: 11px; letter-spacing: .3em; color: var(--gilt); opacity: .7; }
+  .incantation .stanza:first-child .line:first-child::first-letter { float: none; margin: 0; font-size: 1.7em; line-height: 1; vertical-align: -.08em; }
+
+  /* the foot: back, cast, next, all within a thumb's reach */
+  .spell-foot { display: grid; grid-template-columns: 48px 1fr 48px; gap: 10px; margin-top: 18px; }
+  .turn { display: contents; }
+  .turn-btn { width: 48px; height: 48px; border-radius: 50%; background: color-mix(in srgb, var(--page-2) 60%, transparent); }
+  .turn-btn:first-child { order: -1; }
+  .turn-btn:last-child { order: 1; }
+  .spell-foot .cast { justify-content: center; padding: 13px 18px; font-size: 17px; animation: cast-glow 4s ease-in-out infinite; }
+  .ritual { text-align: left; }
+  .ritual summary { text-align: center; }
+  .spell-origin { text-align: center; }
+
+  .tome-panel.shut { padding: 30px 16px; }
+  .tome-panel.shut .cast { margin-top: 16px; }
 }
-@media (prefers-reduced-motion: reduce) { .line, .casting .line, .sigil svg { animation: none; } }
+@keyframes tome-breathe { 50% { text-shadow: 0 0 26px var(--gilt), 0 0 4px var(--gilt-soft); } }
+@keyframes cast-glow { 50% { box-shadow: 0 0 0 4px var(--gilt-soft), 0 0 32px var(--gilt); } }
+@media (prefers-reduced-motion: reduce) {
+  .line, .casting .line, .sigil svg, .tome-right[data-turn], .tome-head h2, .spell-foot .cast { animation: none; }
+  .tome-left { scroll-behavior: auto; }
+}
 
 /* the woes, sealed in wax until touched */
 .woe-seal { display: inline-flex; align-items: center; gap: 12px; padding: 6px 16px 6px 6px; border-radius: 999px; background: color-mix(in srgb, var(--wax) 8%, transparent); border: 1px solid color-mix(in srgb, var(--wax) 35%, transparent); color: var(--ink); text-align: left; }
