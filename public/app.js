@@ -242,10 +242,18 @@ function gardenSvg() {
 function groupAnchors() {
   const mesh = G.mesh ?? { circles: [], pairs: [] };
   const groups = [...mesh.circles.map((c) => c.members), ...mesh.pairs];
+  // Groups that share someone face the same way, so a person in two of them keeps all their people near.
+  const sets = [];
+  for (const members of groups) {
+    const joined = new Set(members);
+    for (let i = sets.length - 1; i >= 0; i--)
+      if ([...sets[i]].some((n) => joined.has(n))) sets.splice(i, 1)[0].forEach((n) => joined.add(n));
+    sets.push(joined);
+  }
   const of = new Map();
-  groups.forEach((members, i) => {
-    const angle = -Math.PI / 2 + 0.21 + ((Math.PI * 2 - 0.42) * (i + 0.5)) / groups.length;
-    for (const n of members) if (!of.has(n)) of.set(n, angle);
+  sets.forEach((members, i) => {
+    const angle = -Math.PI / 2 + 0.21 + ((Math.PI * 2 - 0.42) * (i + 0.5)) / sets.length;
+    for (const n of members) of.set(n, angle);
   });
   return of;
 }
@@ -309,7 +317,7 @@ function threadsSvg(at) {
     // Along each bed through the people in it, starting after the widest gap, then one short bridge from bed to bed.
     const xy = (n) => [at[n].r * Math.cos(at[n].t), at[n].r * Math.sin(at[n].t)];
     const far = (a, b) => Math.hypot(xy(a)[0] - xy(b)[0], xy(a)[1] - xy(b)[1]);
-    let d = "";
+    let d = "", bridges = "";
     const done = [];
     for (const ring of RING_ORDER) {
       const here = m.filter((n) => plantOf(n)?.ring === ring).sort((x, y) => at[x].t - at[y].t);
@@ -321,13 +329,16 @@ function threadsSvg(at) {
       for (let i = 0; i + 1 < order.length; i++) d += strand(at[order[i]], at[order[i + 1]], 0, true);
       if (done.length) {
         const [a, b] = here.flatMap((x) => done.map((y) => [x, y])).reduce((best, pair) => (far(...pair) < far(...best) ? pair : best));
-        d += strand(at[a], at[b], 0);
+        bridges += strand(at[a], at[b], 0);
       }
+      if (order.length === 1) d += strand(at[order[0]], at[order[0]], 0); // someone alone in their bed still gets a pool of their own
       done.push(...here);
     }
     const wide = m.some((n) => plantOf(n)?.ring === "core") ? 118 : 80;
     THREADS.push(m);
-    return `<path class="thread" data-thread="${THREADS.length - 1}" stroke-width="${wide}" d="${d}"><title>${esc(`${g.title ? `${g.title}: ` : ""}${listNames(m)}`)}</title></path>`;
+    // A bridge between beds is a narrow path, so it does not swallow whoever sits in between.
+    const bridge = bridges ? `<path class="thread" data-thread="${THREADS.length - 1}" stroke-width="22" d="${bridges}"/>` : "";
+    return `${bridge}<path class="thread" data-thread="${THREADS.length - 1}" stroke-width="${wide}" d="${d}"><title>${esc(`${g.title ? `${g.title}: ` : ""}${listNames(m)}`)}</title></path>`;
   });
   return `<g class="threads" aria-hidden="true" transform="translate(0 -14)">${out.join("")}</g>`;
 }
