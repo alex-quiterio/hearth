@@ -62,6 +62,7 @@ pandora vault ──read──▶ hearth (Bun server) ──▶ browser dashboar
   root `CLAUDE.md`, the principles note (`4 - Archive/kin/Principles.md`), and who is
   pinned and watched and what is on the Now list today (watch and Now entries past their
   `until` drop out), the step the latest `Crossing YYYY-MM` note agreed and its check date,
+  the first three people on Today with why (so the chat can offer one, never the list),
   and the last five conversations with the notes each one wrote and what each left open. Edit any of them in Obsidian
   and the next message knows. The briefing is built in `hearth/briefing.ts` and never written
   anywhere. Which notes a chat wrote is Hearth's own record, kept by a hook on every vault
@@ -131,7 +132,7 @@ The Inner work panel opens with one open question from Own psychology, a new one
 
 ## Today
 
-The Kin screen opens on **Today**: the five people most worth reaching today, from every signal at once. Waiting on your reply (longest past their window first), a birthday within two days, this week's tending, a draft from the last week, a watch ending within two days, and core or close people gone thirsty. Pinned people and anyone **around now** (from Rhythms) move up. Each row leads with its strongest reason and the matching button (Reply, Write or Finish, handed to `/beeper:thread-reply` with their best hours), plus Tended and **Not today**, which hides them until tomorrow in this browser. Someone tended today drops off, and the heading counts them.
+The Kin screen opens on **Today**: the five people most worth reaching today, from every signal at once. The server ranks the same way (`garden/today.ts`), so the chat sees it too, in its briefing and in `hearth_now`; only "Not today" and who is around on Beeper stay in the browser. Waiting on your reply (longest past their window first), a birthday within two days, this week's tending, a draft from the last week, a watch ending within two days, and core or close people gone thirsty. Pinned people and anyone **around now** (from Rhythms) move up. Each row leads with its strongest reason and the matching button (Reply, Write or Finish, handed to `/beeper:thread-reply` with their best hours), plus Tended and **Not today**, which hides them until tomorrow in this browser. Someone tended today drops off, and the heading counts them.
 
 Before any of that, Today asks **how full is your jar?**, with three jars to pick from. **Full** shows the list above. **Half full** shows one person, the easiest: someone waiting on you, a birthday or this week's tending, never a draft to finish or a silence to break. **Empty** shows nobody and hides everything else that asks something of you: This week's tending, Focus, Drafts waiting and Weak points. The garden rests too: no plant droops or yellows that day. In their place are two buttons, one to ask someone for a small thing (`/kin:mutual-aid`) and one to sit with it (`/inner-work:jung-therapist`). The answer is kept in this browser for the day only, the heading has a "change" link, and the question comes back tomorrow.
 

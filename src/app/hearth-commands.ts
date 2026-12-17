@@ -6,7 +6,7 @@ import { notOnMap } from "../hearth/hearth-config";
 import { editHearth, type HearthEdit } from "../hearth/hearth-edit";
 import { everyone } from "../kin/kin-map";
 import { loadKinMap } from "../kin/kin-map-repository";
-import { draftsWaiting, findPerson } from "./dashboard";
+import { draftsWaiting, findPerson, todayPicks } from "./dashboard";
 import { tend } from "./tend";
 
 // Commands the chat can run on Hearth itself. Hearth.md is the second note Hearth writes, after the
@@ -14,7 +14,7 @@ import { tend } from "./tend";
 
 /** What Hearth says is alive, as data: pinned, watched (and whether still open), Now, drafts waiting, names that match nobody. */
 export async function hearthNow(vault: Vault, today = todayIs()) {
-  const [config, map, drafts] = await Promise.all([loadHearthConfig(vault), loadKinMap(vault), draftsWaiting(vault, today)]);
+  const [config, map, drafts, picks] = await Promise.all([loadHearthConfig(vault), loadKinMap(vault), draftsWaiting(vault, today), todayPicks(vault, today).catch(() => [])]);
   const date = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : typeof v === "string" ? v : null);
   return {
     today,
@@ -22,6 +22,8 @@ export async function hearthNow(vault: Vault, today = todayIs()) {
     watch: config.watch.map((w) => ({ ...w, until: date(w.until), open: !date(w.until) || date(w.until)! >= today })),
     now: config.now.map((n) => ({ ...n, until: date(n.until) })),
     draftsWaiting: drafts,
+    /** Today's ranking, as the page shows it: who is most worth reaching and why. */
+    reachToday: picks.slice(0, 5).map((x) => ({ name: x.name, why: x.why.map((r) => r.text), act: x.why[0]!.act })),
     notOnMap: map ? notOnMap(config, everyone(map)) : [],
     frontmatterError: config.error,
   };

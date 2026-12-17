@@ -23,7 +23,7 @@ export const hearthTools = (vault: WritableVault) =>
     tools: [
       tool(
         "hearth_now",
-        "What Hearth says is alive today, as JSON: pinned, watched (with whether each is still open), the Now list, drafts waiting to be sent, and pinned or watched names that match nobody on the Kin map.",
+        "What Hearth says is alive today, as JSON: pinned, watched (with whether each is still open), the Now list, drafts waiting to be sent, who is most worth reaching today and why (the page's Today ranking), and pinned or watched names that match nobody on the Kin map.",
         {},
         async () => text(JSON.stringify(await hearthNow(vault), null, 1)),
         { annotations: { readOnlyHint: true } },

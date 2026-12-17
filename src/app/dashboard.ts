@@ -10,6 +10,7 @@ import { draftsSince, lastThread, draftsOf, type Conversation, type Draft } from
 import { loadConversations } from "../conversations/conversations-repository";
 import { loadTendingBlocks } from "../tending/tending-repository";
 import { growGarden, type Attention, type Chat } from "../garden/garden";
+import { todayQueue } from "../garden/today";
 import { excerpt, PSYCHOLOGY_SECTIONS, TERRITORY_SECTIONS } from "../inner/psyche";
 import { moments, newestFirst, weekly } from "../inner/proprioception";
 import { datedPractices, practiceDays, practiceEntries, practicesHeld, spellbook, spellOfDay, spellPage } from "../inner/practice";
@@ -151,3 +152,13 @@ export async function dashboard(vault: Vault, today = todayIs(), chatsFor: (kin:
 }
 
 export type Dashboard = Awaited<ReturnType<typeof dashboard>>;
+
+/** Today's ranking, as the page shows it (less "Not today" and who is around on Beeper, which only the browser knows). */
+export async function todayPicks(vault: Vault, today = todayIs(), chatsFor: (kin: KinIdentity[]) => Chat[] = beeperChats) {
+  const [hearth, map, conversations, tending] = await Promise.all([loadHearthConfig(vault), loadKinMap(vault), loadConversations(vault), loadTendingBlocks(vault)]);
+  const kin = kinView(map, withConversation(conversations));
+  const people = kin.exists ? kin.rings.flatMap((r) => r.people) : [];
+  const now = Date.now();
+  const garden = growGarden({ people, tending, conversations, chats: chatsFor(people.map(identity)), attention: hearth, today, now });
+  return todayQueue({ plants: garden.plants, thisWeek: garden.thisWeek, drafts: draftsSince(conversations, addDays(today, -DRAFTS_WITHIN)), today, now });
+}

@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { config } from "../config";
 import type { WritableVault } from "../vault/vault";
-import { dashboard, kinIdentities } from "../app/dashboard";
+import { dashboard, kinIdentities, todayPicks } from "../app/dashboard";
 import { AWAY_DAYS, awayDays } from "../nudge/nudge";
 import { tend } from "../app/tend";
 import { chat, listModels, stop } from "../chat/session";
@@ -13,6 +13,7 @@ import { authed, login, logout, onThisMac } from "../access/auth";
 import { menu } from "../skills/catalog";
 import { readOutput } from "../inner/inner-repository";
 import { loadBriefing } from "../hearth/briefing-repository";
+import { todayLines } from "../garden/today";
 import { hearthTools } from "../chat/hearth-tools";
 import { latelyFor } from "../chat/session-record-repository";
 import { outputView } from "../app/views";
@@ -149,7 +150,9 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
         const turn = {
           message,
           vault: vault.root,
-          briefing: await loadBriefing(vault, { lately: await latelyFor(text(sessionId)) }).catch(() => ""),
+          briefing: await Promise.all([latelyFor(text(sessionId)), todayPicks(vault).catch(() => [])])
+            .then(([lately, picks]) => loadBriefing(vault, { lately, reach: todayLines(picks) }))
+            .catch(() => ""),
           mcpServers: { hearth: hearthTools(vault) },
           sessionId: text(sessionId),
           model: model && model !== "default" ? text(model) : undefined,

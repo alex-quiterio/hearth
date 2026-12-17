@@ -18,6 +18,8 @@ export type BriefingSources = {
   crossing?: CrossingStep | null;
   /** The last chats and what each wrote, from Hearth's session record. */
   lately?: string;
+  /** Today's first few people, from Hearth's own ranking (garden/today.ts todayLines). */
+  reach?: string;
 };
 
 export type CrossingStep = { note: string; step: string; check: IsoDate | null };
@@ -41,7 +43,7 @@ const open = (until: unknown, today: IsoDate) => {
 };
 
 /** The briefing as markdown, or "" when the vault has none of it. */
-export function briefing({ home, principles, hearth, today, crossing, lately }: BriefingSources): string {
+export function briefing({ home, principles, hearth, today, crossing, lately, reach }: BriefingSources): string {
   const parts: string[] = [];
   if (home?.trim()) parts.push(`## The vault's own instructions (its CLAUDE.md)\n\n${home.trim()}`);
   if (principles?.trim()) parts.push(`## Alex's principles\n\n${principles.trim()}`);
@@ -62,6 +64,10 @@ export function briefing({ home, principles, hearth, today, crossing, lately }: 
       );
   }
 
+  if (reach?.trim())
+    parts.push(
+      `## Today, by Hearth's own ranking (the page's Today list)\n\nWho is most worth reaching today and why, from replies waiting, birthdays, this week's tending, drafts, watch dates and silences. Alex may have set some aside on the page. Offer one, never the list, and only when it fits.\n\n${reach.trim()}`,
+    );
   if (crossing)
     parts.push(`## The crossing's step (from [[${crossing.note}]]${crossing.check ? `, checked ${crossing.check}` : ""})\n\n${crossing.step}`);
   if (lately?.trim())
