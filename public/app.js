@@ -162,7 +162,7 @@ function render() {
 
 
   $("#actions").innerHTML = config.actions
-    .map((a, i) => (/hearth/i.test(a.prompt) ? `<button class="power" data-action="${i}" title="${esc(a.hint ?? a.prompt)}" aria-label="${esc(a.label)}">${icon("refresh")}</button>` : ""))
+    .map((a, i) => (/^\/kin:hearth\b/i.test(a.prompt.trim()) ? `<button class="power" data-action="${i}" title="${esc(a.hint ?? a.prompt)}" aria-label="${esc(a.label)}">${icon("refresh")}</button>` : ""))
     .join("");
   if ($("#menu").open) renderMenu();
 
