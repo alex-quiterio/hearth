@@ -58,6 +58,13 @@ describe("pure domain", () => {
     expect(log[1]!.lines[1]).toMatchObject({ date: "2026-10-06", kind: "Carrying", gesture: "a call.", outcome: "" });
   });
 
+  test("a dish names what a bond holds, and leaves the note alone", () => {
+    const p = parsePerson("[[Lua Inventada]] · 🌊 lisbon · dish: Emotional support, creative, ritual · met at the pottery class.", "close");
+    expect(p.dish).toEqual(["emotional support", "creative", "ritual"]);
+    expect(p.note).toBe("met at the pottery class.");
+    expect(parsePerson("Sol · 🌳 land · new here.", "new").dish).toEqual([]);
+  });
+
   test("the garden grows from what it is handed", () => {
     const sol = parsePerson("Sol · 🌳 land · new here.", "new");
     const g = growGarden({

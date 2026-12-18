@@ -1700,6 +1700,7 @@ function openSheet(name) {
   $("#sheet").innerHTML = `<form method="dialog" class="sheet-close"><button class="ghost" aria-label="Close">✕</button></form>
     <h2>${p.linked ? `<a href="${obsidianLink(p.name)}">${n}</a>` : n}</h2>
     ${p.bond ? `<p class="bond">${esc(p.bond)}</p>` : ""}
+    ${p.dish?.length ? `<p class="dish" title="What this bond holds, from the dish: line in the Kin map">${p.dish.map((d) => `<span>${esc(d)}</span>`).join("")}</p>` : ""}
     <p class="muted">${esc(RING_NAME[p.ring])}${p.placeLabel ? ` · ${esc(p.placeLabel)}` : ""} · ${p.interval ? `every ${spanText(p.interval)}` : "no set rhythm"}${p.replyWithin ? `, reply within ${spanText(p.replyWithin)}` : ""}</p>
     <p class="since-line t-${esc(p.thirst)}"><i class="tdot t-${esc(p.thirst)}"></i>${esc(sinceText(p))}${p.lastHeard ? ` <span class="muted">· on Beeper</span>` : p.lastTendedFrom ? ` <span class="muted">· from ${esc(FROM[p.lastTendedFrom] ?? p.lastTendedFrom)}</span>` : ""}</p>
     ${reachedLine(p.name)}

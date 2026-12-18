@@ -890,6 +890,8 @@ button, a, .plant { touch-action: manipulation; -webkit-tap-highlight-color: tra
 .came-list .muted { margin-left: auto; font-size: 13px; }
 .came-line { margin-top: -4px; }
 .bond { margin: -6px 0 6px; font-family: Fraunces, Georgia, serif; font-style: italic; color: var(--ink-2); }
+.dish { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 8px; }
+.dish span { font: 500 11.5px Inter, sans-serif; padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-2); }
 /* Capacity: asked before Today, kept for the day. */
 .capacity-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 .capacity-opt { display: grid; justify-items: center; gap: 2px; text-align: center; padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); cursor: pointer; font: inherit; }

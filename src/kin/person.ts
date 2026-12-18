@@ -37,6 +37,8 @@ export type Person = {
   circles: string[];
   /** Others on the map they have, as written after "with [[Ana Exemplo]]" or "with: Rui, Ana". */
   ties: string[];
+  /** What this bond holds, from "dish: emotional support, creative" (the Relationship Anarchy smörgåsbord's platters, in Alex's words). */
+  dish: string[];
 };
 
 /** Who someone is to the chat networks: enough to match a Beeper name to them. */
@@ -61,6 +63,8 @@ const UNHURRIED = /^(?:no rhythm|unhurried)\.?$/i;
 const CIRCLE = /^circles?:\s*/i;
 // "with [[Ana Exemplo]] and [[Rui Teste]]", or "with: Rui, Ana" for people without a note. A plain "with her kids" stays a note.
 const TIES = /^with(?::\s*|\s+(?=\[\[))/i;
+// "dish: emotional support, creative, ritual": the platters this bond holds, agreed or simply lived.
+const DISH = /^dish:\s*/i;
 
 /** Takes every segment matching re out of parts, as the names listed after it. */
 const takeNames = (parts: string[], re: RegExp, split: RegExp) => {
@@ -137,6 +141,7 @@ export function parsePerson(line: string, ring: Ring): Person {
   if (calmAt >= 0) rest.splice(calmAt, 1);
   const circles = takeNames(rest, CIRCLE, /\s*,\s*/);
   const ties = takeNames(rest, TIES, /\s*(?:,|&|\band\b)\s*/i);
+  const dish = takeNames(rest, DISH, /\s*,\s*/).map((d) => d.toLowerCase());
   return {
     name,
     linked: !!link,
@@ -153,5 +158,6 @@ export function parsePerson(line: string, ring: Ring): Person {
     unhurried: calmAt >= 0,
     circles,
     ties,
+    dish,
   };
 }
