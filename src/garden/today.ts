@@ -3,8 +3,8 @@ import type { Plant } from "./garden";
 
 // Today: the few people most worth reaching today, from every signal at once. Each signal scores
 // a person; the strongest reason leads and picks the action, the rest ride along. Pure.
-// The page ranks the same way in public/app.js (todayQueue), plus two things only the browser
-// knows: "Not today" and who is around right now on Beeper. Keep the two in step.
+// This is the one copy: the page reads it from /api/state (state.today) and the chat from its
+// briefing. The page adds only who is around on Beeper right now, which only the browser knows.
 
 export type TodayAct = "reply" | "birthday" | "tend" | "finish" | "write";
 export type TodayReason = { score: number; text: string; act: TodayAct };

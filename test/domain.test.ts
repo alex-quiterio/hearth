@@ -5,7 +5,7 @@ import { PATHS } from "../src/vault/layout";
 import { recordTended, parseTending, asLog } from "../src/tending/tending-log";
 import { growGarden } from "../src/garden/garden";
 import { parsePerson } from "../src/kin/person";
-import { dashboard } from "../src/app/dashboard";
+import { dashboard, todayPicks } from "../src/app/dashboard";
 import { tend } from "../src/app/tend";
 import { readOutput } from "../src/inner/inner-repository";
 
@@ -98,6 +98,13 @@ describe("over a vault in memory", () => {
     expect(s.kin.exists && s.kin.rings[0]!.people[0]).toMatchObject({ name: "Sol", lastThread: "2026-10-08", draftsWaiting: 1 });
     expect(s.drafts).toEqual([{ name: "Sol", date: "2026-10-08", title: "the class" }]);
     expect(s.garden.thisWeek[0]!.html).toContain("<strong>Growing · Sol</strong>");
+  });
+
+  test("the page and the chat read one Today ranking", async () => {
+    const v = memoryVault(files());
+    const [s, picks] = await Promise.all([dashboard(v, "2026-10-09", () => []), todayPicks(v, "2026-10-09", () => [])]);
+    expect(s.today.map((x) => x.name)).toEqual(["Sol"]);
+    expect(s.today.map((x) => x.why.map((r) => r.act))).toEqual(picks.map((x) => x.why.map((r) => r.act)));
   });
 
   test("tending writes only the tending log", async () => {

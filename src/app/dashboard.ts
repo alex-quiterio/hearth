@@ -11,7 +11,7 @@ import { loadConversations } from "../conversations/conversations-repository";
 import { loadTendingBlocks } from "../tending/tending-repository";
 import { growGarden, type Attention, type Chat } from "../garden/garden";
 import { todayQueue } from "../garden/today";
-import { asideNames } from "../tending/set-aside";
+import { asideNames, type Asides } from "../tending/set-aside";
 import { loadAsides, asidesToday } from "../tending/set-aside-repository";
 import { sameName } from "../shared/names";
 import { excerpt, PSYCHOLOGY_SECTIONS, TERRITORY_SECTIONS } from "../inner/psyche";
@@ -90,7 +90,9 @@ export async function dashboard(vault: Vault, today = todayIs(), chatsFor: (kin:
 
   const kin = kinView(map, withConversation(conversations));
   const people = kin.exists ? kin.rings.flatMap((r) => r.people) : [];
-  const garden = growGarden({ people, tending, conversations, chats: chatsFor(people.map(identity)), attention: hearth, today, now: Date.now() });
+  const now = Date.now();
+  const garden = growGarden({ people, tending, conversations, chats: chatsFor(people.map(identity)), attention: hearth, today, now });
+  const asides = await asidesToday(today).catch(() => []);
 
   const entries = practiceEntries(practiceLog);
   const book = spellbook(spells);
@@ -151,21 +153,28 @@ export async function dashboard(vault: Vault, today = todayIs(), chatsFor: (kin:
     garden: gardenView(garden),
     forecast: forecast({ people: garden.plants, watch: hearth.watch, now: hearth.now, experiments }, garden.today),
     /** Who Alex set aside from Today, and until when (Hearth's own record, shared by every device and the chat). */
-    setAside: (await asidesToday(today).catch(() => [])).map((a) => ({ name: a.name, until: a.until })),
+    setAside: asides.map((a) => ({ name: a.name, until: a.until })),
+    /** Today's ranking: the one copy, shared with the chat. The page adds only who is around on Beeper right now. */
+    today: rankToday(garden, conversations, asides, today, now),
     at: Date.now(),
   };
 }
 
 export type Dashboard = Awaited<ReturnType<typeof dashboard>>;
 
-/** Today's ranking, as the page shows it (less "Not today" and who is around on Beeper, which only the browser knows). */
+/** Today's ranking, less anyone set aside: the one rule the page and the chat both read. */
+const rankToday = (garden: ReturnType<typeof growGarden>, conversations: Conversation[], asides: Asides, today: IsoDate, now: number) => {
+  const aside = asideNames(asides, today);
+  const plants = garden.plants.filter((p) => !aside.has(sameName(p.name)));
+  return todayQueue({ plants, thisWeek: garden.thisWeek, drafts: draftsSince(conversations, addDays(today, -DRAFTS_WITHIN)), today, now });
+};
+
+/** Today's ranking, as the page shows it (less who is around on Beeper, which only the browser knows). */
 export async function todayPicks(vault: Vault, today = todayIs(), chatsFor: (kin: KinIdentity[]) => Chat[] = beeperChats) {
   const [hearth, map, conversations, tending] = await Promise.all([loadHearthConfig(vault), loadKinMap(vault), loadConversations(vault), loadTendingBlocks(vault)]);
   const kin = kinView(map, withConversation(conversations));
   const people = kin.exists ? kin.rings.flatMap((r) => r.people) : [];
   const now = Date.now();
   const garden = growGarden({ people, tending, conversations, chats: chatsFor(people.map(identity)), attention: hearth, today, now });
-  const aside = asideNames(await loadAsides(), today);
-  const plants = garden.plants.filter((p) => !aside.has(sameName(p.name)));
-  return todayQueue({ plants, thisWeek: garden.thisWeek, drafts: draftsSince(conversations, addDays(today, -DRAFTS_WITHIN)), today, now });
+  return rankToday(garden, conversations, await loadAsides(), today, now);
 }

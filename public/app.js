@@ -520,34 +520,20 @@ const notToday = () => {
   try { mine = JSON.parse(store.get(`hearth.notToday.${G.today}`) ?? "[]"); } catch {}
   return [...mine, ...(S.setAside ?? []).map((a) => a.name)];
 };
+// The ranking itself is the server's (S.today, src/garden/today.ts), the same list the chat reads. The page
+// only adds what the browser alone knows: who is around on Beeper right now (+15), and what was just tended or
+// set aside here before the vault catches up.
 function todayQueue() {
   const now = Date.now(), hidden = new Set(notToday());
-  const recent = new Map((S.drafts ?? []).filter((d) => daysUntil(d.date) >= -7).map((d) => [d.name, d]));
+  const recent = new Map((S.drafts ?? []).toReversed().map((d) => [d.name, d])); // newest wins
   const out = [];
-  for (const p of G.plants) {
-    if (hidden.has(p.name) || (p.lastTended === G.today && !p.waitingSince)) continue;
-    const why = [];
-    const add = (score, text, act) => why.push({ score, text, act });
-    if (p.waitingSince) {
-      const over = (now - p.waitingSince) / DAY_MS / p.replyWithin;
-      add(80 + Math.min(40, over * 20), `wrote ${agoMs(p.waitingSince)}, waiting on you`, "reply");
-    }
-    const b = p.nextBirthday;
-    if (b && b.in <= 2) add(b.in === 0 ? 130 : 90 - b.in * 10, `birthday ${birthdayWhen(b.in)}`, "birthday");
-    const w = G.thisWeek.find((t) => t.name === p.name && !t.done);
-    if (w) add(70, `this week's tending${w.gesture ? `: ${w.gesture}` : ""}`, "tend");
-    const d = recent.get(p.name);
-    if (d) add(60, `a draft to finish${d.title ? `: ${d.title}` : ""}`, "finish");
-    const until = p.watch ? daysUntil(p.watch.until) : null;
-    if (until != null && until >= 0 && until <= 2) add(55, `watching, ${until === 0 ? "ends today" : `ends in ${until} day${until > 1 ? "s" : ""}`}${p.watch.why ? `: ${p.watch.why}` : ""}`, "write");
-    if (["core", "close", "new"].includes(p.ring) && ["thirsty", "wilting"].includes(p.thirst) && !p.waitingSince)
-      add((p.thirst === "wilting" ? 50 : 35) + Math.min(15, (p.daysSince ?? 0) / p.interval), sinceText(p), "write");
-    if (!why.length) continue;
-    why.sort((a, b) => b.score - a.score);
+  for (const pick of S.today ?? []) {
+    const p = plantOf(pick.name);
+    if (!p || p.name !== pick.name || hidden.has(p.name) || watered.has(p.name)) continue;
     const r = rhythmOf(p.name);
     const around = r && (now - r.lastReceived < 15 * 60_000 || (r.lift >= 1.5 && r.n >= 20));
-    const score = why[0].score + why.slice(1).reduce((a, x) => a + x.score / 10, 0) + (p.pinned != null ? 10 : 0) + (around ? 15 : 0);
-    out.push({ p, why, score, around, rhythm: r, draft: d, gesture: w?.gesture });
+    const w = G.thisWeek.find((t) => t.name === p.name && !t.done);
+    out.push({ p, why: pick.why, score: pick.score + (around ? 15 : 0), around, rhythm: r, draft: recent.get(p.name), gesture: w?.gesture });
   }
   return out.sort((a, b) => b.score - a.score);
 }
