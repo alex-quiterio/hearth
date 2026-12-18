@@ -103,8 +103,13 @@ src/
   chat/              the permission policy, the Allow/Deny bridge, the Claude Code session, history
   skills/ attachments/ access/
   app/               dashboard (the read model), tend, and the chat's Hearth commands
-  http/              routes
+  http/              routes, and the page script joined from its parts
+public/
+  index.html login.html note.html style.css sw.js ember.js
+  app/               the page script, one classic-script file per part of the page
 ```
+
+The page script has no build step and no modules: `src/http/app-script.ts` lists the parts of `public/app/` in order and serves them joined as one `/app.js`, so the browser runs exactly one script, with every top-level name shared as before. To add a part, add the file and its name to `APP_PARTS` (a test fails if they drift apart).
 
 ## Birthdays
 

@@ -10,7 +10,7 @@ import type { Garden } from "../garden/garden";
 import { asLog, type TendingBlock } from "../tending/tending-log";
 
 // Projections from the domain to what the page reads: markdown rendered, nothing else changed.
-// The page's JSON is a published contract (public/app.js reads it), so these keep its shape.
+// The page's JSON is a published contract (the page script in public/app/ reads it), so these keep its shape.
 
 export const sectionView = (s: Section) => ({ heading: s.heading, html: md(s.text) });
 

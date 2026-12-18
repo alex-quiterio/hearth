@@ -5,7 +5,7 @@
   "scripts": {
     "start": "bun src/server.ts",
     "dev": "bun --watch src/server.ts",
-    "check": "tsc --noEmit && node --check public/app.js",
+    "check": "tsc --noEmit && bun scripts/check-app.ts",
     "test": "bun test",
     "demo": "HEARTH_NUDGE=off HEARTH_PRESENCE_FILE=/tmp/hearth-demo-presence.json HEARTH_VAULT=test/fixtures/vault HEARTH_PORT=4748 bun src/server.ts",
     "restart": "sh scripts/restart.sh",

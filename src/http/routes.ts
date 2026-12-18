@@ -21,6 +21,7 @@ import { latelyFor } from "../chat/session-record-repository";
 import { outputView } from "../app/views";
 import { beeperOn, talk, shifts, unread, rhythms } from "../talk/talk-service";
 import type { VaultChanged } from "../vault/watcher";
+import { appScript } from "./app-script";
 
 // The HTTP interface: thin adapters from requests to the application services. No domain logic here.
 
@@ -91,7 +92,7 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
     "/logout": { POST: logout },
 
     "/": () => page("index.html"),
-    "/app.js": asset("app.js"),
+    "/app.js": async () => new Response(await appScript(PUBLIC), { headers: { "content-type": "text/javascript; charset=utf-8" } }),
     "/ember.js": asset("ember.js"),
     "/style.css": asset("style.css"),
     "/favicon.svg": asset("favicon.svg"),
