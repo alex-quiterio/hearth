@@ -1602,7 +1602,7 @@ document.addEventListener("keydown", (e) => {
 
 // The Tending log as a log: one ruled line per entry, newest first, under a header per week.
 // date · kind · who · what happened, with the gesture and its outcome on the line beneath.
-const KIND_CLASS = { tended: "k-tended", carrying: "k-carrying", growing: "k-growing", drifting: "k-drifting", warm: "k-warm", new: "k-new" };
+const KIND_CLASS = { tended: "k-tended", held: "k-held", carrying: "k-carrying", growing: "k-growing", drifting: "k-drifting", warm: "k-warm", new: "k-new" };
 const logDay = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 function logLine(l) {
   const kind = l.kind.toLowerCase();

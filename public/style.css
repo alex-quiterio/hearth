@@ -322,7 +322,7 @@ button.name { cursor: pointer; } button.name:hover { color: var(--clay-ink); }
 .ll:last-child { border-bottom: 0; }
 .ll-date { font: 500 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ll-kind { font: 600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ll-kind.k-tended { color: var(--water); } .ll-kind.k-carrying { color: var(--clay-ink); } .ll-kind.k-growing { color: var(--moss); }
+.ll-kind.k-tended { color: var(--water); } .ll-kind.k-held { color: var(--moss); } .ll-kind.k-carrying { color: var(--clay-ink); } .ll-kind.k-growing { color: var(--moss); }
 .ll-kind.k-drifting { color: var(--t-wilting); } .ll-kind.k-warm { color: var(--amber); }
 .ll-body { min-width: 0; overflow-wrap: anywhere; }
 .ll-body .name { font-weight: 600; margin-right: 6px; }

@@ -253,6 +253,8 @@ YAML. They run without a card, like any vault note write.
 | `hearth_left_open` | one line on what this chat leaves unfinished, for the next chat's briefing (not a vault write) |
 | `hearth_set_aside`, `hearth_bring_back` | set someone aside from Today for 1 to 30 days on Alex's word, or bring them back (not a vault write) |
 | `hearth_tended` | mark someone tended today, as the page's button does |
+| `hearth_held` | record that someone held Alex today: a `Held` line in the Tending log, on Alex's word |
+| `hearth_holders` | who holds Alex now, recomputed on every call from Held lines and who reached first on Beeper (`kin/holders.ts`); the same reading rides in every chat briefing |
 
 Each change is checked first (a name must be on the Kin map, a date real and within a year, a
 panel one Hearth knows), rewrites only that key in Hearth.md, bumps `updated:` and adds one line

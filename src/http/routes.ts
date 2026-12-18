@@ -15,6 +15,7 @@ import { menu } from "../skills/catalog";
 import { readOutput } from "../inner/inner-repository";
 import { loadBriefing } from "../hearth/briefing-repository";
 import { todayLines } from "../garden/today";
+import { holdersBriefing } from "../app/holders";
 import { hearthTools } from "../chat/hearth-tools";
 import { latelyFor } from "../chat/session-record-repository";
 import { outputView } from "../app/views";
@@ -151,8 +152,8 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
         const turn = {
           message,
           vault: vault.root,
-          briefing: await Promise.all([latelyFor(text(sessionId)), todayPicks(vault).catch(() => [])])
-            .then(([lately, picks]) => loadBriefing(vault, { lately, reach: todayLines(picks) }))
+          briefing: await Promise.all([latelyFor(text(sessionId)), todayPicks(vault).catch(() => []), holdersBriefing(vault).catch(() => "")])
+            .then(([lately, picks, held]) => loadBriefing(vault, { lately, reach: todayLines(picks), held }))
             .catch(() => ""),
           mcpServers: { hearth: hearthTools(vault) },
           sessionId: text(sessionId),

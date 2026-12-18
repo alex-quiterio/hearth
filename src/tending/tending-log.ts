@@ -3,7 +3,8 @@ import { sameName } from "../shared/names";
 
 // The Tending log: kin:tend's weekly blocks, `## YYYY-Www · YYYY-MM-DD`, each with a few entries
 //   - **Carrying · [[Rui Teste]]** (🌳). Gesture: Sunday lunch. Outcome: went, 2026-10-07.
-// and "Tended" lines Hearth adds when someone is marked tended between runs.
+// and "Tended" lines Hearth adds when someone is marked tended between runs, and "Held" lines when
+// someone held Alex: the other direction of care, said by Alex in the chat.
 
 export type TendingEntry = { kind: string; name: string; line: number; text: string; gesture: string; outcome: string };
 export type TendingBlock = { heading: string; date: IsoDate; start: number; end: number; intro: string; entries: TendingEntry[] };
@@ -33,15 +34,18 @@ export function parseTending(text: string): TendingBlock[] {
         line: i,
         text: l.slice(2),
         gesture: rest.match(/Gesture:\s*(.*?)(?:\s*Outcome:|$)/)?.[1]?.trim() ?? "",
-        outcome: rest.match(/Outcome:\s*(.*)$/)?.[1]?.trim() ?? (e[1]!.trim() === "Tended" ? "tended" : ""),
+        outcome: rest.match(/Outcome:\s*(.*)$/)?.[1]?.trim() ?? (e[1]!.trim() === "Tended" ? "tended" : e[1]!.trim() === "Held" ? "held" : ""),
       });
     } else if (!cur.entries.length && l.trim()) cur.intro += l + "\n";
   });
   return blocks;
 }
 
-/** A "Tended" line is Hearth's own water; any other entry is one of kin:tend's planned gestures. */
-export const isPlanned = (e: TendingEntry) => e.kind !== "Tended";
+/** "Tended" and "Held" lines are Hearth's own; any other entry is one of kin:tend's planned gestures. */
+export const isPlanned = (e: TendingEntry) => e.kind !== "Tended" && e.kind !== "Held";
+
+/** Someone holding Alex: a Held line. Contact too, so it waters the plant, but care that came to Alex. */
+export const isHeld = (e: TendingEntry) => e.kind === "Held";
 
 /** This week's block: the latest dated within the last 6 days. kin:tend puts new blocks on top, so go by date, not position. */
 export const currentBlock = (blocks: TendingBlock[], today: IsoDate) =>
@@ -52,7 +56,7 @@ export const currentBlock = (blocks: TendingBlock[], today: IsoDate) =>
 /** When an entry counts as water: its outcome's own date if it has one, else its block's. Null while it has no outcome. */
 export function tendedOn(e: TendingEntry, b: TendingBlock): IsoDate | null {
   if (!e.outcome) return null;
-  return firstDate(e.outcome) ?? (e.kind === "Tended" ? firstDate(e.text) : null) ?? b.date;
+  return firstDate(e.outcome) ?? (e.kind === "Tended" || e.kind === "Held" ? firstDate(e.text) : null) ?? b.date;
 }
 
 /** One line of the log as it reads on screen: when, what kind, who, and what happened, without the markdown scaffolding. */
@@ -70,13 +74,13 @@ export function asLog(blocks: TendingBlock[]): LogWeek[] {
       lines: b.entries
         .map((e, i) => {
           const rest = e.text.replace(/^\*\*[^*]+\*\*\s*/, "");
-          const fromHearth = e.kind === "Tended" && /from Hearth\./.test(rest);
+          const fromHearth = (e.kind === "Tended" || e.kind === "Held") && /from Hearth\./.test(rest);
           const note = rest
             .replace(/Gesture:.*$/, "")
             .replace(/Outcome:.*$/, "")
             .replace(fromHearth ? /^\d{4}-\d{2}-\d{2},?\s*from Hearth\.\s*/ : /^$/, "")
             .trim();
-          return { i, line: { date: tendedOn(e, b) ?? b.date, kind: e.kind, name: e.name, note, gesture: e.gesture, outcome: e.kind === "Tended" ? "" : e.outcome, fromHearth } };
+          return { i, line: { date: tendedOn(e, b) ?? b.date, kind: e.kind, name: e.name, note, gesture: e.gesture, outcome: e.kind === "Tended" || e.kind === "Held" ? "" : e.outcome, fromHearth } };
         })
         .sort((x, y) => (x.line.date < y.line.date ? 1 : x.line.date > y.line.date ? -1 : y.i - x.i))
         .map((x) => x.line),
@@ -102,16 +106,40 @@ export function recordTended(text: string, who: { name: string; linked: boolean 
     if (lines[entry.line]!.endsWith(entry.text)) lines[entry.line] += ` Outcome: ${outcome}`;
   } else {
     const name = who.linked ? `[[${who.name}]]` : who.name;
-    const line = `- **Tended · ${name}** ${today}, from Hearth.${clean ? ` ${clean}` : ""}`;
-    if (week) {
-      let at = week.end;
-      while (at > week.start && !lines[at - 1]!.trim()) at--;
-      lines.splice(at, 0, line);
-    } else {
-      while (lines.length && !lines.at(-1)!.trim()) lines.pop();
-      lines.push("", `## ${isoWeek(today)} · ${today}`, "", "Tended from Hearth, between tending runs.", "", line);
-    }
+    addLine(lines, week, `- **Tended · ${name}** ${today}, from Hearth.${clean ? ` ${clean}` : ""}`, today);
   }
+  return finish(lines, today);
+}
+
+/** The log with a "Held" line added: someone held Alex today, in Alex's own few words. Never touches another line. */
+export function recordHeld(text: string, who: { name: string; linked: boolean }, note: string, today: IsoDate): string {
+  const clean = note.replace(/\s+/g, " ").trim().slice(0, 200);
+  const lines = text.split("\n");
+  const name = who.linked ? `[[${who.name}]]` : who.name;
+  addLine(lines, currentBlock(parseTending(text), today), `- **Held · ${name}** ${today}, from Hearth.${clean ? ` ${clean}` : ""}`, today);
+  return finish(lines, today);
+}
+
+/** One of Hearth's own lines, at the end of this week's block, or in a small new block when there is none. */
+function addLine(lines: string[], week: TendingBlock | null, line: string, today: IsoDate) {
+  if (week) {
+    let at = week.end;
+    while (at > week.start && !lines[at - 1]!.trim()) at--;
+    lines.splice(at, 0, line);
+  } else {
+    while (lines.length && !lines.at(-1)!.trim()) lines.pop();
+    lines.push("", `## ${isoWeek(today)} · ${today}`, "", "Tended from Hearth, between tending runs.", "", line);
+  }
+}
+
+const finish = (lines: string[], today: IsoDate) => {
   const out = lines.join("\n").replace(/^updated: .*$/m, `updated: ${today}`);
   return out.endsWith("\n") ? out : out + "\n";
+};
+
+/** Every time someone held Alex, newest first: who, when, and Alex's few words. */
+export function heldMoments(blocks: TendingBlock[]): { name: string; date: IsoDate; note: string }[] {
+  return asLog(blocks)
+    .flatMap((w) => w.lines.filter((l) => l.kind === "Held").map((l) => ({ name: l.name, date: l.date, note: l.note })))
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }

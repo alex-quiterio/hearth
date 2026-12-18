@@ -2,6 +2,7 @@ import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import type { WritableVault } from "../vault/vault";
 import { asideFromChat, changeHearth, hearthNow, tendedFromChat } from "../app/hearth-commands";
+import { heldFromChat, holdersNow } from "../app/holders";
 import { PATHS } from "../vault/layout";
 import { DEFAULT_PANELS } from "../hearth/hearth-config";
 
@@ -103,6 +104,19 @@ export const hearthTools = (vault: WritableVault) =>
         { name: who, note: z.string().optional().describe("A few words on how") },
         (a) => run(() => tendedFromChat(vault, a.name, a.note ?? "")),
       ),
+      tool(
+        "hearth_held",
+        "Record that someone on the Kin map held Alex today: listened, stayed, helped, was told the hard thing. A Held line in the Tending log, the other direction of care; it feeds Hearth's reading of who holds Alex. Only when Alex says so plainly; if it is unclear, ask first.",
+        { name: who, note: z.string().optional().describe("A few of Alex's own words on how, nothing private beyond that") },
+        (a) => run(() => heldFromChat(vault, a.name, a.note ?? "")),
+      ),
+      tool(
+        "hearth_holders",
+        "Who holds Alex right now, as Hearth reads it, as JSON: each person with why (held lately, reached first), and every recorded time someone held Alex. Recomputed on every call.",
+        {},
+        async () => text(JSON.stringify(await holdersNow(vault), null, 1)),
+        { annotations: { readOnlyHint: true } },
+      ),
     ],
   });
 
@@ -115,6 +129,6 @@ export function toolWrites(tool: string, response: unknown): string | null {
   } catch {}
   if (refused) return null;
   if (/^hearth_((un)?(watch|pin)|now_set|now_drop|promise|promise_close|panels)$/.test(name)) return PATHS.hearth;
-  if (name === "hearth_tended") return PATHS.tendingLog;
+  if (name === "hearth_tended" || name === "hearth_held") return PATHS.tendingLog;
   return null;
 }

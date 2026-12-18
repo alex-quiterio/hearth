@@ -20,6 +20,8 @@ export type BriefingSources = {
   lately?: string;
   /** Today's first few people, from Hearth's own ranking (garden/today.ts todayLines). */
   reach?: string;
+  /** Who holds Alex, as Hearth reads it now (kin/holders.ts holderLines). */
+  held?: string;
 };
 
 export type CrossingStep = { note: string; step: string; check: IsoDate | null };
@@ -65,7 +67,7 @@ export function promiseLines(promises: { what?: unknown; to?: unknown; due?: unk
 }
 
 /** The briefing as markdown, or "" when the vault has none of it. */
-export function briefing({ home, principles, hearth, today, crossing, lately, reach }: BriefingSources): string {
+export function briefing({ home, principles, hearth, today, crossing, lately, reach, held }: BriefingSources): string {
   const parts: string[] = [];
   if (home?.trim()) parts.push(`## The vault's own instructions (its CLAUDE.md)\n\n${home.trim()}`);
   if (principles?.trim()) parts.push(`## Alex's principles\n\n${principles.trim()}`);
@@ -95,6 +97,10 @@ export function briefing({ home, principles, hearth, today, crossing, lately, re
   if (reach?.trim())
     parts.push(
       `## Today, by Hearth's own ranking (the page's Today list)\n\nWho is most worth reaching today and why, from replies waiting, birthdays, this week's tending, drafts, watch dates and silences. Alex may have set some aside on the page. Offer one, never the list, and only when it fits.\n\n${reach.trim()}`,
+    );
+  if (held?.trim())
+    parts.push(
+      `## Who holds Alex (Hearth's own reading, recomputed every message)\n\nThe other direction of care: who held Alex lately, by Alex's word, and who reached for them first. It moves as things happen, so it is never a fixed list. Use it when something is heavy or when Alex asks who to reach; never recite it, and never tell anyone they are on it.\n\n${held.trim()}`,
     );
   if (crossing)
     parts.push(`## The crossing's step (from [[${crossing.note}]]${crossing.check ? `, checked ${crossing.check}` : ""})\n\n${crossing.step}`);
