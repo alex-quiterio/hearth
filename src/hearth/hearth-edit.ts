@@ -4,8 +4,8 @@ import { sameName } from "../shared/names";
 import type { IsoDate } from "../shared/dates";
 import { DEFAULT_PANELS } from "./hearth-config";
 
-// Hearth's own edits to Hearth.md, as text in and text out. Four keys can change (pinned, watch,
-// now and panels), each change adds one dated line under ## Changes and bumps `updated:`.
+// Hearth's own edits to Hearth.md, as text in and text out. Five keys can change (pinned, watch,
+// now, promises and panels), each change adds one dated line under ## Changes and bumps `updated:`.
 // Everything else in the note is kept byte for byte, and an edit that would change anything else
 // is refused.
 
@@ -17,6 +17,10 @@ export type HearthEdit =
   /** Add a Now item, or rewrite the one with this `what`: fields given replace, fields left out stay, "" drops one. */
   | { op: "now"; what: string; why?: string; run?: string; until?: IsoDate | "" }
   | { op: "unnow"; what: string }
+  /** Make a promise, or rewrite the one with this `what` (a new due is a renegotiation): fields given replace, left out stay, "" drops one. */
+  | { op: "promise"; what: string; to?: string; due?: IsoDate; why?: string }
+  /** Close a promise, by its `what`: kept, or let go out loud. Either way it leaves the list and ## Changes says which. */
+  | { op: "unpromise"; what: string }
   /** The Kin screen's panels, in order. */
   | { op: "panels"; panels: string[] };
 
@@ -27,6 +31,7 @@ const FIELDS = {
   pinned: ["name", "why"],
   watch: ["name", "why", "until"],
   now: ["what", "why", "run", "until"],
+  promises: ["what", "to", "due", "why"],
 } as const;
 type ListKey = keyof typeof FIELDS;
 
@@ -48,7 +53,7 @@ export function scalar(s: string): string {
 }
 
 /** A date stays plain so YAML reads it as a date, as the skills write it. */
-const value = (field: string, v: string) => (field === "until" && DATE.test(v) ? v : scalar(v));
+const value = (field: string, v: string) => ((field === "until" || field === "due") && DATE.test(v) ? v : scalar(v));
 
 const block = (key: ListKey, list: Entry[]) =>
   list.length
@@ -131,6 +136,26 @@ function apply(before: Record<string, unknown>, edit: HearthEdit): { key: ListKe
       else delete entry[f];
     }
     return { key: "now", next: i >= 0 ? list.map((e, j) => (j === i ? entry : e)) : [...list, entry] };
+  }
+  if (edit.op === "promise" || edit.op === "unpromise") {
+    if (!edit.what.trim()) throw new Error("a promise needs its what");
+    const list = listOf(before, "promises");
+    const i = list.findIndex((e) => sameWhat(e.what!, edit.what));
+    if (edit.op === "unpromise") {
+      if (i < 0) throw new Error(`there is no promise "${edit.what}"`);
+      return { key: "promises", next: list.filter((_, j) => j !== i) };
+    }
+    const entry: Entry = { ...(i >= 0 ? list[i] : {}), what: i >= 0 ? list[i]!.what! : edit.what.trim() };
+    for (const f of ["to", "due", "why"] as const) {
+      const v = edit[f];
+      if (v === undefined) continue;
+      if (v.trim()) entry[f] = v.trim();
+      else delete entry[f];
+    }
+    if (!entry.due) throw new Error("a promise needs a due date, YYYY-MM-DD: without one it can never come due");
+    // Kept in the order they come due, so the note reads as a list of what is next.
+    const next = (i >= 0 ? list.map((e, j) => (j === i ? entry : e)) : [...list, entry]).sort((a, b) => (a.due ?? "").localeCompare(b.due ?? ""));
+    return { key: "promises", next };
   }
   const key = edit.op === "watch" || edit.op === "unwatch" ? "watch" : "pinned";
   const list = listOf(before, key);

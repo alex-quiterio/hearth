@@ -1,4 +1,5 @@
-import { daysBetween, type IsoDate } from "../shared/dates";
+import { dateOf, daysBetween, type IsoDate } from "../shared/dates";
+import { sameName } from "../shared/names";
 import type { Plant } from "./garden";
 
 // Today: the few people most worth reaching today, from every signal at once. Each signal scores
@@ -26,13 +27,45 @@ const since = (p: Plant) => {
   return d === 0 ? "in touch today" : d === 1 ? "in touch yesterday" : d < 7 ? `in touch ${d} days ago` : `${d} days since you were in touch`;
 };
 
-export function todayQueue({ plants, thisWeek, drafts, today, now }: { plants: Plant[]; thisWeek: WeekItem[]; drafts: Draft[]; today: IsoDate; now: number }): TodayPick[] {
+/** A promise made to someone, as Hearth.md's promises list holds it. */
+type Promised = { what?: unknown; to?: unknown; due?: unknown };
+
+/** The promises to this person that are late or due within two days, soonest first, with how far off each is. */
+function promisesDue(promises: Promised[], name: string, today: IsoDate) {
+  return promises
+    .flatMap((x) => {
+      const due = dateOf(x.due);
+      if (typeof x.what !== "string" || typeof x.to !== "string" || !due || sameName(x.to) !== sameName(name)) return [];
+      const left = daysBetween(today, due);
+      return left <= 2 ? [{ what: x.what.trim(), left }] : [];
+    })
+    .sort((a, b) => a.left - b.left);
+}
+
+export function todayQueue({
+  plants,
+  thisWeek,
+  drafts,
+  promises = [],
+  today,
+  now,
+}: {
+  plants: Plant[];
+  thisWeek: WeekItem[];
+  drafts: Draft[];
+  promises?: Promised[];
+  today: IsoDate;
+  now: number;
+}): TodayPick[] {
   const recent = new Map(drafts.filter((d) => daysBetween(d.date, today) <= 7).map((d) => [d.name, d]));
   const out: TodayPick[] = [];
   for (const p of plants) {
-    if (p.lastTended === today && !p.waitingSince) continue;
+    const due = promisesDue(promises, p.name, today);
+    if (p.lastTended === today && !p.waitingSince && !due.length) continue;
     const why: TodayReason[] = [];
     const add = (score: number, text: string, act: TodayAct) => why.push({ score, text, act });
+    for (const x of due)
+      add(x.left < 0 ? 85 : x.left === 0 ? 75 : 65, `a promise ${x.left < 0 ? `${-x.left} day${x.left < -1 ? "s" : ""} late` : x.left === 0 ? "due today" : `due ${when(x.left)}`}: ${x.what}`, "write");
     if (p.waitingSince) {
       const over = (now - p.waitingSince) / DAY_MS / p.replyWithin;
       add(80 + Math.min(40, over * 20), `wrote ${ago(p.waitingSince, now)}, waiting on you`, "reply");

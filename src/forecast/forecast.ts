@@ -1,11 +1,11 @@
 // The forecast: every dated thing the vault already holds, laid out over the days ahead.
-// Birthdays from the kin map, watch and Now dates from Hearth.md, listen dates from emergent experiments,
+// Birthdays from the kin map, watch, Now and promise dates from Hearth.md, listen dates from emergent experiments,
 // and the moon's turns. A pure domain service: it is handed the dates and lays them out.
 
 import { addDays, dateOf, DAY_MS } from "../shared/dates";
 
 export type ForecastEvent = {
-  kind: "birthday" | "watch" | "now" | "listen";
+  kind: "birthday" | "watch" | "now" | "listen" | "promise";
   /** A person on the kin map, when the event is theirs. */
   name: string | null;
   what: string;
@@ -23,6 +23,7 @@ type Input = {
   people: { name: string; nextBirthday: { date: string; in: number } | null }[];
   watch: { name: string; why?: string; until?: unknown }[];
   now: { what: string; why?: string; run?: string; until?: unknown }[];
+  promises?: { what: string; to?: string; due?: unknown; why?: string }[];
   experiments: { name: string; listenOn: string | null }[];
 };
 
@@ -65,6 +66,10 @@ export function forecast(input: Input, today: string, days = FORECAST_DAYS) {
     const date = dateOf(n.until);
     if (date) dated.push({ date, e: { kind: "now", name: null, what: n.what, why: n.why ?? "", run: n.run ?? null } });
   }
+  for (const x of input.promises ?? []) {
+    const date = dateOf(x.due);
+    if (date) dated.push({ date, e: { kind: "promise", name: x.to ?? null, what: x.to ? `Promise to ${x.to}: ${x.what}` : `Promise: ${x.what}`, why: x.why ?? "", run: null } });
+  }
   for (const x of input.experiments)
     if (x.listenOn)
       dated.push({
@@ -78,7 +83,7 @@ export function forecast(input: Input, today: string, days = FORECAST_DAYS) {
     return { date, weather: weatherOf(events.length), moon: moonTurn(date), events };
   });
   const carried = dated
-    .filter((d) => d.date < today && d.date >= since && d.e.kind !== "birthday")
+    .filter((d) => d.date < today && d.e.kind !== "birthday" && (d.date >= since || d.e.kind === "promise"))
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((d) => ({ ...d.e, date: d.date }));
   return { today, last, days: out, carried };

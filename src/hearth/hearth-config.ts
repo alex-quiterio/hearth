@@ -2,11 +2,13 @@ import { sectionText, type Note } from "../shared/note";
 import { sameName } from "../shared/names";
 
 // Hearth.md: the dashboard's own configuration, kept in the vault and edited by the skills
-// (kin:hearth, the kin skills, jung-therapist). Hearth itself changes only pinned, watch, now and panels, through hearth-edit.ts.
+// (kin:hearth, the kin skills, jung-therapist). Hearth itself changes only pinned, watch, now, promises and panels, through hearth-edit.ts.
 
 export type Pin = { name: string; why?: string };
 export type Watch = { name: string; why?: string; until?: string };
 export type NowItem = { what: string; why?: string; run?: string; until?: string };
+/** An agreement Alex made: what, to whom (a name, on the Kin map or not), and when it comes due. Closed only by keeping it or letting it go out loud. */
+export type PromiseItem = { what: string; to?: string; due?: string; why?: string };
 export type Action = { label: string; prompt: string; hint?: string; /** A model for a fresh conversation started from this button (opus, sonnet, haiku…). */ model?: string };
 
 export type HearthConfig = {
@@ -16,6 +18,7 @@ export type HearthConfig = {
   pinned: Pin[];
   watch: Watch[];
   now: NowItem[];
+  promises: PromiseItem[];
   actions: Action[];
   panels: string[];
   servers: string[];
@@ -67,6 +70,7 @@ export function parseHearthConfig(note: Note | null, path: string): HearthConfig
     pinned: fm.pinned ?? [],
     watch: fm.watch ?? [],
     now: fm.now ?? [],
+    promises: Array.isArray(fm.promises) ? fm.promises : [],
     actions: fm.actions ?? [],
     panels: fm.panels ?? DEFAULT_PANELS,
     servers: servers(fm.servers),

@@ -12,7 +12,7 @@ export type BriefingSources = {
   home: string | null;
   /** The principles note's body, without frontmatter. */
   principles: string | null;
-  hearth: Pick<HearthConfig, "exists" | "pinned" | "watch" | "now">;
+  hearth: Pick<HearthConfig, "exists" | "pinned" | "watch" | "now"> & Partial<Pick<HearthConfig, "promises">>;
   today: IsoDate;
   /** The latest crossing's agreed step, from crossingStep. */
   crossing?: CrossingStep | null;
@@ -42,6 +42,28 @@ const open = (until: unknown, today: IsoDate) => {
   return !by || by >= today;
 };
 
+/** How far off a due date is, in words: "due today", "due in 3 days (27 Dec)", "2 days late (27 Dec)". */
+export function dueWords(due: IsoDate, today: IsoDate): string {
+  const n = Math.round((Date.parse(due) - Date.parse(today)) / 86_400_000);
+  const on = new Date(`${due}T12:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  if (n === 0) return "due today";
+  if (n > 0) return `due ${n === 1 ? "tomorrow" : `in ${n} days`} (${on})`;
+  return `${-n === 1 ? "a day" : `${-n} days`} late (${on})`;
+}
+
+/** Every open promise, soonest due first, late ones marked. Closed ones are gone from the list, so all of these are open. */
+export function promiseLines(promises: { what?: unknown; to?: unknown; due?: unknown; why?: unknown }[], today: IsoDate): string[] {
+  return promises
+    .filter((p) => typeof p?.what === "string" && p.what.trim())
+    .map((p) => ({ p, due: dateOf(p.due) }))
+    .sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"))
+    .map(({ p, due }) => {
+      const to = typeof p.to === "string" && p.to.trim() ? ` (to ${p.to.trim()})` : "";
+      const why = typeof p.why === "string" && p.why.trim() ? `: ${p.why.trim()}` : "";
+      return `- ${(p.what as string).trim()}${to}, ${due ? dueWords(due, today) : "no date yet"}${why}`;
+    });
+}
+
 /** The briefing as markdown, or "" when the vault has none of it. */
 export function briefing({ home, principles, hearth, today, crossing, lately, reach }: BriefingSources): string {
   const parts: string[] = [];
@@ -63,6 +85,12 @@ export function briefing({ home, principles, hearth, today, crossing, lately, re
         `## What Hearth says is alive today (${today})\n\nFrom the frontmatter of the Hearth note. It may be a few days behind; what Alex says now wins.\n\n${alive.join("\n\n")}`,
       );
   }
+
+  const promises = hearth.exists ? promiseLines(hearth.promises ?? [], today) : [];
+  if (promises.length)
+    parts.push(
+      `## Promises still open (Hearth's promises list)\n\nAgreements Alex made, soonest due first. Each closes only when kept or let go out loud with whoever it was made to; a late one is brought up gently, never dropped quietly.\n\n${promises.join("\n")}`,
+    );
 
   if (reach?.trim())
     parts.push(

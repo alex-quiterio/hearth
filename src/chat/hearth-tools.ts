@@ -23,7 +23,7 @@ export const hearthTools = (vault: WritableVault) =>
     tools: [
       tool(
         "hearth_now",
-        "What Hearth says is alive today, as JSON: pinned, watched (with whether each is still open), the Now list, drafts waiting to be sent, who is most worth reaching today and why (the page's Today ranking), and pinned or watched names that match nobody on the Kin map.",
+        "What Hearth says is alive today, as JSON: pinned, watched (with whether each is still open), the Now list, open promises (with whether each is late), drafts waiting to be sent, who is most worth reaching today and why (the page's Today ranking), and pinned or watched names that match nobody on the Kin map.",
         {},
         async () => text(JSON.stringify(await hearthNow(vault), null, 1)),
         { annotations: { readOnlyHint: true } },
@@ -61,6 +61,24 @@ export const hearthTools = (vault: WritableVault) =>
         (a) => run(() => changeHearth(vault, { op: "unnow", what: a.what }, a.change)),
       ),
       tool(
+        "hearth_promise",
+        "Record an agreement Alex made, or rewrite the one with this `what`: something said to someone (\"before the 27th\", \"I'll send it Monday\") or a step Alex took on with a date. A new due on an existing promise is a renegotiation, so do it only after it was said out loud to whoever it was made to. Fields you leave out stay; \"\" drops one. Only on Alex's word or a message Alex sent, never on your own judgement.",
+        {
+          what: z.string().min(1).describe("The promise, in a few words; also how an existing one is found"),
+          to: z.string().optional().describe("Who it was made to: their name as the Kin map writes it when they are on it, or any name; leave out for a promise to Alex themselves"),
+          due: z.string().optional().describe("YYYY-MM-DD, when it comes due; required for a new promise"),
+          why: z.string().optional().describe("Where it was made and what keeping it takes, a line"),
+          change,
+        },
+        (a) => run(() => changeHearth(vault, { op: "promise", what: a.what, to: a.to, due: a.due, why: a.why }, a.change)),
+      ),
+      tool(
+        "hearth_promise_close",
+        "Close a promise, by its `what`, once Alex says it was kept, or that they let it go out loud with whoever it was made to. Say which in `change` (\"kept: …\" or \"let go, said to …\"). Never close one quietly because its date passed.",
+        { what: z.string().min(1), change },
+        (a) => run(() => changeHearth(vault, { op: "unpromise", what: a.what }, a.change)),
+      ),
+      tool(
         "hearth_panels",
         `Set which panels the Kin screen shows, in order. The panels: ${DEFAULT_PANELS.join(", ")}.`,
         { panels: z.array(z.string()).min(1), change },
@@ -96,7 +114,7 @@ export function toolWrites(tool: string, response: unknown): string | null {
     refused = JSON.stringify(response ?? "").includes("Not done:");
   } catch {}
   if (refused) return null;
-  if (/^hearth_((un)?(watch|pin)|now_set|now_drop|panels)$/.test(name)) return PATHS.hearth;
+  if (/^hearth_((un)?(watch|pin)|now_set|now_drop|promise|promise_close|panels)$/.test(name)) return PATHS.hearth;
   if (name === "hearth_tended") return PATHS.tendingLog;
   return null;
 }

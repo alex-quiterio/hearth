@@ -71,8 +71,10 @@ pandora vault ──read──▶ hearth (Bun server) ──▶ browser dashboar
   file; the chat is told never to put a draft's words or anything from the diary there.
 - **The dashboard configures itself.** Its layout lives in the note
   `4 - Archive/kin/Hearth.md`: `pinned`, `watch`, `now` (the Inner screen's list of what is
-  alive inside), `actions`, `panels`. `/kin:hearth` refreshes all of it from what the skills
-  wrote lately. The kin skills and
+  alive inside), `promises` (agreements Alex made, each with a due date: they show in the
+  briefing, in the forecast, and on Today when one to a Kin map person is two days off or
+  late; one closes only when kept or let go out loud), `actions`, `panels`. `/kin:hearth`
+  refreshes all of it from what the skills wrote lately. The kin skills and
   jung-therapist edit that frontmatter when a session changes what matters and log the
   change under `## Changes`. The "Tend the hearth" button asks Claude to reshape it on
   purpose.
@@ -242,10 +244,11 @@ YAML. They run without a card, like any vault note write.
 
 | Tool | What it does |
 | --- | --- |
-| `hearth_now` | Hearth's state as data: pinned, watched (and whether still open), Now, drafts waiting, names that match nobody |
+| `hearth_now` | Hearth's state as data: pinned, watched (and whether still open), Now, open promises (and whether late), drafts waiting, names that match nobody |
 | `hearth_watch`, `hearth_unwatch` | add, rewrite or remove someone in `watch` (`why`, optional `until`) |
 | `hearth_pin`, `hearth_unpin` | the same for `pinned` |
 | `hearth_now_set`, `hearth_now_drop` | add or rewrite an item in `now` (`what`, `why`, `run`, `until`; fields left out stay, `""` drops one), or remove it |
+| `hearth_promise`, `hearth_promise_close` | record an agreement Alex made in `promises` (`what`, optional `to`, `due`, `why`; a new `due` is a renegotiation said out loud), or close it once kept or let go out loud |
 | `hearth_panels` | set the Kin screen's panels, in order, from the known ones |
 | `hearth_left_open` | one line on what this chat leaves unfinished, for the next chat's briefing (not a vault write) |
 | `hearth_set_aside`, `hearth_bring_back` | set someone aside from Today for 1 to 30 days on Alex's word, or bring them back (not a vault write) |

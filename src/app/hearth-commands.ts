@@ -11,7 +11,7 @@ import { tend } from "./tend";
 import { asidesToday, putAside, takeBack } from "../tending/set-aside-repository";
 
 // Commands the chat can run on Hearth itself. Hearth.md is the second note Hearth writes, after the
-// Tending log, and only its pinned, watch, now and panels keys, with a line under ## Changes for each change.
+// Tending log, and only its pinned, watch, now, promises and panels keys, with a line under ## Changes for each change.
 
 /** What Hearth says is alive, as data: pinned, watched (and whether still open), Now, drafts waiting, names that match nobody. */
 export async function hearthNow(vault: Vault, today = todayIs()) {
@@ -22,6 +22,8 @@ export async function hearthNow(vault: Vault, today = todayIs()) {
     pinned: config.pinned,
     watch: config.watch.map((w) => ({ ...w, until: date(w.until), open: !date(w.until) || date(w.until)! >= today })),
     now: config.now.map((n) => ({ ...n, until: date(n.until) })),
+    /** Agreements Alex made, soonest due first, with whether each is already late. */
+    promises: config.promises.map((p) => ({ ...p, due: date(p.due), late: !!date(p.due) && date(p.due)! < today })),
     draftsWaiting: drafts,
     /** Today's ranking, as the page shows it: who is most worth reaching and why. */
     setAside: await asidesToday(today).catch(() => []),
@@ -31,7 +33,7 @@ export async function hearthNow(vault: Vault, today = todayIs()) {
   };
 }
 
-/** Change Hearth.md's pinned, watch, now or panels. Returns what was done, or throws with a reason for the model. */
+/** Change Hearth.md's pinned, watch, now, promises or panels. Returns what was done, or throws with a reason for the model. */
 export async function changeHearth(vault: WritableVault, edit: HearthEdit, change: string, today = todayIs()): Promise<string> {
   let checked = edit;
   if (edit.op === "watch" || edit.op === "pin") {
@@ -39,11 +41,16 @@ export async function changeHearth(vault: WritableVault, edit: HearthEdit, chang
     if (!person) throw new Error(`${edit.name} is not on the Kin map; use their name as the map writes it`);
     checked = { ...edit, name: person.name };
   }
-  const until = edit.op === "watch" || edit.op === "now" ? edit.until : undefined;
+  // A promise may be to anyone; when they are on the Kin map, their name is written as the map writes it.
+  if (edit.op === "promise" && edit.to?.trim()) {
+    const person = await findPerson(vault, edit.to.trim());
+    if (person) checked = { ...edit, to: person.name };
+  }
+  const [field, until] = edit.op === "watch" || edit.op === "now" ? ["until", edit.until] : edit.op === "promise" ? ["due", edit.due] : [null, undefined];
   if (until) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(until)) throw new Error("until must be a date, YYYY-MM-DD");
-    if (until < today) throw new Error(`until ${until} is already past`);
-    if (until > addDays(today, 366)) throw new Error("until is more than a year away; this is for what is live now");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(until)) throw new Error(`${field} must be a date, YYYY-MM-DD`);
+    if (until < today) throw new Error(`${field} ${until} is already past`);
+    if (until > addDays(today, 366)) throw new Error(`${field} is more than a year away; this is for what is live now`);
   }
   const text = await vault.text(PATHS.hearth);
   if (text == null) throw new Error(`there is no ${PATHS.hearth} yet`);

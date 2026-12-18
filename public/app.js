@@ -663,7 +663,7 @@ function draftsSection() {
 /* ---------- the forecast: the dated things ahead, day by day ---------- */
 
 const WEATHER = { clear: ["☀️", "clear"], fair: ["🌤️", "one thing"], cloudy: ["⛅", "two things"], stormy: ["🌧️", "a full day"] };
-const EVENT_GLYPH = { birthday: "🎂", watch: "⚑", now: "✦", listen: "👂" };
+const EVENT_GLYPH = { birthday: "🎂", watch: "⚑", now: "✦", listen: "👂", promise: "🤝" };
 const MOON_GLYPH = { "new moon": "🌑", "full moon": "🌕" };
 let forecastPick = null; // the day opened in the forecast; null for the first day with something on it
 
@@ -671,7 +671,7 @@ function forecastPrompt(f, scope) {
   const line = (date, e) => `- ${date} · ${e.what}${e.why ? ` (${e.why})` : ""}`;
   const ahead = f.days.flatMap((d) => [...d.events.map((e) => line(d.date, e)), ...(d.moon ? [`- ${d.date} · ${d.moon}`] : [])]);
   const carried = f.carried.map((e) => line(e.date, e));
-  const about = scope === "kin" ? "the people: birthdays and who I'm watching, from the kin map and Hearth.md" : "inner work: the Now list, experiments to listen back to, and the moon, from Hearth.md and Rough Notes";
+  const about = scope === "kin" ? "the people: birthdays, who I'm watching and promises made to people, from the kin map and Hearth.md" : "inner work: the Now list, promises to myself, experiments to listen back to, and the moon, from Hearth.md and Rough Notes";
   return `Here is my Hearth forecast for ${f.today} to ${f.last}, ${about}:\n${ahead.join("\n") || "- nothing dated"}${
     carried.length ? `\n\nPassed but still in Hearth.md:\n${carried.join("\n")}` : ""
   }\n\n${scope === "kin" ? "Read the next two weeks of people with me: who to prepare something for now, which days are crowded, and which passed dates to close or move." : "Read the next two weeks of inner work with me: what to make room for, which dates to keep and which to let go."} Short, then ask me one question. Don't write anything to the vault unless I ask.`;
@@ -682,22 +682,24 @@ function forecastEvent(e, date) {
   const who = plant ? `<button class="linkish name" data-sheet="${esc(e.name)}">${EVENT_GLYPH[e.kind]} ${esc(e.what)}</button>` : `<span class="name">${EVENT_GLYPH[e.kind]} ${esc(e.what)}</span>`;
   const op = e.kind === "birthday"
     ? `<button class="tiny" data-run="/beeper:thread-reply ${esc(e.name)} — their birthday is ${esc(date)}">Write</button>`
+    : e.kind === "promise" ? `<button class="tiny" data-run="${esc(`I want to look at my promise \"${e.what}\" (due ${date}): was it kept, does it need moving out loud, or is it still on track?`)}">Tend</button>`
     : e.run ? `<button class="tiny" data-run="${esc(e.run)}">Begin</button>` : "";
   return `<li class="fc-${e.kind}">${who}${op ? `<span class="ops">${op}</span>` : ""}${e.why ? `<div class="why muted">${esc(e.why)}</div>` : ""}</li>`;
 }
 
 // Each screen forecasts its own world: Kin the people (birthdays, watch dates), Inner the inner work (Now, listen backs, the moon).
-const FORECAST_KINDS = { kin: ["birthday", "watch"], inner: ["now", "listen"] };
+const FORECAST_KINDS = { kin: ["birthday", "watch", "promise"], inner: ["now", "listen", "promise"] };
+// A promise to someone belongs to the people, one Alex made to themselves to the inner work.
+const inScope = (e, scope) => FORECAST_KINDS[scope].includes(e.kind) && (e.kind !== "promise" || !!e.name === (scope === "kin"));
 const weatherFor = (n) => (n === 0 ? "clear" : n === 1 ? "fair" : n === 2 ? "cloudy" : "stormy");
 function forecastSection(scope = "kin") {
   const all = S.forecast;
   if (!all) return "";
-  const kinds = FORECAST_KINDS[scope];
   const days = all.days.map((d) => {
-    const events = d.events.filter((e) => kinds.includes(e.kind)), moon = scope === "inner" ? d.moon : null;
+    const events = d.events.filter((e) => inScope(e, scope)), moon = scope === "inner" ? d.moon : null;
     return { ...d, events, moon, weather: weatherFor(events.length) };
   });
-  const f = { ...all, days, carried: all.carried.filter((e) => kinds.includes(e.kind)) };
+  const f = { ...all, days, carried: all.carried.filter((e) => inScope(e, scope)) };
   const busy = f.days.filter((d) => d.events.length);
   const pick = f.days.find((d) => d.date === forecastPick) ?? busy[0] ?? f.days[0];
   const cells = f.days.map((d, i) => {
