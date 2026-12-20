@@ -2,7 +2,8 @@ import { resolve, sep } from "node:path";
 import { touchesDiary } from "./guards";
 
 // What Claude may do without the Allow/Deny card. Pure policy: no state, no IO.
-// Reads, skills, plain `obsidian` CLI calls and vault note writes run without asking.
+// Reads, skills, plain `obsidian` CLI calls, look-only shell commands and vault note writes run without asking.
+// Any other shell command asks unless Auto-allow is all the way on: a script can build a path the diary guard cannot see.
 // Any Beeper call that changes anything asks, every time, unless Auto-allow is all the way on and it's a send.
 // Anything that names the diary asks, every time, whatever Auto-allow says.
 
@@ -20,8 +21,10 @@ const HEARTH = "mcp__hearth__";
 const BEEPER_WRITE = /send|edit|delete|archive|mark|react|set_|create|update|remind|pin|mute/i;
 
 /** The least Auto-allow that lets a tool run without the card: "most" for anything off Beeper, "all" for a
- *  Beeper send, null for other Beeper changes, which always ask. */
+ *  Beeper send or a shell command that is not look-only, null for other Beeper changes, which always ask. */
 export function opensAt(tool: string): Exclude<AutoAllow, "off"> | null {
+  // Code in a shell command can assemble any path at run time, so no pattern can tell what it reaches.
+  if (tool === "Bash") return "all";
   const name = tool.startsWith(BEEPER) ? tool.slice(BEEPER.length) : "";
   if (!name || !BEEPER_WRITE.test(name)) return "most";
   return /^send/i.test(name) ? "all" : null;
@@ -54,8 +57,20 @@ export function shellParts(cmd: string): string[] | null {
   return parts;
 }
 
-function partAllowed(part: string): boolean {
+/** A glob the shell expands outside the vault: ~/D*, /Users/*, ../Doc?ments. Inside the vault, or relative and going nowhere up, it stays. */
+function globEscapes(part: string, vault?: string): boolean {
+  const root = vault ? resolve(vault) + sep : null;
+  return part.split(/\s+/).some((w) => {
+    const word = w.replace(/^['"]|['"]$/g, "");
+    if (!/[*?[{]/.test(word)) return false;
+    if (word.startsWith("~") || word.split("/").includes("..")) return true;
+    return word.startsWith("/") && !(root && resolve(word.replace(/[*?[{].*$/, "")).concat(sep).startsWith(root) && !word.includes("/."));
+  });
+}
+
+function partAllowed(part: string, vault?: string): boolean {
   const word = part.split(/\s+/)[0] ?? "";
+  if (globEscapes(part, vault)) return false;
   if (word === "obsidian") return !/\bdelete\b|\bmove\b|\brename\b/.test(part);
   if (word === "find") return !/\s-(exec|execdir|ok|okdir|delete|fprint|fprintf|fls)\b/.test(part);
   if (word === "sort") return !/\s(-o|--output)\b/.test(part);
@@ -69,7 +84,7 @@ export function autoAllowed(tool: string, input: Record<string, unknown>, vault?
   if (READ_ONLY.has(tool) || tool.startsWith(HEARTH)) return true;
   if (tool === "Bash") {
     const parts = shellParts(String(input.command ?? ""));
-    return !!parts?.length && parts.every(partAllowed);
+    return !!parts?.length && parts.every((p) => partAllowed(p, vault));
   }
   if ((tool === "Edit" || tool === "Write") && vault && typeof input.file_path === "string") {
     const root = resolve(vault), path = resolve(input.file_path);

@@ -33,6 +33,9 @@ export const touchesDiary = (input: unknown, tool = ""): boolean => {
   if (HOME_ARG.test(str(i.path).trim())) return true;
   const command = str(i.command);
   if (!command) return false;
+  // The shell joins quoted and escaped pieces into one word: ~/'Doc''uments' and ~/Doc\uments both reach Documents.
+  const joined = command.replace(/['"\\]/g, "");
+  if (joined !== command && (NAMES_DIARY.test(joined) || DIARY_FOLDER.test(joined))) return true;
   if (/\bmdfind\b/.test(command) && !/-onlyin\s/.test(command)) return true;
   if (WALKS.test(command) && HOME_ARG.test(command)) return true;
   return CODE_WALKS_HOME.test(command);

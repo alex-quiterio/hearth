@@ -164,7 +164,7 @@ function handle(ev) {
       $("[data-deny]", el).onclick = () => decide(false);
       // Enter in the why box denies; it never allows by accident.
       $(".why", el).onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); decide(false); } };
-      // The server says which Auto-allow may answer this card for you: "most" (off Beeper), "all" (a Beeper send), or
+      // The server says which Auto-allow may answer this card for you: "most" (off Beeper), "all" (a Beeper send or a shell command that runs code), or
       // none, for other Beeper changes, which always wait.
       if (ev.opensAt) el.dataset.opensAt = ev.opensAt;
       if (covers(ev.opensAt)) decide(true);

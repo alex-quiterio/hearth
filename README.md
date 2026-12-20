@@ -218,8 +218,10 @@ anything, every single time. The server listens on 127.0.0.1 only.
 
 The ⚡ Auto-allow button next to Send steps through three settings, remembered per browser:
 **off** (as above), **Beeper asks** (every tool runs without a card, but any Beeper change,
-sends included, still asks) and **on** (Beeper sends go through too; other Beeper changes
-still ask).
+sends included, still asks, and so does a shell command that is not look-only, since a script can
+build a path the diary guard cannot see) and **on** (Beeper sends and scripts go through too; other
+Beeper changes still ask). A look-only command that globs outside the vault (`ls ~/D*`) asks in
+every setting but on.
 
 When Claude stops on a yes or no question ("send this one?"), it ends the reply with `[[confirm]]`,
 which the page hides, and **Yes** and **No** buttons appear under it. A press sends that word as

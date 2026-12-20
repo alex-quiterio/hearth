@@ -5,7 +5,7 @@
    Stepping up mid-turn also allows the cards already waiting that the new step covers. */
 const AUTO = {
   off: { label: "Auto-allow off", pressed: "false", title: "Your AI buddy asks before tools outside the vault. Click to let it run them without asking, Beeper changes still ask" },
-  most: { label: "Auto-allow, Beeper asks", pressed: "mixed", title: "Your AI buddy runs every tool without asking, but asks before anything that changes Beeper, sends included. Click to let Beeper sends through too" },
+  most: { label: "Auto-allow, Beeper asks", pressed: "mixed", title: "Your AI buddy runs every tool without asking, but asks before anything that changes Beeper, sends included, and before a shell command that runs code. Click to let those through too" },
   all: { label: "Auto-allow on", pressed: "true", title: "Your AI buddy runs every tool and sends Beeper messages without asking (other Beeper changes still ask). Click to turn it off" },
 };
 const savedAuto = store.get("hearth.autoAllow");

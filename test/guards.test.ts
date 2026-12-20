@@ -29,6 +29,11 @@ describe("the diary asks every time", () => {
       { pattern: "kite", path: "/Users/a" },
       { pattern: "**/*.db", path: "~" },
       { file_path: "/Users/a/Documents/anything.txt" },
+      // The shell joins quoted and escaped pieces into one word.
+      { command: "cat ~/'Doc''uments'/notes.db" },
+      { command: 'ls ~/"Docu"ments/' },
+      { command: "cat ~/Doc\\uments/x" },
+      { command: "sqlite3 ~/D'ocuments'/x.db .tables" },
     ];
     for (const input of reaches) expect([input, touchesDiary(input, "Bash")]).toEqual([input, true]);
   });
@@ -40,6 +45,8 @@ describe("the diary asks every time", () => {
       ["Bash", { command: "cd $HOME/code/hearth && bun test" }],
       ["Bash", { command: "ls -la ~/" }],
       ["Bash", { command: "mdfind -onlyin ~/code kite" }],
+      ["Bash", { command: "grep -n 'Kiln plans' notes.md" }],
+      ["Bash", { command: 'echo "it\'s done"' }],
       ["Grep", { pattern: "kite", path: "/Users/a/code/hearth/src" }],
       ["Glob", { pattern: "**/*.ts" }],
       ["Write", { file_path: `${VAULT}/note.md`, content: "I kept a diary in Documents once, obsidian-diary and all." }],

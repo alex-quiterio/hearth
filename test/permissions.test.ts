@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { autoAllowed, covers, opensAt } from "../src/chat/permission-policy";
+import { autoAllowed, covers, opensAt, runsWithoutCard } from "../src/chat/permission-policy";
 
 describe("what runs without asking", () => {
   test("reads and skills", () => {
@@ -73,8 +73,24 @@ describe("what runs without asking", () => {
     expect(covers("all", opensAt("Bash"))).toBe(true);
   });
 
+  test("with Beeper asking, a shell command that is not look-only still asks: a script can build any path", () => {
+    expect(covers("most", opensAt("Bash"))).toBe(false);
+    expect(runsWithoutCard("Bash", { command: `python3 -c "print(open('/Users/a/Docu'+'ments/x.db').read())"` }, "most", "/vault")).toBe(false);
+    expect(runsWithoutCard("Bash", { command: "node -e \"require('fs').readdirSync(require('os').homedir())\"" }, "most", "/vault")).toBe(false);
+    // What the skills do all day still runs.
+    expect(runsWithoutCard("Bash", { command: "grep -n Rowan notes.md | head -5" }, "most", "/vault")).toBe(true);
+    expect(runsWithoutCard("Bash", { command: 'obsidian vault=v read path="notes/Kiln.md"' }, "most", "/vault")).toBe(true);
+    expect(runsWithoutCard("Read", { file_path: "/vault/notes/Kiln.md" }, "most", "/vault")).toBe(true);
+    expect(runsWithoutCard("Bash", { command: `python3 -c "print(1)"` }, "all", "/vault")).toBe(true);
+  });
+
+  test("a look-only command that globs outside the vault asks", () => {
+    for (const command of ["ls ~/D*/", "cat ~/Doc?ments/x.db", "ls /Users/*/", "cat ../../D*/x", "head /etc/*", "ls /vault/.obsidian/*"])
+      expect(autoAllowed("Bash", { command }, "/vault")).toBe(false);
+    for (const command of ["ls /vault/notes/*.md", "wc -l notes/*.md", "ls *.md"]) expect(autoAllowed("Bash", { command }, "/vault")).toBe(true);
+  });
+
   test("with auto-allow on but Beeper asking, everything runs except Beeper changes, sends included", () => {
-    expect(covers("most", opensAt("Bash"))).toBe(true);
     expect(covers("most", opensAt("Write"))).toBe(true);
     expect(covers("most", opensAt("mcp__beeper__list_messages"))).toBe(true);
     for (const t of ["send_message", "edit_message", "archive_chat", "set_chat_reminder"])
