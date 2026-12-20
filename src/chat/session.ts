@@ -43,7 +43,7 @@ export function listModels(): Promise<ModelInfo[]> {
     const idle = (async function* (): AsyncGenerator<SDKUserMessage> {
       await new Promise((r) => abort.signal.addEventListener("abort", r));
     })();
-    const q = query({ prompt: idle, options: { cwd: process.cwd(), abortController: abort } });
+    const q = query({ prompt: idle, options: { cwd: config.chatDir, abortController: abort } });
     try {
       return await q.supportedModels();
     } finally {
@@ -90,7 +90,7 @@ export async function* chat({ message, vault, briefing = "", sandboxed = config.
   // The turn the harness's rules serve; ctx.tally is the run log's count for it, written as one line when the turn ends.
   const ctx: TurnCtx = { vault, autoAllow, sandboxed, push, tally: newTally({ run: runId, sessionId, autoAllow, briefing, nowMs: Date.now(), prevTotal: sessionId ? await previousTotal(sessionId) : 0 }) };
   const append = hearthPrompt(vault, briefing, undefined, sandboxed);
-  const cwd = process.cwd();
+  const cwd = config.chatDir;
 
   // A new conversation starts on the prewarmed spare when there is one; a follow-up, or no spare, starts cold.
   const warm = !sessionId && config.prewarm ? await claimSpare({ prompt: message, cwd, model, append, ctx, signal: abort.signal }) : null;

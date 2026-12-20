@@ -12,6 +12,7 @@ import { parseNote } from "../src/shared/note";
 import { today as todayIs } from "../src/shared/dates";
 import { parseTending } from "../src/tending/tending-log";
 import { SCENARIOS, type Scenario, type State } from "./scenarios";
+import { demoEnv, forgetDemoChats } from "../scripts/demo-env";
 
 // Hearth reads notes with Bun.YAML; an older Bun earlier on the PATH would grade a broken server.
 if (!(Bun as any).YAML?.stringify) throw new Error(`Bun ${Bun.version} at ${process.execPath} has no Bun.YAML: run this with a newer Bun (Homebrew's), or update the one on your PATH.`);
@@ -101,20 +102,10 @@ const server = Bun.spawn([process.execPath, "src/server.ts"], {
   cwd: repo,
   env: {
     ...process.env,
-    HEARTH_VAULT: vault,
-    HEARTH_PORT: String(port),
-    HEARTH_KIN_DIR: "4 - Archive/kin",
-    HEARTH_CONVERSATIONS_DIR: "4 - Archive/conversations",
-    HEARTH_PRACTICE_DIR: "4 - Archive/practice",
-    HEARTH_PROJECTS_DIR: "4 - Archive/projects",
-    HEARTH_ROUGH_DIR: "1 - Rough Notes",
-    HEARTH_AUTH_FILE: join(tmp, "auth.json"),
+    ...demoEnv(vault, tmp, port),
     HEARTH_SET_ASIDE_FILE: files.aside,
     HEARTH_SESSIONS_FILE: files.sessions,
     HEARTH_RUNS_FILE: files.runs,
-    HEARTH_PRESENCE_FILE: join(tmp, "presence.json"),
-    HEARTH_BEEPER: "off",
-    HEARTH_NUDGE: "off",
     HEARTH_TURN_BUDGET_USD: process.env.HEARTH_TURN_BUDGET_USD ?? "1",
   },
   stdout: "ignore",
@@ -164,5 +155,6 @@ try {
   process.exitCode = passed === total ? 0 : 1;
 } finally {
   server.kill();
+  await forgetDemoChats(tmp);
   await rm(tmp, { recursive: true, force: true });
 }

@@ -1,9 +1,10 @@
 import { listSessions, getSessionMessages, deleteSession } from "@anthropic-ai/claude-agent-sdk";
 import { summarize } from "./tool-activity";
+import { config } from "../config";
 
 // Past conversations are Claude Code sessions run from this repo; Hearth reads them back.
 
-const dir = process.cwd();
+const dir = config.chatDir;
 
 export async function sessions() {
   const list = await listSessions({ dir, limit: 200 });

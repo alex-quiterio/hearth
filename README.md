@@ -414,7 +414,7 @@ Copy `.env.example` to `.env` (Bun loads it on its own; `.env` is git-ignored).
 | Command | What it checks | Costs |
 | --- | --- | --- |
 | `bun test` | the vault parser and the permission rules, on a made-up vault in `test/fixtures` | nothing |
-| `bun run demo` | the whole dashboard on that made-up vault, at http://127.0.0.1:4748 | nothing, until you chat |
+| `bun run demo` | the whole dashboard on that made-up vault, at http://127.0.0.1:4748, with its state files and chats in a temp folder that goes when it stops, so nothing joins your own history or records | nothing, until you chat |
 | `bun run smoke` | a running server end to end: page, your real vault, one chat turn | one short turn |
 
 The demo only fakes what the dashboard *reads*. A skill started from its chat still works

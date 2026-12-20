@@ -38,6 +38,9 @@ export const config = {
     presenceFile: env.HEARTH_PRESENCE_FILE ?? join(homedir(), ".config/hearth/presence.json"),
   },
   authFile: env.HEARTH_AUTH_FILE ?? join(homedir(), ".config/hearth/auth.json"),
+  /** The folder chats run from, which is also where Claude Code files them: the demo and the eval point it at a
+   *  temp folder, so their chats never join Alex's history. */
+  chatDir: env.HEARTH_CHAT_DIR ?? process.cwd(),
   /** Which vault notes each chat wrote, by session: paths and dates only, outside the repo and the vault. */
   sessionsFile: env.HEARTH_SESSIONS_FILE ?? join(homedir(), ".config/hearth/sessions.json"),
   budget: {
