@@ -1,7 +1,6 @@
 import { mkdir, readdir } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { query } from "@anthropic-ai/claude-agent-sdk";
+import { thinkAlone } from "../chat/alone";
 import { config } from "../config";
 import { sessions, transcript } from "../chat/history";
 import { lines as runLines } from "../chat/run-log-repository";
@@ -46,29 +45,7 @@ export async function dream(vault: Vault, day = addDays(todayIs(), -1)): Promise
   const inputs = await gatherDay(vault, day);
   const base = { day, chats: inputs.chats.length, turns: inputs.runs.length };
   if (!inputs.chats.length) return { ...base, file: null, proposals: 0, costUsd: null, skipped: "no chats that day" };
-  let body = "", cost: number | null = null, model: string | null = null, failed = "";
-  for await (const m of query({
-    prompt: dreamPrompt(inputs),
-    options: {
-      systemPrompt: DREAM_SYSTEM,
-      tools: [],
-      canUseTool: async () => ({ behavior: "deny", message: "The dream has no tools." }),
-      model: config.dream.model,
-      maxBudgetUsd: config.dream.budgetUsd,
-      maxTurns: 2,
-      persistSession: false,
-      settingSources: [],
-      cwd: tmpdir(),
-    },
-  })) {
-    if (m.type === "system" && m.subtype === "init") model = m.model;
-    if (m.type === "result") {
-      cost = m.total_cost_usd ?? null;
-      if (m.subtype === "success" && !m.is_error) body = m.result;
-      else failed = m.subtype;
-    }
-  }
-  if (!body.trim()) throw new Error(`the dream did not finish: ${failed || "no text"}`);
+  const { text: body, model, costUsd: cost } = await thinkAlone({ system: DREAM_SYSTEM, prompt: dreamPrompt(inputs), model: config.dream.model, budgetUsd: config.dream.budgetUsd });
   const file = dreamFile(day);
   await mkdir(config.dream.dir, { recursive: true });
   await Bun.write(file, dreamNote({ day, body, model, chats: base.chats, turns: base.turns }));

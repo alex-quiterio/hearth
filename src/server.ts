@@ -12,7 +12,10 @@ import { loadAuth, AUTH_FILE } from "./access/auth";
 import { routes } from "./http/routes";
 import { startSpares } from "./chat/spare";
 import { hearthTools } from "./chat/hearth-tools";
-import { startDreamer } from "./dream/dreamer";
+import { startDaily } from "./app/daily";
+import { dream, dreamFile } from "./dream/dream-repository";
+import { morningFile, prepareMorning } from "./morning/morning-repository";
+import { addDays, today as todayIs } from "./shared/dates";
 
 // The composition root: find the vault, wire the adapters to the application, serve.
 
@@ -29,7 +32,28 @@ const hasPassword = await loadAuth();
 if (config.prewarm) startSpares({ vault: vault.root, sandboxed: config.sandbox.enabled, mcpServers: () => ({ hearth: hearthTools(vault) }) });
 
 // Hearth's night: once a day, proposals from the day before, which change nothing until Alex agrees.
-if (config.dream.enabled) startDreamer(vault, config.dream.at);
+const yesterday = () => addDays(todayIs(), -1);
+if (config.dream.enabled)
+  startDaily({
+    name: "dream",
+    at: config.dream.at,
+    done: () => Bun.file(dreamFile(yesterday())).exists(),
+    run: async () => {
+      const o = await dream(vault, yesterday());
+      return `${o.day}: ${o.skipped ?? `${o.proposals} proposals from ${o.chats} chats, about ${o.costUsd?.toFixed(2) ?? "?"} dollars`}`;
+    },
+  });
+// Hearth's morning: a prep page before the day, drafts only, sent nowhere.
+if (config.morning.enabled)
+  startDaily({
+    name: "morning",
+    at: config.morning.at,
+    done: () => Bun.file(morningFile(todayIs())).exists(),
+    run: async () => {
+      const o = await prepareMorning(vault);
+      return `${o.day}: ${o.skipped ?? `${o.people} people, about ${o.costUsd?.toFixed(2) ?? "?"} dollars`}`;
+    },
+  });
 
 const presence = presenceStore();
 const url = `http://127.0.0.1:${config.server.port}`;

@@ -111,6 +111,7 @@ src/
   forecast/          the next 14 days and the moon
   nudge/             the daily notification, and how long since the last visit
   dream/             Hearth's night: the day's chats and run log in, proposals out
+  morning/           Hearth's morning: Today, promises and threads in, a prep page with drafts out
   talk/              Beeper's index (adapter) and what its rows mean (shifts, unread, rhythms)
   chat/              the permission policy, the Allow/Deny bridge, the Claude Code session, history
   skills/ attachments/ access/
@@ -308,6 +309,23 @@ Nothing in them changes anything. The open proposals ride in the next chats' bri
 brings one up only when it fits, applies it only after Alex says yes, and then ticks it with
 `hearth_dream_settle` (`[x]` taken, `[-]` declined). A principle is Alex's own to write: the
 chat offers the words. `bun run dream [YYYY-MM-DD]` dreams once now and prints counts only.
+
+## Hearth's morning
+
+With `HEARTH_MORNING="on"`, once a day after `HEARTH_MORNING_AT` (default 08:30) Hearth prepares a
+page before the day. It takes what Hearth already knows (the first three people on Today and
+Hearth's reasons for each, promises late or coming due, watches ending within three days, drafts
+waiting, last night's open proposals), plus the end of each person's conversation note, and a
+session with no tools on `HEARTH_MORNING_MODEL` (default Opus, capped at
+`HEARTH_MORNING_BUDGET_USD`, default 1 dollar) writes why each one today and a first line Alex could
+send, in their voice and the thread's language. Where a draft is already waiting it says so
+instead of writing another. A morning with nothing in it costs nothing.
+
+The page lives in `~/.config/hearth/mornings/YYYY-MM-DD.md` and rides in that day's chat
+briefing, so "let's write to Sol" starts from it. Nothing is sent: a message still goes through
+beeper and its Allow/Deny card. `bun run morning` prepares today's page now and prints counts
+only. The night and the morning share `chat/alone.ts` (a session with no tools, not kept as a
+chat) and `app/daily.ts` (once a day after a time, tried once whatever happens).
 
 ## Behaviour tests
 

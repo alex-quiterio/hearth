@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { chatsText, digest, dreamDue, dreamLines, dreamNote, dreamPrompt, openProposals, settleProposal } from "../src/dream/dream";
+import { chatsText, digest, dreamLines, dreamNote, dreamPrompt, openProposals, settleProposal } from "../src/dream/dream";
 import { briefing } from "../src/hearth/briefing";
 import type { RunLine } from "../src/chat/run-log";
 
@@ -65,14 +65,6 @@ describe("Hearth's night", () => {
     expect(settleProposal(BODY, "short when", false)).toContain("- [-] **principle**");
     expect(() => settleProposal(BODY, "evidence", true)).toThrow("matches 2");
     expect(() => settleProposal(BODY, "already done", true)).toThrow("no open proposal");
-  });
-
-  test("due once a day after the hour, never with a note already there", () => {
-    const at4 = new Date(2030, 2, 6, 4, 30), at3 = new Date(2030, 2, 6, 3, 59);
-    expect(dreamDue(at4, "04:30", null, false)).toBe(true);
-    expect(dreamDue(at3, "04:30", null, false)).toBe(false);
-    expect(dreamDue(at4, "04:30", "2030-03-06", false)).toBe(false);
-    expect(dreamDue(at4, "04:30", null, true)).toBe(false);
   });
 
   test("open proposals reach the briefing, and nothing when there are none", () => {

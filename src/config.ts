@@ -67,6 +67,16 @@ export const config = {
     budgetUsd: Number(env.HEARTH_DREAM_BUDGET_USD ?? 2),
     dir: env.HEARTH_DREAM_DIR ?? join(homedir(), ".config/hearth/dreams"),
   },
+  /** Hearth's morning: a prep page before the day, drafts only, outside the vault. HEARTH_MORNING=on. */
+  morning: {
+    enabled: env.HEARTH_MORNING === "on",
+    /** Local time, "HH:MM". */
+    at: env.HEARTH_MORNING_AT ?? "08:30",
+    /** Drafting first lines in Alex's voice: the everyday chat model is enough. */
+    model: env.HEARTH_MORNING_MODEL ?? "opus",
+    budgetUsd: Number(env.HEARTH_MORNING_BUDGET_USD ?? 1),
+    dir: env.HEARTH_MORNING_DIR ?? join(homedir(), ".config/hearth/mornings"),
+  },
   /** Who Alex set aside from Today, and until when: names and dates only, outside the repo and the vault. */
   setAsideFile: env.HEARTH_SET_ASIDE_FILE ?? join(homedir(), ".config/hearth/set-aside.json"),
   /** Read when first asked, so a test can point it elsewhere before it loads the attachments. */

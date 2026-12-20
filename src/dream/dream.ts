@@ -126,9 +126,3 @@ export function settleProposal(note: string, piece: string, taken: boolean): str
 export const dreamLines = (d: { day: IsoDate; proposals: string[] } | null) =>
   d?.proposals.length ? `From the night of ${d.day}:\n${d.proposals.map((p) => p.replace(/^- \[ \]\s*/, "- ")).join("\n")}` : "";
 
-/** Whether tonight's dream is due: past `at` ("HH:MM", local), not tried yet today, and no note for yesterday yet. */
-export function dreamDue(now: Date, at: string, triedOn: IsoDate | null, haveNote: boolean): boolean {
-  const [h, m] = at.split(":").map(Number);
-  const today = now.toLocaleDateString("sv-SE");
-  return !haveNote && triedOn !== today && now.getHours() * 60 + now.getMinutes() >= h! * 60 + (m ?? 0);
-}
