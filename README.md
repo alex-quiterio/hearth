@@ -1,7 +1,8 @@
 # hearth 🔥
 
 A local dashboard over the `pandora` vault for kin and inner work, with Claude in a side
-panel running the same buchecha skills as the terminal.
+panel running the same buchecha skills as the terminal. What could come next is in the
+[issues](https://github.com/alex-quiterio/hearth/issues), labelled `harness`, `loop` and `ui`.
 
 ```bash
 bun install
