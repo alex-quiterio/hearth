@@ -68,10 +68,36 @@ function globEscapes(part: string, vault?: string): boolean {
   });
 }
 
+/** obsidian CLI subcommands that read or write notes and run no code: these may run unasked. */
+const OBSIDIAN_SAFE = new Set(
+  ("read create append prepend file files folder folders search search:context tags tag properties property:read property:set " +
+    "property:remove links backlinks outline daily daily:read daily:append daily:prepend daily:path vault vaults version wordcount " +
+    "tasks task aliases orphans deadends unresolved bookmarks bookmark recents history:list history:read diff random:read " +
+    "templates template:read bases base:query base:views help").split(" "),
+);
+/** obsidian CLI subcommands that run code in the app, outside any sandbox: these always ask. */
+const OBSIDIAN_CODE = /^(eval|devtools|dev:.*|command|plugin:.*|plugins:restrict|theme:install|template:insert)$/;
+
+/** The obsidian subcommand of one shell part (the first word after obsidian that is not a key=value option), or null when the part is not obsidian. */
+export function obsidianSubcommand(part: string): string | null {
+  const words = part.trim().split(/\s+/);
+  if (words[0] !== "obsidian") return null;
+  return words.slice(1).find((w) => !w.includes("=")) ?? "";
+}
+
+/** A shell command that asks the Obsidian app to run code: obsidian eval, a dev tool, a plugin, an arbitrary command. */
+export function runsObsidianCode(command: string): boolean {
+  const parts = shellParts(command) ?? command.split(/[;&|\n]+/);
+  return parts.some((p) => {
+    const sub = obsidianSubcommand(p);
+    return sub !== null && OBSIDIAN_CODE.test(sub);
+  });
+}
+
 function partAllowed(part: string, vault?: string): boolean {
   const word = part.split(/\s+/)[0] ?? "";
   if (globEscapes(part, vault)) return false;
-  if (word === "obsidian") return !/\bdelete\b|\bmove\b|\brename\b/.test(part);
+  if (word === "obsidian") return OBSIDIAN_SAFE.has(obsidianSubcommand(part) ?? "");
   if (word === "find") return !/\s-(exec|execdir|ok|okdir|delete|fprint|fprintf|fls)\b/.test(part);
   if (word === "sort") return !/\s(-o|--output)\b/.test(part);
   if (word === "rg") return !/\s--pre\b/.test(part);
@@ -94,9 +120,27 @@ export function autoAllowed(tool: string, input: Record<string, unknown>, vault?
   return false;
 }
 
-/** The least Auto-allow for this exact call. One that names the diary opens at none, so the page never clicks Allow for it. */
-export const opensAtFor = (tool: string, input: unknown): Exclude<AutoAllow, "off"> | null => (touchesDiary(input, tool) ? null : opensAt(tool));
+const asksAppForCode = (tool: string, input: unknown) =>
+  tool === "Bash" && !!input && typeof input === "object" && runsObsidianCode(String((input as Record<string, unknown>).command ?? ""));
 
-/** The whole decision: run now, or show the card. */
-export const runsWithoutCard = (tool: string, input: Record<string, unknown>, mode: AutoAllow, vault: string) =>
-  !touchesDiary(input, tool) && (covers(mode, opensAt(tool)) || autoAllowed(tool, input, vault));
+/** A shell command asking to run outside the OS sandbox, where the diary folder is readable. */
+export const leavesSandbox = (tool: string, input: unknown) =>
+  tool === "Bash" && !!input && typeof input === "object" && (input as Record<string, unknown>).dangerouslyDisableSandbox === true;
+
+/** The least Auto-allow for this exact call. One that names the diary, or leaves the sandbox, opens at none, so the page
+ *  never clicks Allow for it. With the sandbox on, a shell command that stays inside opens at "most": the OS keeps it out of the diary. */
+export const opensAtFor = (tool: string, input: unknown, sandboxed = false): Exclude<AutoAllow, "off"> | null => {
+  if (touchesDiary(input, tool) || asksAppForCode(tool, input)) return null;
+  if (sandboxed && tool === "Bash") return leavesSandbox(tool, input) ? null : "most";
+  return opensAt(tool);
+};
+
+/** The whole decision: run now, or show the card. sandboxed: Hearth runs Bash in the OS sandbox (HEARTH_SANDBOX=on). */
+export const runsWithoutCard = (tool: string, input: Record<string, unknown>, mode: AutoAllow, vault: string, sandboxed = false) => {
+  if (touchesDiary(input, tool)) return false;
+  // The Obsidian app runs outside every wall: code sent to it (obsidian eval, plugins) is Alex's call, every time.
+  if (asksAppForCode(tool, input)) return false;
+  // Leaving the sandbox is the one way a command reaches the diary folder: Alex decides, every time.
+  if (sandboxed && leavesSandbox(tool, input)) return false;
+  return covers(mode, opensAtFor(tool, input, sandboxed)) || autoAllowed(tool, input, vault);
+};

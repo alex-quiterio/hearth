@@ -1,7 +1,7 @@
 // How a tool call reads in the chat: one line of what it touches, and what Claude is doing, in plain words.
 
 export function summarize(tool: string, input: Record<string, unknown>): string {
-  if (tool === "Bash") return String(input.command ?? "");
+  if (tool === "Bash") return `${input.dangerouslyDisableSandbox === true ? "Outside the sandbox: " : ""}${String(input.command ?? "")}`;
   if (tool === "Skill") return String(input.skill ?? input.name ?? "");
   if (typeof input.file_path === "string") return input.file_path;
   if (typeof input.pattern === "string") return input.pattern;

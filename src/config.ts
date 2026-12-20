@@ -40,6 +40,12 @@ export const config = {
   authFile: env.HEARTH_AUTH_FILE ?? join(homedir(), ".config/hearth/auth.json"),
   /** Which vault notes each chat wrote, by session: paths and dates only, outside the repo and the vault. */
   sessionsFile: env.HEARTH_SESSIONS_FILE ?? join(homedir(), ".config/hearth/sessions.json"),
+  /** Run the chat's shell commands in the macOS sandbox, walled off from the diary's folder: HEARTH_SANDBOX=on. */
+  sandbox: {
+    enabled: env.HEARTH_SANDBOX === "on",
+    /** The folder the diary lives in, which sandboxed commands cannot read. */
+    diaryDir: env.HEARTH_DIARY_DIR ?? join(homedir(), "Documents"),
+  },
   /** One line per chat turn (model, time, tokens, tool names, cards, guards), never its words, outside the repo and the vault. */
   runsFile: env.HEARTH_RUNS_FILE ?? join(homedir(), ".config/hearth/runs.jsonl"),
   /** Who Alex set aside from Today, and until when: names and dates only, outside the repo and the vault. */

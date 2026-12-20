@@ -9,6 +9,8 @@ import { activity, summarize } from "./tool-activity";
 import { hearthPrompt } from "./system-prompt";
 import { newTally, runLine, tallyEvent, tallyMessage } from "./run-log";
 import { appendRun } from "./run-log-repository";
+import { sandboxSettings } from "./sandbox";
+import { config } from "../config";
 
 // One Claude Code session per conversation, resumed turn by turn. It loads the user's
 // settings, so every installed buchecha plugin and its skills are there as in the terminal.
@@ -23,7 +25,7 @@ export type ChatEvent =
   | { type: "done"; costUsd: number; isError: boolean; result?: string }
   | { type: "error"; message: string };
 
-export type Turn = { message: string; vault: string; briefing?: string; mcpServers?: Record<string, McpServerConfig>; sessionId?: string; model?: string; autoAllow?: AutoAllow; runId?: string };
+export type Turn = { message: string; vault: string; briefing?: string; sandboxed?: boolean; mcpServers?: Record<string, McpServerConfig>; sessionId?: string; model?: string; autoAllow?: AutoAllow; runId?: string };
 
 // Every turn in flight, by the run id its page sent, so tabs work side by side and Stop ends only its own.
 const runs = new Map<string, AbortController>();
@@ -59,7 +61,7 @@ export function listModels(): Promise<ModelInfo[]> {
 }
 
 /** One turn, streamed as chat events. autoAllow: "most" runs everything without asking except Beeper changes; "all" lets Beeper sends through too. */
-export async function* chat({ message, vault, briefing = "", mcpServers, sessionId, model, autoAllow = "off", runId = crypto.randomUUID() }: Turn): AsyncGenerator<ChatEvent> {
+export async function* chat({ message, vault, briefing = "", sandboxed = config.sandbox.enabled, mcpServers, sessionId, model, autoAllow = "off", runId = crypto.randomUUID() }: Turn): AsyncGenerator<ChatEvent> {
   // Another tab is mid-turn in this conversation: resuming it twice at once would fork it, so wait instead of stopping it.
   if (sessionId && busy.has(sessionId)) {
     yield { type: "error", message: "This conversation is still working in another tab. Wait for it to finish, or start a new conversation here." };
@@ -79,9 +81,9 @@ export async function* chat({ message, vault, briefing = "", mcpServers, session
   };
 
   const canUseTool: CanUseTool = async (tool, input, { signal }) => {
-    if (runsWithoutCard(tool, input, autoAllow, vault)) return { behavior: "allow", updatedInput: input };
+    if (runsWithoutCard(tool, input, autoAllow, vault, sandboxed)) return { behavior: "allow", updatedInput: input };
     const id = crypto.randomUUID();
-    push({ type: "permission", id, tool, summary: summarize(tool, input), opensAt: opensAtFor(tool, input) });
+    push({ type: "permission", id, tool, summary: summarize(tool, input), opensAt: opensAtFor(tool, input, sandboxed) });
     tally = tallyEvent(tally, "card-asked");
     const r = await ask(id, signal);
     tally = tallyEvent(tally, r.behavior === "allow" ? "card-allowed" : "card-denied");
@@ -150,7 +152,8 @@ export async function* chat({ message, vault, briefing = "", mcpServers, session
       hooks,
       mcpServers,
       disallowedTools: ["AskUserQuestion", "EnterPlanMode", "ExitPlanMode"],
-      systemPrompt: { type: "preset", preset: "claude_code", append: hearthPrompt(vault, briefing) },
+      ...(sandboxed ? { sandbox: sandboxSettings({ vault, diaryDir: config.sandbox.diaryDir, writable: [config.attachDir] }) } : {}),
+      systemPrompt: { type: "preset", preset: "claude_code", append: hearthPrompt(vault, briefing, undefined, sandboxed) },
     },
   });
 

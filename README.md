@@ -223,6 +223,17 @@ build a path the diary guard cannot see) and **on** (Beeper sends and scripts go
 Beeper changes still ask). A look-only command that globs outside the vault (`ls ~/D*`) asks in
 every setting but on.
 
+With `HEARTH_SANDBOX=on`, every shell command runs in the macOS sandbox, which cannot read the
+diary's folder (`HEARTH_DIARY_DIR`, `~/Documents` by default) however the path is spelled. Scripts
+that stay inside run unasked under **Beeper asks** again. A command that asks to run outside the
+sandbox always shows the card, labelled "Outside the sandbox", in every setting. Sandboxed commands
+can write in the working folder and the vault, and reach the network only through Claude Code's
+proxy, whose certificate `curl` does not trust. The Obsidian app can run code (`obsidian eval`), so
+its socket stays closed to sandboxed commands: an `obsidian` command runs outside the sandbox only
+when it is the whole command (not piped or chained), and Claude is told so. Whatever the sandbox,
+`obsidian` subcommands that read or write notes run unasked; ones that run code in the app (`eval`,
+`dev:*`, `devtools`, `command`, `plugin:*`, `theme:install`, `template:insert`) always show the card.
+
 When Claude stops on a yes or no question ("send this one?"), it ends the reply with `[[confirm]]`,
 which the page hides, and **Yes** and **No** buttons appear under it. A press sends that word as
 your answer; typing instead takes the buttons away. They answer Claude, not the card: a Beeper
