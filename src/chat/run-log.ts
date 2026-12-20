@@ -13,6 +13,8 @@ export type RunLine = {
   model: string | null;
   /** A follow-up in an existing conversation. */
   resumed: boolean;
+  /** Started on a prewarmed spare process instead of a cold one. */
+  warm: boolean;
   autoAllow: string;
   ms: number;
   /** Time to the first token, as the SDK measured it; null when it did not say. */
@@ -41,6 +43,7 @@ export type Tally = {
   run: string;
   session: string | null;
   resumed: boolean;
+  warm: boolean;
   autoAllow: string;
   briefing: { chars: number; hash: string };
   model: string | null;
@@ -75,6 +78,7 @@ export function newTally(o: { run: string; sessionId?: string; autoAllow: string
     run: o.run,
     session: o.sessionId ?? null,
     resumed: !!o.sessionId,
+    warm: false,
     autoAllow: o.autoAllow,
     briefing: { chars: o.briefing.length, hash: fingerprint(o.briefing) },
     model: null,
@@ -154,6 +158,7 @@ export function runLine(t: Tally, nowMs: number, end?: { stopped?: boolean; erro
     run: t.run,
     model: t.model,
     resumed: t.resumed,
+    warm: t.warm,
     autoAllow: t.autoAllow,
     ms: Math.max(0, nowMs - t.startMs),
     ttftMs: r?.ttftMs ?? null,

@@ -10,6 +10,8 @@ import { startNudger } from "./nudge/nudger";
 import { sweepAttachments } from "./attachments/attachments";
 import { loadAuth, AUTH_FILE } from "./access/auth";
 import { routes } from "./http/routes";
+import { startSpares } from "./chat/spare";
+import { hearthTools } from "./chat/hearth-tools";
 
 // The composition root: find the vault, wire the adapters to the application, serve.
 
@@ -21,6 +23,9 @@ sweepAttachments();
 setInterval(sweepAttachments, 3600 * 1000);
 
 const hasPassword = await loadAuth();
+
+// A Claude Code process started ahead of time, so a new conversation's first reply comes sooner.
+if (config.prewarm) startSpares({ vault: vault.root, sandboxed: config.sandbox.enabled, mcpServers: () => ({ hearth: hearthTools(vault) }) });
 
 const presence = presenceStore();
 const url = `http://127.0.0.1:${config.server.port}`;

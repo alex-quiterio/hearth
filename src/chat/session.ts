@@ -1,15 +1,11 @@
-import { query, type CanUseTool, type HookCallbackMatcher, type HookEvent, type McpServerConfig, type ModelInfo, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
-import { opensAtFor, runsWithoutCard, type AutoAllow } from "./permission-policy";
-import { frontmatterProblem, touchesDiary, vaultNoteWritten } from "./guards";
-import { noteOpen, noteTouched } from "./session-record-repository";
-import { toolWrites } from "./hearth-tools";
-import { join } from "node:path";
-import { ask } from "./permission-bridge";
+import { query, type McpServerConfig, type ModelInfo, type Query, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import { type AutoAllow } from "./permission-policy";
 import { activity, summarize } from "./tool-activity";
 import { hearthPrompt } from "./system-prompt";
-import { newTally, runLine, tallyEvent, tallyMessage } from "./run-log";
+import { newTally, runLine, tallyMessage } from "./run-log";
 import { appendRun } from "./run-log-repository";
-import { sandboxSettings } from "./sandbox";
+import { sharedOptions, type TurnCtx } from "./harness";
+import { claimSpare } from "./spare";
 import { config } from "../config";
 
 // One Claude Code session per conversation, resumed turn by turn. It loads the user's
@@ -73,96 +69,39 @@ export async function* chat({ message, vault, briefing = "", sandboxed = config.
   if (held) busy.set(held, runId);
   const queue: ChatEvent[] = [];
   let wake: (() => void) | null = null;
-  // The run log's tally for this turn: counts and names only, written as one line when the turn ends.
-  let tally = newTally({ run: runId, sessionId, autoAllow, briefing, nowMs: Date.now() });
   const push = (e: ChatEvent) => {
     queue.push(e);
     wake?.();
   };
+  // The turn the harness's rules serve; ctx.tally is the run log's count for it, written as one line when the turn ends.
+  const ctx: TurnCtx = { vault, autoAllow, sandboxed, push, tally: newTally({ run: runId, sessionId, autoAllow, briefing, nowMs: Date.now() }) };
+  const append = hearthPrompt(vault, briefing, undefined, sandboxed);
+  const cwd = process.cwd();
 
-  const canUseTool: CanUseTool = async (tool, input, { signal }) => {
-    if (runsWithoutCard(tool, input, autoAllow, vault, sandboxed)) return { behavior: "allow", updatedInput: input };
-    const id = crypto.randomUUID();
-    push({ type: "permission", id, tool, summary: summarize(tool, input), opensAt: opensAtFor(tool, input, sandboxed) });
-    tally = tallyEvent(tally, "card-asked");
-    const r = await ask(id, signal);
-    tally = tallyEvent(tally, r.behavior === "allow" ? "card-allowed" : "card-denied");
-    return r.behavior === "allow" ? { ...r, updatedInput: input } : r;
-  };
-
-  // The harness's own rules. Before a tool runs: a call that could reach the diary (names it, its folder, or searches all of home) goes to the card even when
-  // Claude Code's settings would allow it unasked (python3 - is allowed there). After a vault note is
-  // written: its frontmatter must still parse, or Claude hears why at once and fixes it in the same turn.
-  const hooks: Partial<Record<HookEvent, HookCallbackMatcher[]>> = {
-    PreToolUse: [
-      {
-        hooks: [
-          async (h) => {
-            if (h.hook_event_name !== "PreToolUse" || !touchesDiary(h.tool_input, h.tool_name)) return {};
-            tally = tallyEvent(tally, "guard-diary");
-            return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: "The diary is read only with Alex's consent, every time." } };
-          },
-        ],
+  // A new conversation starts on the prewarmed spare when there is one; a follow-up, or no spare, starts cold.
+  const warm = !sessionId && config.prewarm ? await claimSpare({ prompt: message, cwd, model, append, ctx, signal: abort.signal }) : null;
+  ctx.tally = { ...ctx.tally, warm: !!warm };
+  const q: Query =
+    warm ??
+    query({
+      prompt: message,
+      options: {
+        ...sharedOptions(vault, sandboxed, () => ctx),
+        cwd,
+        resume: sessionId,
+        model,
+        abortController: abort,
+        mcpServers,
+        systemPrompt: { type: "preset", preset: "claude_code", append },
       },
-    ],
-    PostToolUse: [
-      {
-        matcher: "Edit|Write|MultiEdit",
-        hooks: [
-          async (h) => {
-            if (h.hook_event_name !== "PostToolUse") return {};
-            const path = vaultNoteWritten(h.tool_name, h.tool_input, vault);
-            const file = path && Bun.file(path);
-            if (!file || !(await file.exists())) return {};
-            void noteTouched(h.session_id, vault, path);
-            const problem = frontmatterProblem(await file.text());
-            if (problem) tally = tallyEvent(tally, "guard-frontmatter");
-            return problem
-              ? { decision: "block", reason: `${path} no longer parses, so Hearth cannot read it: ${problem}. Fix the frontmatter now (a value must not start with a quote unless the whole value is quoted), then check it parses.` }
-              : {};
-          },
-        ],
-      },
-      {
-        // Hearth's own tools write too; the record should show it like any note write.
-        matcher: "mcp__hearth__.*",
-        hooks: [
-          async (h) => {
-            if (h.hook_event_name !== "PostToolUse") return {};
-            const wrote = toolWrites(h.tool_name, h.tool_response);
-            if (wrote) void noteTouched(h.session_id, vault, join(vault, wrote));
-            if (h.tool_name === "mcp__hearth__hearth_left_open") void noteOpen(h.session_id, String((h.tool_input as { open?: unknown })?.open ?? ""));
-            return {};
-          },
-        ],
-      },
-    ],
-  };
-
-  const q = query({
-    prompt: message,
-    options: {
-      cwd: process.cwd(),
-      resume: sessionId,
-      model,
-      abortController: abort,
-      includePartialMessages: true,
-      permissionMode: "default",
-      canUseTool,
-      hooks,
-      mcpServers,
-      disallowedTools: ["AskUserQuestion", "EnterPlanMode", "ExitPlanMode"],
-      ...(sandboxed ? { sandbox: sandboxSettings({ vault, diaryDir: config.sandbox.diaryDir, writable: [config.attachDir] }) } : {}),
-      systemPrompt: { type: "preset", preset: "claude_code", append: hearthPrompt(vault, briefing, undefined, sandboxed) },
-    },
-  });
+    });
 
   // Drain the SDK stream into the queue so permission prompts (raised mid-stream) interleave in order.
   const pump = (async () => {
     let end: { stopped?: boolean; error?: string } | undefined;
     try {
       for await (const m of q) {
-        tally = tallyMessage(tally, m);
+        ctx.tally = tallyMessage(ctx.tally, m);
         if (m.type === "system" && m.subtype === "init") {
           if (!held) busy.set((held = m.session_id), runId);
           push({ type: "session", sessionId: m.session_id });
@@ -191,7 +130,7 @@ export async function* chat({ message, vault, briefing = "", sandboxed = config.
       end = abort.signal.aborted ? { stopped: true } : { error: (e as Error).message };
       push(abort.signal.aborted ? { type: "status", text: "stopped" } : { type: "error", message: (e as Error).message });
     } finally {
-      void appendRun(runLine(tally, Date.now(), end ?? (abort.signal.aborted ? { stopped: true } : undefined)));
+      void appendRun(runLine(ctx.tally, Date.now(), end ?? (abort.signal.aborted ? { stopped: true } : undefined)));
       push({ type: "status", text: "__end__" });
     }
   })();

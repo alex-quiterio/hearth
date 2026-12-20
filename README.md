@@ -58,6 +58,12 @@ pandora vault ──read──▶ hearth (Bun server) ──▶ browser dashboar
   through the Agent SDK with your user settings, so every installed buchecha plugin is
   there. A button sends `/kin:tend`; a follow-up resumes the same session. It uses your
   Claude Code login and its usage limits, not an API key.
+- **A new conversation starts on a process already running.** Hearth keeps one Claude Code
+  process started ahead of time (the Agent SDK's `prewarm`, alpha; about 250 MB while it waits),
+  so the first reply skips start-up, plugins and MCP handshakes: about half the wait on a short
+  turn. A follow-up resumes its session the usual way. The spare is replaced every 20 minutes so
+  new skills reach it, and any claim that fails starts the turn the usual way. The run log marks
+  each turn `warm` or not. `HEARTH_PREWARM=off` turns it off.
 - **The chat starts warm.** Every message carries a briefing read fresh from the vault: its
   root `CLAUDE.md`, the principles note (`4 - Archive/kin/Principles.md`), and who is
   pinned and watched and what is on the Now list today (watch and Now entries past their

@@ -62,6 +62,7 @@ describe("the run log", () => {
       outcome: "success",
     });
     expect(line.error).toBeUndefined();
+    expect(line.warm).toBe(false);
   });
 
   test("never carries the words: not the message, the briefing, tool inputs or paths", () => {
