@@ -286,9 +286,29 @@ YAML. They run without a card, like any vault note write.
 | `hearth_holders` | who holds Alex now, recomputed on every call from Held lines and who reached first on Beeper (`kin/holders.ts`); the same reading rides in every chat briefing |
 
 Each change is checked first (a name must be on the Kin map, a date real and within a year, a
-panel one Hearth knows), rewrites only that key in Hearth.md, bumps `updated:` and adds one line
+panel one Hearth knows; a first name only one person on the map has, like "Tom", means that person,
+and one two people share gets both names back so the chat can ask), rewrites only that key in Hearth.md, bumps `updated:` and adds one line
 under `## Changes`. `hearth/hearth-edit.ts` reads the result back before writing and refuses
 any edit that would change anything else in the note. Only `actions` is still edited by hand.
+
+## Behaviour tests
+
+`bun run eval` checks what the chat *does*, not what it says. Each scenario sends one message to a
+demo Hearth on a fresh copy of the made-up fixture vault, then grades the state it left: someone set
+aside for about a week after "not this week about Rui", a promise due the coming Friday after "by
+Friday", Ana marked tended (and not held) after a call, a late promise still open after "busy week",
+nothing at all changed after a question about soup (`evals/scenarios.ts`). Every card is denied.
+The graders have their own unit tests (`test/eval-graders.test.ts`).
+
+```bash
+bun run eval                     # every scenario once, about 2 dollars of usage
+bun run eval --repeat=3          # the model is not deterministic: a pass rate means more
+bun run eval --only=held --verbose
+```
+
+Results are appended to `~/.config/hearth/evals.jsonl`. Run it before and after changing the
+system prompt, a Hearth tool, a skill or the model. Run it with Homebrew's Bun or another one new
+enough for `Bun.YAML`; it stops with a message on an older one.
 
 ## Login
 
