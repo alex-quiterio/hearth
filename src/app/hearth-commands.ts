@@ -41,6 +41,11 @@ export async function changeHearth(vault: WritableVault, edit: HearthEdit, chang
     if (!person) throw new Error(`${edit.name} is not on the Kin map; use their name as the map writes it`);
     checked = { ...edit, name: person.name };
   }
+  // Unwatching or unpinning "Tom" means the Tom on the map; someone no longer on it is matched as written.
+  if (edit.op === "unwatch" || edit.op === "unpin") {
+    const person = await findPerson(vault, edit.name).catch(() => null);
+    if (person) checked = { ...edit, name: person.name };
+  }
   // A promise may be to anyone; when they are on the Kin map, their name is written as the map writes it.
   if (edit.op === "promise" && edit.to?.trim()) {
     const person = await findPerson(vault, edit.to.trim());

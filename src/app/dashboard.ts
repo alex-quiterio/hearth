@@ -3,7 +3,7 @@ import { addDays, today as todayIs, type IsoDate } from "../shared/dates";
 import { md } from "../shared/markdown";
 import { PATHS, noteName } from "../vault/layout";
 import type { Vault } from "../vault/vault";
-import { everyone, woes } from "../kin/kin-map";
+import { everyone, matchPerson, woes } from "../kin/kin-map";
 import { identity, type KinIdentity, type Person } from "../kin/person";
 import { loadKinMap } from "../kin/kin-map-repository";
 import { draftsSince, lastThread, draftsOf, type Conversation, type Draft } from "../conversations/thread";
@@ -57,8 +57,13 @@ export const beeperPulse = async (vault: Vault) =>
 export const kinIdentities = async (vault: Vault) => everyone(await loadKinMap(vault)).map(identity);
 
 /** A kin map person by name, or undefined. */
-export const findPerson = async (vault: Vault, name: string) =>
-  everyone(await loadKinMap(vault)).find((p) => p.name === name.normalize("NFC"));
+/** The person a name means on the Kin map (exactly, or the only one with that first name), or null. Several
+ *  people with that first name: an error naming them, so the chat can ask Alex which. */
+export async function findPerson(vault: Vault, name: string) {
+  const m = matchPerson(everyone(await loadKinMap(vault)), name);
+  if (m && "several" in m) throw new Error(`${name} could be ${m.several.join(" or ")}; use the full name as the Kin map writes it`);
+  return m?.person ?? null;
+}
 
 /** Every draft still waiting to go out, newest first, from the last month. */
 export const draftsWaiting = async (vault: Vault, today = todayIs()): Promise<Draft[]> =>
