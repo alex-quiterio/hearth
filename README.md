@@ -253,6 +253,13 @@ which the page hides, and **Yes** and **No** buttons appear under it. A press se
 your answer; typing instead takes the buttons away. They answer Claude, not the card: a Beeper
 send that follows still asks unless Auto-allow is on.
 
+Claude Code keeps a note of servers that "need sign-in" (`~/.claude/mcp-needs-auth-cache.json`)
+and skips them while they are on it, even when the saved sign-in works. Before a chat starts,
+Hearth drops Beeper's line from that note (`chat/sign-in-flag.ts`), so the chat tries the saved
+sign-in; one that is really gone is flagged again on that try. Hearth never reads the sign-in
+itself. The chat is told to try Beeper once before saying anything about signing in, and to say
+so only once.
+
 Two rules are kept by the harness itself, as hooks on the session (`chat/guards.ts`), so they
 hold even when Claude forgets them:
 

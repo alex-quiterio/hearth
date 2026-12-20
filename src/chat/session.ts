@@ -6,6 +6,7 @@ import { newTally, runLine, tallyMessage } from "./run-log";
 import { appendRun, previousTotal, spentToday } from "./run-log-repository";
 import { sharedOptions, type TurnCtx } from "./harness";
 import { claimSpare } from "./spare";
+import { clearSignInFlag } from "./sign-in-flag-repository";
 import { config } from "../config";
 
 // One Claude Code session per conversation, resumed turn by turn. It loads the user's
@@ -95,6 +96,8 @@ export async function* chat({ message, vault, briefing = "", sandboxed = config.
   // A new conversation starts on the prewarmed spare when there is one; a follow-up, or no spare, starts cold.
   const warm = !sessionId && config.prewarm ? await claimSpare({ prompt: message, cwd, model, append, ctx, signal: abort.signal }) : null;
   ctx.tally = { ...ctx.tally, warm: !!warm };
+  // A cold start reads Claude Code's "needs sign-in" note: a stale Beeper flag there would keep this turn from trying Beeper at all.
+  if (!warm && config.beeper.enabled()) await clearSignInFlag();
   const q: Query =
     warm ??
     query({

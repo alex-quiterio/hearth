@@ -1,5 +1,7 @@
 import { prewarm, type McpServerConfig, type Query, type SpareProcess } from "@anthropic-ai/claude-agent-sdk";
+import { config } from "../config";
 import { sharedOptions, type TurnCtx } from "./harness";
+import { clearSignInFlag } from "./sign-in-flag-repository";
 
 // One Claude Code process started ahead of time (the SDK's prewarm, alpha), so a new conversation skips
 // the start-up: process, plugins, skills, MCP handshakes. Only a new conversation can claim it: a follow-up
@@ -35,6 +37,7 @@ function refill() {
   const s = setup;
   starting = (async () => {
     const slot: Parked["slot"] = { ctx: null };
+    if (config.beeper.enabled()) await clearSignInFlag();
     // A parked spare lives in its own folder; the claim moves it to Hearth's.
     const spare = await prewarm({
       options: {

@@ -29,6 +29,8 @@ export const config = {
     db: env.HEARTH_BEEPER_DB ?? join(homedir(), "Library/Application Support/BeeperTexts/index.db"),
     enabled: () => process.env.HEARTH_BEEPER !== "off",
   },
+  /** Claude Code's own note of MCP servers that "need sign-in". Hearth drops Beeper's line from it before a chat starts. */
+  signInFlagsFile: env.HEARTH_SIGN_IN_FLAGS_FILE ?? join(env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"), "mcp-needs-auth-cache.json"),
   pluginsDir: env.HEARTH_PLUGINS_DIR ?? join(homedir(), "code/alex-quiterio/buchecha/plugins"),
   nudge: {
     /** The daily notification to come and reflect; HEARTH_NUDGE=off turns it off. */
