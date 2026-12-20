@@ -97,6 +97,8 @@ export function harness(get: () => TurnCtx | null): { canUseTool: CanUseTool; ho
 export const sharedOptions = (vault: string, sandboxed: boolean, get: () => TurnCtx | null): Options => ({
   includePartialMessages: true,
   permissionMode: "default",
+  // A turn that runs away (a loop of tool calls, a huge read) stops here instead of spending the week's usage.
+  ...(config.budget.turnUsd > 0 ? { maxBudgetUsd: config.budget.turnUsd } : {}),
   disallowedTools: DISALLOWED,
   ...harness(get),
   ...(sandboxed ? { sandbox: sandboxSettings({ vault, diaryDir: config.sandbox.diaryDir, writable: [config.attachDir] }) } : {}),

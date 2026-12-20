@@ -21,8 +21,10 @@ export type RunLine = {
   ttftMs: number | null;
   /** Model round-trips inside this turn. */
   steps: number;
-  /** The SDK's running total for the whole conversation, not this turn: subtract the session's previous line for the turn's cost. */
+  /** The SDK's running total for the whole conversation, not this turn. */
   costTotalUsd: number | null;
+  /** This turn's own cost: the running total less the conversation's previous one. Null when the previous one is not known. */
+  costUsd: number | null;
   /** This turn's main loop, in tokens. */
   tokens: { input: number; output: number; cacheRead: number; cacheWrite: number };
   /** Size and fingerprint of this turn's briefing: a changed hash between two turns of one session means the system prompt changed. */
@@ -50,6 +52,8 @@ export type Tally = {
   tools: Record<string, number>;
   cards: { asked: number; allowed: number; denied: number };
   guards: { diary: number; frontmatter: number };
+  /** The conversation's running total before this turn, from its last line; null for a follow-up whose last line is not known. */
+  prevTotal: number | null;
   result: null | {
     subtype: string;
     isError: boolean;
@@ -71,7 +75,7 @@ export function fingerprint(text: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
-export function newTally(o: { run: string; sessionId?: string; autoAllow: string; briefing: string; nowMs: number }): Tally {
+export function newTally(o: { run: string; sessionId?: string; autoAllow: string; briefing: string; nowMs: number; prevTotal?: number | null }): Tally {
   return {
     at: new Date(o.nowMs).toISOString(),
     startMs: o.nowMs,
@@ -85,6 +89,8 @@ export function newTally(o: { run: string; sessionId?: string; autoAllow: string
     tools: {},
     cards: { asked: 0, allowed: 0, denied: 0 },
     guards: { diary: 0, frontmatter: 0 },
+    // A new conversation starts from nothing.
+    prevTotal: o.sessionId ? (o.prevTotal ?? null) : 0,
     result: null,
   };
 }
@@ -144,6 +150,19 @@ export function tallyEvent(t: Tally, e: HarnessEvent): Tally {
   }
 }
 
+const round = (n: number) => Math.round(n * 1e6) / 1e6;
+
+/** The conversation's running total on its last line, or null when it has none. Lines in the order they were written. */
+export function lastTotal(lines: Pick<RunLine, "session" | "costTotalUsd">[], session: string): number | null {
+  for (let i = lines.length - 1; i >= 0; i--) if (lines[i]!.session === session && typeof lines[i]!.costTotalUsd === "number") return lines[i]!.costTotalUsd;
+  return null;
+}
+
+/** What turns cost on one local day, summed from their own costs. dayOf turns an ISO time into the local YYYY-MM-DD. */
+export function spentOn(lines: Pick<RunLine, "at" | "costUsd">[], day: string, dayOf: (at: string) => string): number {
+  return round(lines.reduce((sum, l) => sum + (typeof l.costUsd === "number" && dayOf(l.at) === day ? l.costUsd : 0), 0));
+}
+
 /** Only the kind of an error: a status code or the first few words, never long enough to carry a message's text. */
 export const errorKind = (message: string) => message.replace(/\s+/g, " ").trim().slice(0, 120);
 
@@ -164,6 +183,7 @@ export function runLine(t: Tally, nowMs: number, end?: { stopped?: boolean; erro
     ttftMs: r?.ttftMs ?? null,
     steps: r?.steps ?? 0,
     costTotalUsd: r ? r.costTotalUsd : null,
+    costUsd: r && t.prevTotal !== null ? Math.max(0, round(r.costTotalUsd - t.prevTotal)) : null,
     tokens: r?.tokens ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     briefing: t.briefing,
     tools: t.tools,

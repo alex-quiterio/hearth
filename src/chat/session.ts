@@ -3,7 +3,7 @@ import { type AutoAllow } from "./permission-policy";
 import { activity, summarize } from "./tool-activity";
 import { hearthPrompt } from "./system-prompt";
 import { newTally, runLine, tallyMessage } from "./run-log";
-import { appendRun } from "./run-log-repository";
+import { appendRun, previousTotal, spentToday } from "./run-log-repository";
 import { sharedOptions, type TurnCtx } from "./harness";
 import { claimSpare } from "./spare";
 import { config } from "../config";
@@ -56,11 +56,25 @@ export function listModels(): Promise<ModelInfo[]> {
   return models;
 }
 
+/** How a turn that did not finish reads in the chat, or undefined when it finished. */
+export function endWords(subtype: string): string | undefined {
+  if (subtype === "success") return undefined;
+  if (subtype === "error_max_budget_usd")
+    return `This turn reached its budget (${config.budget.turnUsd} dollars) and stopped. Ask it to carry on, or raise HEARTH_TURN_BUDGET_USD.`;
+  if (subtype === "error_max_turns") return "This turn took too many steps and stopped. Ask it to carry on.";
+  return subtype;
+}
+
 /** One turn, streamed as chat events. autoAllow: "most" runs everything without asking except Beeper changes; "all" lets Beeper sends through too. */
 export async function* chat({ message, vault, briefing = "", sandboxed = config.sandbox.enabled, mcpServers, sessionId, model, autoAllow = "off", runId = crypto.randomUUID() }: Turn): AsyncGenerator<ChatEvent> {
   // Another tab is mid-turn in this conversation: resuming it twice at once would fork it, so wait instead of stopping it.
   if (sessionId && busy.has(sessionId)) {
     yield { type: "error", message: "This conversation is still working in another tab. Wait for it to finish, or start a new conversation here." };
+    return;
+  }
+  // Past the day's budget, no new turn starts: the log of what turns cost is the ledger.
+  if (config.budget.dayUsd !== null && (await spentToday()) >= config.budget.dayUsd) {
+    yield { type: "error", message: `Today's Hearth budget ($${config.budget.dayUsd}) is spent. It opens again tomorrow, or raise HEARTH_DAY_BUDGET_USD.` };
     return;
   }
   const abort = new AbortController();
@@ -74,7 +88,7 @@ export async function* chat({ message, vault, briefing = "", sandboxed = config.
     wake?.();
   };
   // The turn the harness's rules serve; ctx.tally is the run log's count for it, written as one line when the turn ends.
-  const ctx: TurnCtx = { vault, autoAllow, sandboxed, push, tally: newTally({ run: runId, sessionId, autoAllow, briefing, nowMs: Date.now() }) };
+  const ctx: TurnCtx = { vault, autoAllow, sandboxed, push, tally: newTally({ run: runId, sessionId, autoAllow, briefing, nowMs: Date.now(), prevTotal: sessionId ? await previousTotal(sessionId) : 0 }) };
   const append = hearthPrompt(vault, briefing, undefined, sandboxed);
   const cwd = process.cwd();
 
@@ -123,10 +137,12 @@ export async function* chat({ message, vault, briefing = "", sandboxed = config.
               push({ type: "activity", text: activity(b.name, b.input ?? {}) });
             }
         } else if (m.type === "result") {
-          push({ type: "done", costUsd: m.total_cost_usd, isError: m.is_error, result: m.subtype === "success" ? undefined : m.subtype });
+          push({ type: "done", costUsd: m.total_cost_usd, isError: m.is_error || m.subtype !== "success", result: endWords(m.subtype) });
         }
       }
     } catch (e) {
+      // The SDK throws once more after an error result (a budget or step limit); that result already told the page and the log why.
+      if (ctx.tally.result && !abort.signal.aborted) return;
       end = abort.signal.aborted ? { stopped: true } : { error: (e as Error).message };
       push(abort.signal.aborted ? { type: "status", text: "stopped" } : { type: "error", message: (e as Error).message });
     } finally {

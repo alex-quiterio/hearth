@@ -58,6 +58,11 @@ pandora vault ──read──▶ hearth (Bun server) ──▶ browser dashboar
   through the Agent SDK with your user settings, so every installed buchecha plugin is
   there. A button sends `/kin:tend`; a follow-up resumes the same session. It uses your
   Claude Code login and its usage limits, not an API key.
+- **Every turn has a budget.** A turn stops once it has spent `HEARTH_TURN_BUDGET_USD` (5 dollars
+  by default, the SDK's estimate, checked between steps), and the chat says so. With
+  `HEARTH_DAY_BUDGET_USD` set, new turns are refused for the rest of the day once that much is spent.
+  The run log is the ledger: each line keeps the turn's own cost (`costUsd`) beside the
+  conversation's running total.
 - **A new conversation starts on a process already running.** Hearth keeps one Claude Code
   process started ahead of time (the Agent SDK's `prewarm`, alpha; about 250 MB while it waits),
   so the first reply skips start-up, plugins and MCP handshakes: about half the wait on a short

@@ -40,6 +40,12 @@ export const config = {
   authFile: env.HEARTH_AUTH_FILE ?? join(homedir(), ".config/hearth/auth.json"),
   /** Which vault notes each chat wrote, by session: paths and dates only, outside the repo and the vault. */
   sessionsFile: env.HEARTH_SESSIONS_FILE ?? join(homedir(), ".config/hearth/sessions.json"),
+  budget: {
+    /** The most one turn may spend, in dollars (the SDK's estimate); the turn stops there. */
+    turnUsd: Number(env.HEARTH_TURN_BUDGET_USD ?? 5),
+    /** The most a day of turns may spend; past it new turns are refused until tomorrow. Unset: no daily cap. */
+    dayUsd: env.HEARTH_DAY_BUDGET_USD ? Number(env.HEARTH_DAY_BUDGET_USD) : null,
+  },
   /** Keep one Claude Code process started ahead of time, so a new conversation's first reply comes sooner: HEARTH_PREWARM=off to stop. */
   prewarm: env.HEARTH_PREWARM !== "off",
   /** Run the chat's shell commands in the macOS sandbox, walled off from the diary's folder: HEARTH_SANDBOX=on. */
