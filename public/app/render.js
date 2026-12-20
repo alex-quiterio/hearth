@@ -29,7 +29,7 @@ function render() {
   // nothing on the screen should ask for what isn't there.
   const empty = capacity() === "none";
   const rest = config.panels.filter((p) => byPanel[p] && !(empty && (p === "focus" || p === "weak-points"))).map((p) => byPanel[p]());
-  $("#sections").innerHTML = [todaySection(), cameSection(), kinEmberSection(), empty ? "" : wateringSection(), forecastSection("kin"), empty ? "" : draftsSection(), birthdaysSection(), ...rest, journalSection()].join("");
+  $("#sections").innerHTML = [empty ? "" : nightSection(), todaySection(), cameSection(), kinEmberSection(), empty ? "" : wateringSection(), forecastSection("kin"), empty ? "" : draftsSection(), birthdaysSection(), ...rest, journalSection()].join("");
   $("#innerScreen").innerHTML = innerScreen();
   settleTome();
   showScreen();

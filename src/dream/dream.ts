@@ -122,7 +122,45 @@ export function settleProposal(note: string, piece: string, taken: boolean): str
   return lines.join("\n");
 }
 
-/** The briefing's lines for the latest dream's open proposals, or "" when none. */
-export const dreamLines = (d: { day: IsoDate; proposals: string[] } | null) =>
-  d?.proposals.length ? `From the night of ${d.day}:\n${d.proposals.map((p) => p.replace(/^- \[ \]\s*/, "- ")).join("\n")}` : "";
+/** The briefing's lines for the recent dreams' open proposals, newest night first, or "" when none. */
+export const dreamLines = (nights: { day: IsoDate; proposals: string[] }[] | null) =>
+  (nights ?? [])
+    .filter((d) => d.proposals.length)
+    .map((d) => `From the night of ${d.day}:\n${d.proposals.map((p) => p.replace(/^- \[ \]\s*/, "- ")).join("\n")}`)
+    .join("\n\n");
 
+export type ProposalState = "open" | "taken" | "declined";
+export type Proposal = { line: number; state: ProposalState; kind: string; change: string; evidence: string };
+
+const PROPOSAL = /^\s*- \[([ x-])\]\s*(?:\*\*([^*]+)\*\*\s*·\s*)?(.*)$/;
+
+/** Every proposal under ## Proposals, whatever its state, with its line in the note so it can be ticked. */
+export function proposals(note: string): Proposal[] {
+  const lines = note.split("\n");
+  const at = lines.findIndex((l) => /^## Proposals\s*$/.test(l));
+  if (at < 0) return [];
+  const out: Proposal[] = [];
+  for (let i = at + 1; i < lines.length && !/^## /.test(lines[i]!); i++) {
+    const m = lines[i]!.match(PROPOSAL);
+    if (!m) continue;
+    const [change, evidence = ""] = m[3]!.split(/\s*·\s*evidence:\s*/i);
+    out.push({ line: i, state: m[1] === "x" ? "taken" : m[1] === "-" ? "declined" : "open", kind: (m[2] ?? "").trim(), change: change!.trim(), evidence: evidence.trim() });
+  }
+  return out;
+}
+
+/** Tick the proposal on this line of the note, refusing if it is not an open proposal any more. */
+export function settleAt(note: string, line: number, taken: boolean): string {
+  const p = proposals(note).find((x) => x.line === line);
+  if (!p) throw new Error("that line is not a proposal");
+  if (p.state !== "open") throw new Error(`that proposal is already ${p.state}`);
+  const lines = note.split("\n");
+  lines[line] = lines[line]!.replace("- [ ]", taken ? "- [x]" : "- [-]");
+  return lines.join("\n");
+}
+
+/** The "What I noticed" bullets of a dream note. */
+export function noticed(note: string): string[] {
+  const m = note.match(/^## What I noticed\s*\n([\s\S]*?)(?=^## |(?![\s\S]))/m);
+  return (m?.[1] ?? "").split("\n").filter((l) => /^\s*[-*]\s+/.test(l)).map((l) => l.replace(/^\s*[-*]\s+/, "").trim());
+}

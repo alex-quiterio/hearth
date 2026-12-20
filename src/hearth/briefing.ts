@@ -20,7 +20,7 @@ export type BriefingSources = {
   lately?: string;
   /** Today's first few people, from Hearth's own ranking (garden/today.ts todayLines). */
   reach?: string;
-  /** Hearth's latest dream's open proposals, from dreamLines. */
+  /** The recent dreams' open proposals, from dreamLines. */
   dreamed?: string;
   /** This morning's prep page, from morningBriefing. */
   morning?: string;

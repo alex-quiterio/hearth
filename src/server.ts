@@ -13,7 +13,7 @@ import { routes } from "./http/routes";
 import { startSpares } from "./chat/spare";
 import { hearthTools } from "./chat/hearth-tools";
 import { startDaily } from "./app/daily";
-import { dream, dreamFile } from "./dream/dream-repository";
+import { dreamFile, dreamMissed } from "./dream/dream-repository";
 import { morningFile, prepareMorning } from "./morning/morning-repository";
 import { addDays, today as todayIs } from "./shared/dates";
 
@@ -32,17 +32,18 @@ const hasPassword = await loadAuth();
 if (config.prewarm) startSpares({ vault: vault.root, sandboxed: config.sandbox.enabled, mcpServers: () => ({ hearth: hearthTools(vault) }) });
 
 // Hearth's night: once a day, proposals from the day before, which change nothing until Alex agrees.
-const yesterday = () => addDays(todayIs(), -1);
 if (config.dream.enabled)
   startDaily({
     name: "dream",
     at: config.dream.at,
-    done: () => Bun.file(dreamFile(yesterday())).exists(),
-    run: async () => {
-      const o = await dream(vault, yesterday());
-      return `${o.day}: ${o.skipped ?? `${o.proposals} proposals from ${o.chats} chats, about ${o.costUsd?.toFixed(2) ?? "?"} dollars`}`;
-    },
+    done: () => Bun.file(dreamFile(addDays(todayIs(), -1))).exists(),
+    // Yesterday, and any day before it Hearth was off for.
+    run: async () =>
+      (await dreamMissed(vault))
+        .map((o) => `${o.day}: ${o.skipped ?? `${o.proposals} proposals from ${o.chats} chats, about ${o.costUsd?.toFixed(2) ?? "?"} dollars`}`)
+        .join("; ") || "nothing missed",
   });
+
 // Hearth's morning: a prep page before the day, drafts only, sent nowhere.
 if (config.morning.enabled)
   startDaily({

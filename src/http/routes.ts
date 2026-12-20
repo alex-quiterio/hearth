@@ -1,6 +1,7 @@
 import { morningToday } from "../morning/morning-repository";
 import { morningBriefing } from "../morning/morning";
-import { latestDream } from "../dream/dream-repository";
+import { recentDreams, settleDreamAt } from "../dream/dream-repository";
+import { nightView } from "../app/night";
 import { dreamLines } from "../dream/dream";
 import { join } from "node:path";
 import { config } from "../config";
@@ -107,7 +108,8 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
       // The page says "seen" only when it is open and in front; a reload in a background tab is not a visit.
       const now = Date.now();
       const away = visit && new URL(req.url).searchParams.has("seen") ? awayDays(await visit(now), now) : 0;
-      return Response.json({ ...(await dashboard(vault)), auth: hasPassword, lockAfter: config.server.lockAfter, local: onThisMac(req), beeper: beeperOn(), away, refresh: away >= AWAY_DAYS });
+      const [d, night] = await Promise.all([dashboard(vault), nightView().catch(() => ({ morning: null, nights: [] }))]);
+      return Response.json({ ...d, night, auth: hasPassword, lockAfter: config.server.lockAfter, local: onThisMac(req), beeper: beeperOn(), away, refresh: away >= AWAY_DAYS });
     },
     "/api/menu": async () => Response.json(await menu()),
     // One note from "Lately thought and made", read only, for the page that opens in its own window.
@@ -157,7 +159,7 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
         const turn = {
           message,
           vault: vault.root,
-          briefing: await Promise.all([latelyFor(text(sessionId)), todayPicks(vault).catch(() => []), holdersBriefing(vault).catch(() => ""), latestDream().catch(() => null), morningToday().catch(() => null)])
+          briefing: await Promise.all([latelyFor(text(sessionId)), todayPicks(vault).catch(() => []), holdersBriefing(vault).catch(() => ""), recentDreams().catch(() => []), morningToday().catch(() => null)])
             .then(([lately, picks, held, dreamt, page]) => loadBriefing(vault, { lately, reach: todayLines(picks), held, dreamed: dreamLines(dreamt), morning: morningBriefing(page) }))
             .catch(() => ""),
           mcpServers: { hearth: hearthTools(vault) },
@@ -218,6 +220,18 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
       },
     },
 
+    // Decline (or mark taken) one of the night's proposals from the page. Taking one goes through the chat, which applies it first.
+    "/api/night/settle": {
+      POST: async (req) => {
+        const { day, line, taken } = (await req.json()) as { day?: string; line?: number; taken?: boolean };
+        try {
+          await settleDreamAt(String(day), Number(line), taken === true);
+          return Response.json({ ok: true });
+        } catch (e) {
+          return Response.json({ ok: false, error: (e as Error).message }, { status: 400 });
+        }
+      },
+    },
     "/api/permission": {
       POST: async (req) => {
         const { id, allow, why } = (await req.json()) as { id: string; allow: boolean; why?: string };

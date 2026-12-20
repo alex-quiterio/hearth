@@ -7,7 +7,7 @@ import { lines as runLines } from "../chat/run-log-repository";
 import { addDays, iso, today as todayIs, type IsoDate } from "../shared/dates";
 import { PATHS } from "../vault/layout";
 import type { Vault } from "../vault/vault";
-import { DREAM_SYSTEM, dreamNote, dreamPrompt, openProposals, settleProposal, type DreamChat, type DreamInputs } from "./dream";
+import { DREAM_SYSTEM, dreamNote, dreamPrompt, openProposals, settleAt, settleProposal, type DreamChat, type DreamInputs } from "./dream";
 
 // Gathering a day for the dream, running it, and keeping the notes, in config.dream.dir: outside the repo and the
 // vault (the vault keeps its two writes). The dreaming session has no tools and is not kept as a chat.
@@ -52,20 +52,48 @@ export async function dream(vault: Vault, day = addDays(todayIs(), -1)): Promise
   return { ...base, file, proposals: openProposals(body).length, costUsd: cost };
 }
 
-/** The newest dream note within `days`, with its open proposals, or null. */
-export async function latestDream(days = 7, today = todayIs()): Promise<{ day: IsoDate; file: string; proposals: string[] } | null> {
-  const names = await readdir(config.dream.dir).catch(() => [] as string[]);
-  const day = names.filter((n) => /^\d{4}-\d{2}-\d{2}\.md$/.test(n)).map((n) => n.slice(0, 10)).sort().at(-1);
-  if (!day || day < addDays(today, -days)) return null;
-  const file = dreamFile(day);
-  return { day, file, proposals: openProposals(await Bun.file(file).text()) };
+/** Days that may still be dreamed about, oldest first: the `back` days before today. */
+const daysBack = (today: IsoDate, back: number) => Array.from({ length: back }, (_, i) => addDays(today, -(back - i)));
+
+/** Dream about every recent day that has no note yet, oldest first, so a day Hearth was off is not lost.
+ *  Days with no chats cost nothing; a day that fails is left for the next try. */
+export async function dreamMissed(vault: Vault, today = todayIs(), back = config.dream.catchUpDays): Promise<DreamOutcome[]> {
+  const out: DreamOutcome[] = [];
+  for (const day of daysBack(today, back)) {
+    if (await Bun.file(dreamFile(day)).exists()) continue;
+    out.push(await dream(vault, day).catch((e) => ({ day, file: null, chats: 0, turns: 0, proposals: 0, costUsd: null, skipped: `failed: ${e.message}` })));
+  }
+  return out;
 }
 
-/** Tick a proposal in the latest dream note, on Alex's word in a chat. */
+export type Night = { day: IsoDate; file: string; note: string; proposals: string[] };
+
+/** The dream notes of the last `days`, newest first, each with its open proposals. */
+export async function recentDreams(days = 7, today = todayIs()): Promise<Night[]> {
+  const names = await readdir(config.dream.dir).catch(() => [] as string[]);
+  const recent = names.filter((n) => /^\d{4}-\d{2}-\d{2}\.md$/.test(n)).map((n) => n.slice(0, 10)).filter((d) => d >= addDays(today, -days)).sort().reverse();
+  return Promise.all(
+    recent.map(async (day) => {
+      const file = dreamFile(day), note = await Bun.file(file).text();
+      return { day, file, note, proposals: openProposals(note) };
+    }),
+  );
+}
+
+/** Tick a proposal in the recent dreams, found by a piece of its text, on Alex's word in a chat. */
 export async function settleDream(piece: string, taken: boolean): Promise<string> {
-  const d = await latestDream(30);
-  if (!d) throw new Error("there is no recent dream note");
-  const before = await Bun.file(d.file).text();
-  await Bun.write(d.file, settleProposal(before, piece, taken));
-  return `${taken ? "taken" : "declined"}: ticked in the dream of ${d.day}`;
+  const nights = (await recentDreams(30)).filter((n) => n.proposals.some((p) => p.toLowerCase().includes(piece.trim().toLowerCase())));
+  if (!nights.length) throw new Error(`no open proposal mentions "${piece}"`);
+  if (nights.length > 1) throw new Error(`"${piece}" matches proposals from several nights; use more of its words`);
+  const n = nights[0]!;
+  await Bun.write(n.file, settleProposal(n.note, piece, taken));
+  return `${taken ? "taken" : "declined"}: ticked in the dream of ${n.day}`;
+}
+
+/** Tick the proposal on a given line of a given night's note, from the page. */
+export async function settleDreamAt(day: IsoDate, line: number, taken: boolean): Promise<void> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error("not a day");
+  const f = Bun.file(dreamFile(day));
+  if (!(await f.exists())) throw new Error(`there is no dream for ${day}`);
+  await Bun.write(dreamFile(day), settleAt(await f.text(), line, taken));
 }

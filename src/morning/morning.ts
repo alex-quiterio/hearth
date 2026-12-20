@@ -92,3 +92,22 @@ export function morningBriefing(note: string | null): string {
     .replace(/\n> Prepared by Hearth[\s\S]*$/, "")
     .trim();
 }
+
+export type MorningPage = { people: { name: string; why: string; draft: string }[]; promises: string[]; also: string[] };
+
+/** The page as the dashboard shows it: each person's why and first line, then the promise and other lines. */
+export function parseMorning(note: string): MorningPage {
+  const body = morningBriefing(note);
+  const section = (name: string) => body.match(new RegExp(`^## ${name}\\s*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, "m"))?.[1] ?? "";
+  const bullets = (s: string) => s.split("\n").map((l) => l.replace(/^\s*[-*]\s+/, "").trim()).filter(Boolean);
+  const people = section("Today")
+    .split(/^### /m)
+    .slice(1)
+    .map((block) => {
+      const [head, ...rest] = block.split("\n");
+      const draft = rest.filter((l) => /^>\s?/.test(l)).map((l) => l.replace(/^>\s?/, "")).join(" ").trim();
+      const why = rest.filter((l) => l.trim() && !/^>/.test(l)).join(" ").trim();
+      return { name: head!.trim(), why, draft };
+    });
+  return { people, promises: bullets(section("Promises")), also: bullets(section("Also")) };
+}

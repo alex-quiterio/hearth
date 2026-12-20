@@ -69,6 +69,8 @@ export const config = {
     /** The most one night may spend, in dollars. */
     budgetUsd: Number(env.HEARTH_DREAM_BUDGET_USD ?? 2),
     dir: env.HEARTH_DREAM_DIR ?? join(homedir(), ".config/hearth/dreams"),
+    /** How many days back a missed night is still dreamed, when Hearth was off. */
+    catchUpDays: Number(env.HEARTH_DREAM_CATCH_UP_DAYS ?? 3),
   },
   /** Hearth's morning: a prep page before the day, drafts only, outside the vault. HEARTH_MORNING=on. */
   morning: {

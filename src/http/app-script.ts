@@ -10,6 +10,7 @@ export const APP_PARTS = [
   "render",
   "garden",
   "today",
+  "night",
   "forecast",
   "practice",
   "spellbook",

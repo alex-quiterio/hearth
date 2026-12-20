@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { config } from "../config";
 import { thinkAlone } from "../chat/alone";
 import { draftsWaiting, todayPicks } from "../app/dashboard";
-import { latestDream } from "../dream/dream-repository";
+import { recentDreams } from "../dream/dream-repository";
 import { dreamLines } from "../dream/dream";
 import { promiseLines } from "../hearth/briefing";
 import { loadHearthConfig } from "../hearth/hearth-repository";
@@ -22,7 +22,7 @@ export async function gatherMorning(vault: Vault, day = todayIs()): Promise<Morn
     todayPicks(vault, day).catch(() => []),
     loadHearthConfig(vault),
     draftsWaiting(vault, day).catch(() => []),
-    latestDream(2, day).catch(() => null),
+    recentDreams(2, day).catch(() => []),
   ]);
   const people = await Promise.all(
     picks.slice(0, MORNING_PEOPLE).map(async (p) => {

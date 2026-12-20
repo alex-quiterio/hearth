@@ -310,6 +310,10 @@ brings one up only when it fits, applies it only after Alex says yes, and then t
 `hearth_dream_settle` (`[x]` taken, `[-]` declined). A principle is Alex's own to write: the
 chat offers the words. `bun run dream [YYYY-MM-DD]` dreams once now and prints counts only.
 
+When Hearth was off, the next run also dreams the days it missed, up to
+`HEARTH_DREAM_CATCH_UP_DAYS` back (default 3), oldest first; the briefing carries the open
+proposals of every night in the last week.
+
 ## Hearth's morning
 
 With `HEARTH_MORNING="on"`, once a day after `HEARTH_MORNING_AT` (default 08:30) Hearth prepares a
@@ -326,6 +330,17 @@ briefing, so "let's write to Sol" starts from it. Nothing is sent: a message sti
 beeper and its Allow/Deny card. `bun run morning` prepares today's page now and prints counts
 only. The night and the morning share `chat/alone.ts` (a session with no tools, not kept as a
 chat) and `app/daily.ts` (once a day after a time, tried once whatever happens).
+
+## Before the day
+
+The Kin screen opens with "Before the day" when there is something in it (`app/night.ts`, served
+in `/api/state` as `night`, drawn by `public/app/night.js`): this morning's people, each with
+Hearth's why and the first line it drafted (Write hands it to `beeper:thread-reply`, which still
+asks before any send; Copy copies it), the promise lines, and every recent night that still has an
+open proposal, with what that night noticed. Take sends the proposal to the chat, which applies it
+with the right tool only after Alex agrees and then ticks it; Decline ticks it at once
+(`/api/night/settle`). Settled ones stay, greyed, until their night has nothing open. An empty
+capacity jar hides the panel, like everything else that asks something of Alex.
 
 ## Behaviour tests
 

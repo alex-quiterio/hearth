@@ -68,11 +68,11 @@ describe("Hearth's night", () => {
   });
 
   test("open proposals reach the briefing, and nothing when there are none", () => {
-    const lines = dreamLines({ day: "2030-03-06", proposals: openProposals(BODY) });
+    const lines = dreamLines([{ day: "2030-03-06", proposals: openProposals(BODY) }, { day: "2030-03-05", proposals: [] }]);
     expect(lines).toContain("From the night of 2030-03-06:\n- **promise**");
     const b = briefing({ home: null, principles: null, hearth: { exists: false, pinned: [], watch: [], now: [] }, today: "2030-03-07", dreamed: lines });
     expect(b).toContain("Proposals from Hearth's night (nothing here is done)");
-    expect(dreamLines({ day: "2030-03-06", proposals: [] })).toBe("");
+    expect(dreamLines([{ day: "2030-03-06", proposals: [] }])).toBe("");
     expect(dreamLines(null)).toBe("");
   });
 });
