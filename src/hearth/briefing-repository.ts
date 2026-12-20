@@ -14,12 +14,12 @@ async function latestCrossing(vault: Vault) {
 }
 
 /** The chat's briefing for this turn, read fresh from the vault. `lately` comes from the chat's own session record. */
-export async function loadBriefing(vault: Vault, { today = todayIs(), lately = "", reach = "", held = "" }: { today?: string; lately?: string; reach?: string; held?: string } = {}) {
+export async function loadBriefing(vault: Vault, { today = todayIs(), lately = "", reach = "", held = "", dreamed = "" }: { today?: string; lately?: string; reach?: string; held?: string; dreamed?: string } = {}) {
   const [home, principles, hearth, crossing] = await Promise.all([
     vault.text(PATHS.home),
     vault.note(PATHS.principles),
     loadHearthConfig(vault),
     latestCrossing(vault).catch(() => null),
   ]);
-  return briefing({ home, principles: principles?.body ?? null, hearth, today, crossing, lately, reach, held });
+  return briefing({ home, principles: principles?.body ?? null, hearth, today, crossing, lately, reach, held, dreamed });
 }

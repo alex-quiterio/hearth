@@ -1,3 +1,5 @@
+import { latestDream } from "../dream/dream-repository";
+import { dreamLines } from "../dream/dream";
 import { join } from "node:path";
 import { config } from "../config";
 import type { WritableVault } from "../vault/vault";
@@ -153,8 +155,8 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
         const turn = {
           message,
           vault: vault.root,
-          briefing: await Promise.all([latelyFor(text(sessionId)), todayPicks(vault).catch(() => []), holdersBriefing(vault).catch(() => "")])
-            .then(([lately, picks, held]) => loadBriefing(vault, { lately, reach: todayLines(picks), held }))
+          briefing: await Promise.all([latelyFor(text(sessionId)), todayPicks(vault).catch(() => []), holdersBriefing(vault).catch(() => ""), latestDream().catch(() => null)])
+            .then(([lately, picks, held, dreamt]) => loadBriefing(vault, { lately, reach: todayLines(picks), held, dreamed: dreamLines(dreamt) }))
             .catch(() => ""),
           mcpServers: { hearth: hearthTools(vault) },
           sessionId: text(sessionId),

@@ -56,6 +56,17 @@ export const config = {
   },
   /** One line per chat turn (model, time, tokens, tool names, cards, guards), never its words, outside the repo and the vault. */
   runsFile: env.HEARTH_RUNS_FILE ?? join(homedir(), ".config/hearth/runs.jsonl"),
+  /** Hearth's night: once a day it reads yesterday's chats and run log and writes proposals, outside the vault. HEARTH_DREAM=on. */
+  dream: {
+    enabled: env.HEARTH_DREAM === "on",
+    /** Local time, "HH:MM": it dreams about the day before. */
+    at: env.HEARTH_DREAM_AT ?? "04:30",
+    /** The dreaming model: reading a whole day and weighing it rewards the deepest one. */
+    model: env.HEARTH_DREAM_MODEL ?? "fable",
+    /** The most one night may spend, in dollars. */
+    budgetUsd: Number(env.HEARTH_DREAM_BUDGET_USD ?? 2),
+    dir: env.HEARTH_DREAM_DIR ?? join(homedir(), ".config/hearth/dreams"),
+  },
   /** Who Alex set aside from Today, and until when: names and dates only, outside the repo and the vault. */
   setAsideFile: env.HEARTH_SET_ASIDE_FILE ?? join(homedir(), ".config/hearth/set-aside.json"),
   /** Read when first asked, so a test can point it elsewhere before it loads the attachments. */

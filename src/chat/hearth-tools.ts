@@ -4,6 +4,7 @@ import type { WritableVault } from "../vault/vault";
 import { asideFromChat, changeHearth, hearthNow, tendedFromChat } from "../app/hearth-commands";
 import { heldFromChat, holdersNow } from "../app/holders";
 import { PATHS } from "../vault/layout";
+import { settleDream } from "../dream/dream-repository";
 import { DEFAULT_PANELS } from "../hearth/hearth-config";
 
 // Hearth's own tools for the chat: its state as data, and the few changes it makes itself, each
@@ -116,6 +117,12 @@ export const hearthTools = (vault: WritableVault) =>
         {},
         async () => text(JSON.stringify(await holdersNow(vault), null, 1)),
         { annotations: { readOnlyHint: true } },
+      ),
+      tool(
+        "hearth_dream_settle",
+        "Tick one of the proposals from Hearth's night (in the briefing) once Alex has taken it (taken: true, after it was applied) or declined it (taken: false). Never on your own judgment, only on Alex's word. Not a vault write.",
+        { proposal: z.string().describe("A few words that only this open proposal contains"), taken: z.boolean() },
+        (a) => run(() => settleDream(a.proposal, a.taken)),
       ),
     ],
   });

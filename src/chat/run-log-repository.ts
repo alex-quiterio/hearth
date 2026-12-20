@@ -9,7 +9,7 @@ import { lastTotal, spentOn, type RunLine } from "./run-log";
 
 let chain: Promise<unknown> = Promise.resolve();
 
-async function lines(file: string): Promise<RunLine[]> {
+export async function lines(file = config.runsFile): Promise<RunLine[]> {
   try {
     const text = await Bun.file(file).text();
     return text.split("\n").flatMap((l) => {

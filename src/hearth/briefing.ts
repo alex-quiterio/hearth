@@ -20,6 +20,8 @@ export type BriefingSources = {
   lately?: string;
   /** Today's first few people, from Hearth's own ranking (garden/today.ts todayLines). */
   reach?: string;
+  /** Hearth's latest dream's open proposals, from dreamLines. */
+  dreamed?: string;
   /** Who holds Alex, as Hearth reads it now (kin/holders.ts holderLines). */
   held?: string;
 };
@@ -67,7 +69,7 @@ export function promiseLines(promises: { what?: unknown; to?: unknown; due?: unk
 }
 
 /** The briefing as markdown, or "" when the vault has none of it. */
-export function briefing({ home, principles, hearth, today, crossing, lately, reach, held }: BriefingSources): string {
+export function briefing({ home, principles, hearth, today, crossing, lately, reach, held, dreamed }: BriefingSources): string {
   const parts: string[] = [];
   if (home?.trim()) parts.push(`## The vault's own instructions (its CLAUDE.md)\n\n${home.trim()}`);
   if (principles?.trim()) parts.push(`## Alex's principles\n\n${principles.trim()}`);
@@ -107,5 +109,9 @@ export function briefing({ home, principles, hearth, today, crossing, lately, re
   if (lately?.trim())
     parts.push(`## Lately in this chat (Hearth's own record: the last conversations, the notes each wrote and what each left open)\n\n${lately.trim()}`);
 
+  if (dreamed?.trim())
+    parts.push(
+      `## Proposals from Hearth's night (nothing here is done)\n\nOvernight Hearth read the day's chats and proposed these, each with its evidence. Bring one up only when it fits what Alex is doing, one at a time, never as a list. Apply one only after Alex says yes, with the tool it needs; a principle is Alex's own to write in their principles note, so offer the words. Once Alex takes or declines one, tick it with hearth_dream_settle.\n\n${dreamed.trim()}`,
+    );
   return parts.length ? `# Before Alex speaks\n\n${parts.join("\n\n")}` : "";
 }

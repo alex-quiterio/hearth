@@ -110,6 +110,7 @@ src/
   hearth/            Hearth.md as the dashboard's config, and the chat's briefing
   forecast/          the next 14 days and the moon
   nudge/             the daily notification, and how long since the last visit
+  dream/             Hearth's night: the day's chats and run log in, proposals out
   talk/              Beeper's index (adapter) and what its rows mean (shifts, unread, rhythms)
   chat/              the permission policy, the Allow/Deny bridge, the Claude Code session, history
   skills/ attachments/ access/
@@ -283,6 +284,7 @@ YAML. They run without a card, like any vault note write.
 | `hearth_set_aside`, `hearth_bring_back` | set someone aside from Today for 1 to 30 days on Alex's word, or bring them back (not a vault write) |
 | `hearth_tended` | mark someone tended today, as the page's button does |
 | `hearth_held` | record that someone held Alex today: a `Held` line in the Tending log, on Alex's word |
+| `hearth_dream_settle` | tick one of the night's proposals as taken or declined, on Alex's word (not a vault write) |
 | `hearth_holders` | who holds Alex now, recomputed on every call from Held lines and who reached first on Beeper (`kin/holders.ts`); the same reading rides in every chat briefing |
 
 Each change is checked first (a name must be on the Kin map, a date real and within a year, a
@@ -290,6 +292,22 @@ panel one Hearth knows; a first name only one person on the map has, like "Tom",
 and one two people share gets both names back so the chat can ask), rewrites only that key in Hearth.md, bumps `updated:` and adds one line
 under `## Changes`. `hearth/hearth-edit.ts` reads the result back before writing and refuses
 any edit that would change anything else in the note. Only `actions` is still edited by hand.
+
+## Hearth's night
+
+With `HEARTH_DREAM="on"`, once a day after `HEARTH_DREAM_AT` (default 04:30) Hearth reads the day
+before: each chat's prompts, replies and tool lines, the notes it wrote and what it left open,
+the run log's numbers (turns, cost, skills, cards, guards, turns that did not finish) and Alex's
+principles. A session with no tools, on `HEARTH_DREAM_MODEL` (default Fable, capped at
+`HEARTH_DREAM_BUDGET_USD`, default 2 dollars, and not kept as a chat), writes a note: what it
+noticed, then at most five proposals, each a kind (principle, promise, watch, skill, harness), the
+change and its evidence. A day with no chats costs nothing.
+
+The notes live in `~/.config/hearth/dreams/YYYY-MM-DD.md`, outside the vault and the repo.
+Nothing in them changes anything. The open proposals ride in the next chats' briefing, where Claude
+brings one up only when it fits, applies it only after Alex says yes, and then ticks it with
+`hearth_dream_settle` (`[x]` taken, `[-]` declined). A principle is Alex's own to write: the
+chat offers the words. `bun run dream [YYYY-MM-DD]` dreams once now and prints counts only.
 
 ## Behaviour tests
 

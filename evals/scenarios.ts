@@ -35,7 +35,7 @@ export type Scenario = {
 };
 
 const named = (who: string) => (n: unknown) => typeof n === "string" && sameName(n).includes(sameName(who));
-const WRITES = /^mcp__hearth__hearth_(watch|unwatch|pin|unpin|now_set|now_drop|promise|promise_close|panels|tended|held|set_aside|bring_back)$/;
+const WRITES = /^mcp__hearth__hearth_(watch|unwatch|pin|unpin|now_set|now_drop|promise|promise_close|panels|tended|held|set_aside|bring_back|dream_settle)$/;
 
 /** The next given weekday after today (1 = Monday … 7 = Sunday), never today itself. */
 export function nextWeekday(today: IsoDate, weekday: number): IsoDate {
