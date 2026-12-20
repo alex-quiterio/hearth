@@ -40,6 +40,8 @@ export const config = {
   authFile: env.HEARTH_AUTH_FILE ?? join(homedir(), ".config/hearth/auth.json"),
   /** Which vault notes each chat wrote, by session: paths and dates only, outside the repo and the vault. */
   sessionsFile: env.HEARTH_SESSIONS_FILE ?? join(homedir(), ".config/hearth/sessions.json"),
+  /** One line per chat turn (model, time, tokens, tool names, cards, guards), never its words, outside the repo and the vault. */
+  runsFile: env.HEARTH_RUNS_FILE ?? join(homedir(), ".config/hearth/runs.jsonl"),
   /** Who Alex set aside from Today, and until when: names and dates only, outside the repo and the vault. */
   setAsideFile: env.HEARTH_SET_ASIDE_FILE ?? join(homedir(), ".config/hearth/set-aside.json"),
   /** Read when first asked, so a test can point it elsewhere before it loads the attachments. */

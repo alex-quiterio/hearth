@@ -7,6 +7,8 @@ import { join } from "node:path";
 import { ask } from "./permission-bridge";
 import { activity, summarize } from "./tool-activity";
 import { hearthPrompt } from "./system-prompt";
+import { newTally, runLine, tallyEvent, tallyMessage } from "./run-log";
+import { appendRun } from "./run-log-repository";
 
 // One Claude Code session per conversation, resumed turn by turn. It loads the user's
 // settings, so every installed buchecha plugin and its skills are there as in the terminal.
@@ -69,6 +71,8 @@ export async function* chat({ message, vault, briefing = "", mcpServers, session
   if (held) busy.set(held, runId);
   const queue: ChatEvent[] = [];
   let wake: (() => void) | null = null;
+  // The run log's tally for this turn: counts and names only, written as one line when the turn ends.
+  let tally = newTally({ run: runId, sessionId, autoAllow, briefing, nowMs: Date.now() });
   const push = (e: ChatEvent) => {
     queue.push(e);
     wake?.();
@@ -78,7 +82,9 @@ export async function* chat({ message, vault, briefing = "", mcpServers, session
     if (runsWithoutCard(tool, input, autoAllow, vault)) return { behavior: "allow", updatedInput: input };
     const id = crypto.randomUUID();
     push({ type: "permission", id, tool, summary: summarize(tool, input), opensAt: opensAtFor(tool, input) });
+    tally = tallyEvent(tally, "card-asked");
     const r = await ask(id, signal);
+    tally = tallyEvent(tally, r.behavior === "allow" ? "card-allowed" : "card-denied");
     return r.behavior === "allow" ? { ...r, updatedInput: input } : r;
   };
 
@@ -89,10 +95,11 @@ export async function* chat({ message, vault, briefing = "", mcpServers, session
     PreToolUse: [
       {
         hooks: [
-          async (h) =>
-            h.hook_event_name === "PreToolUse" && touchesDiary(h.tool_input, h.tool_name)
-              ? { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: "The diary is read only with Alex's consent, every time." } }
-              : {},
+          async (h) => {
+            if (h.hook_event_name !== "PreToolUse" || !touchesDiary(h.tool_input, h.tool_name)) return {};
+            tally = tallyEvent(tally, "guard-diary");
+            return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: "The diary is read only with Alex's consent, every time." } };
+          },
         ],
       },
     ],
@@ -107,6 +114,7 @@ export async function* chat({ message, vault, briefing = "", mcpServers, session
             if (!file || !(await file.exists())) return {};
             void noteTouched(h.session_id, vault, path);
             const problem = frontmatterProblem(await file.text());
+            if (problem) tally = tallyEvent(tally, "guard-frontmatter");
             return problem
               ? { decision: "block", reason: `${path} no longer parses, so Hearth cannot read it: ${problem}. Fix the frontmatter now (a value must not start with a quote unless the whole value is quoted), then check it parses.` }
               : {};
@@ -148,8 +156,10 @@ export async function* chat({ message, vault, briefing = "", mcpServers, session
 
   // Drain the SDK stream into the queue so permission prompts (raised mid-stream) interleave in order.
   const pump = (async () => {
+    let end: { stopped?: boolean; error?: string } | undefined;
     try {
       for await (const m of q) {
+        tally = tallyMessage(tally, m);
         if (m.type === "system" && m.subtype === "init") {
           if (!held) busy.set((held = m.session_id), runId);
           push({ type: "session", sessionId: m.session_id });
@@ -175,8 +185,10 @@ export async function* chat({ message, vault, briefing = "", mcpServers, session
         }
       }
     } catch (e) {
+      end = abort.signal.aborted ? { stopped: true } : { error: (e as Error).message };
       push(abort.signal.aborted ? { type: "status", text: "stopped" } : { type: "error", message: (e as Error).message });
     } finally {
+      void appendRun(runLine(tally, Date.now(), end ?? (abort.signal.aborted ? { stopped: true } : undefined)));
       push({ type: "status", text: "__end__" });
     }
   })();
