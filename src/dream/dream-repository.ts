@@ -7,7 +7,7 @@ import { lines as runLines } from "../chat/run-log-repository";
 import { addDays, iso, today as todayIs, type IsoDate } from "../shared/dates";
 import { PATHS } from "../vault/layout";
 import type { Vault } from "../vault/vault";
-import { DREAM_SYSTEM, dreamNote, dreamPrompt, openProposals, settleAt, settleProposal, type DreamChat, type DreamInputs } from "./dream";
+import { DREAM_SYSTEM, PAST_DAYS, dreamNote, dreamPrompt, openProposals, proposals, settleAt, settleProposal, type DreamChat, type DreamInputs } from "./dream";
 
 // Gathering a day for the dream, running it, and keeping the notes, in config.dream.dir: outside the repo and the
 // vault (the vault keeps its two writes). The dreaming session has no tools and is not kept as a chat.
@@ -33,7 +33,11 @@ export async function gatherDay(vault: Vault, day: IsoDate): Promise<DreamInputs
     const r = records[s.id];
     chats.push({ title: s.title, at: hhmm(s.lastModified), lines, wrote: (r?.touched ?? []).map((t) => t.split("/").pop()!.replace(/\.md$/, "")), open: r?.open });
   }
-  return { day, runs: runs.filter((r) => dayOf(r.at) === day), chats, principles: principles?.body ?? null };
+  // What became of the earlier nights' proposals, so tonight neither repeats nor revives what Alex decided.
+  const decided = (await recentDreams(PAST_DAYS, day).catch(() => []))
+    .filter((n) => n.day < day)
+    .flatMap((n) => proposals(n.note).map((p) => ({ day: n.day, state: p.state, kind: p.kind, change: p.change })));
+  return { day, runs: runs.filter((r) => dayOf(r.at) === day), chats, principles: principles?.body ?? null, past: decided };
 }
 
 export const dreamFile = (day: IsoDate) => join(config.dream.dir, `${day}.md`);

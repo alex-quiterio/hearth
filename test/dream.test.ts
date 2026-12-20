@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { chatsText, digest, dreamLines, dreamNote, dreamPrompt, openProposals, settleProposal } from "../src/dream/dream";
+import { chatsText, digest, dreamLines, dreamNote, dreamPrompt, DREAM_SYSTEM, openProposals, pastText, settleProposal } from "../src/dream/dream";
 import { briefing } from "../src/hearth/briefing";
 import type { RunLine } from "../src/chat/run-log";
 
@@ -45,6 +45,23 @@ describe("Hearth's night", () => {
     expect(p).toContain("1 turns");
     expect(p).toContain("Be brief.");
     expect(p).toContain("(no chats)");
+  });
+
+  test("earlier nights' proposals reach the prompt, declined first within a night, newest night first", () => {
+    const past = [
+      { day: "2030-03-04", state: "taken" as const, kind: "promise", change: "send Lena the postcard" },
+      { day: "2030-03-05", state: "open" as const, kind: "watch", change: "watch Sol until the class" },
+      { day: "2030-03-05", state: "declined" as const, kind: "principle", change: "keep answers short at night" },
+    ];
+    expect(pastText(past).split("\n")).toEqual([
+      "- 2030-03-05 · declined · principle · keep answers short at night",
+      "- 2030-03-05 · still open · watch · watch Sol until the class",
+      "- 2030-03-04 · taken · promise · send Lena the postcard",
+    ]);
+    const p = dreamPrompt({ day: "2030-03-06", runs: [], principles: null, chats: [], past });
+    expect(p).toContain("## Proposals from earlier nights (the last 28 days) and what Alex decided\n\n- 2030-03-05 · declined");
+    expect(dreamPrompt({ day: "2030-03-06", runs: [], principles: null, chats: [] })).toContain("what Alex decided\n\n(none yet)");
+    expect(DREAM_SYSTEM).toContain("Never propose again what Alex declined");
   });
 
   test("only the open lines under Proposals are proposals", () => {

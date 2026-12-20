@@ -17,7 +17,24 @@ export type DreamChat = {
   open?: string;
 };
 
-export type DreamInputs = { day: IsoDate; runs: RunLine[]; chats: DreamChat[]; principles: string | null };
+/** A proposal from an earlier night and what became of it: taken, declined, or still waiting for Alex. */
+export type PastProposal = { day: IsoDate; state: "open" | "taken" | "declined"; kind: string; change: string };
+
+export type DreamInputs = { day: IsoDate; runs: RunLine[]; chats: DreamChat[]; principles: string | null; past?: PastProposal[] };
+
+/** How far back the dream remembers its own proposals. */
+export const PAST_DAYS = 28;
+const PAST_WORDS = { declined: "declined", taken: "taken", open: "still open" } as const;
+
+/** Earlier nights' proposals, newest first, declined ones first within a night: one line each. */
+export function pastText(past: PastProposal[]): string {
+  if (!past.length) return "(none yet)";
+  const order = { declined: 0, taken: 1, open: 2 };
+  return [...past]
+    .sort((a, b) => b.day.localeCompare(a.day) || order[a.state] - order[b.state])
+    .map((p) => `- ${p.day} · ${PAST_WORDS[p.state]} · ${p.kind ? `${p.kind} · ` : ""}${p.change}`)
+    .join("\n");
+}
 
 /** Room for the day's chats in the prompt, in characters; the longest chats are cut from the middle. */
 export const CHAT_ROOM = 160_000;
@@ -81,6 +98,7 @@ Rules:
 - Propose only what the evidence shows. Never invent, never stretch one moment into a pattern.
 - Quote Alex at most a few words at a time, never a whole sentence. Nothing from the diary, ever.
 - Skip what was already recorded: a promise a tool already wrote, a principle already in the principles note.
+- Read "Proposals from earlier nights" first. Never propose again what Alex declined, in other words either, unless the day shows something new and clearly different; then say what is new in the evidence. Skip what was taken: it is done. Do not repeat one still open: it is already waiting for Alex.
 - When nothing is worth proposing, write "Nothing to propose tonight." under Proposals. That is a good night too.`;
 
 /** The day's material, for the dreaming session's prompt. */
@@ -89,6 +107,7 @@ export function dreamPrompt(i: DreamInputs): string {
     `# ${i.day}`,
     `## The harness's numbers\n\n${digest(i.runs)}`,
     `## Alex's principles as they stand\n\n${i.principles?.trim() || "(no principles note yet)"}`,
+    `## Proposals from earlier nights (the last ${PAST_DAYS} days) and what Alex decided\n\n${pastText(i.past ?? [])}`,
     `## The day's chats\n\n${i.chats.length ? chatsText(i.chats) : "(no chats)"}`,
     "Write tonight's note now.",
   ].join("\n\n");
