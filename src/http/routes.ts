@@ -12,6 +12,8 @@ import { AWAY_DAYS, awayDays } from "../nudge/nudge";
 import { tend } from "../app/tend";
 import { chat, listModels, stop } from "../chat/session";
 import { answerPermission } from "../chat/permission-bridge";
+import type { liveTurns, Followed } from "../chat/live-turns";
+import { validRunId } from "../chat/turn-repository";
 import { autoAllowOf } from "../chat/permission-policy";
 import { sessions, transcript, forget } from "../chat/history";
 import { saveAttachment, vaultFile, type Attachment } from "../attachments/attachments";
@@ -86,9 +88,29 @@ export type RouteDeps = {
   onBeeperChange?: (l: (at: number) => void) => () => void;
   /** Stamps a visit and returns when the one before it was. */
   visit?: (now?: number) => Promise<number | null>;
+  /** Chat turns in flight and just finished, which a reloaded page can follow again. */
+  turns: ReturnType<typeof liveTurns>;
 };
 
-export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visit }: RouteDeps) {
+/** A turn's events as server-sent events. Closing the page stops the reading, never the turn. */
+function followStream(events: AsyncGenerator<Followed>) {
+  const enc = new TextEncoder();
+  return new Response(
+    new ReadableStream({
+      async pull(c) {
+        const { value, done } = await events.next();
+        if (done) c.close();
+        else c.enqueue(enc.encode(sse(value)));
+      },
+      cancel() {
+        void events.return(undefined);
+      },
+    }),
+    { headers: sseHeaders },
+  );
+}
+
+export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visit, turns }: RouteDeps) {
   return guardAll({
     "/login": {
       GET: (req) => (authed(req) ? Response.redirect("/", 303) : page("login.html")),
@@ -154,8 +176,10 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
 
     "/api/chat": {
       POST: async (req) => {
-        const { message, sessionId, model, autoAllow, runId } = (await req.json()) as Record<string, unknown>;
+        const { message, sessionId, model, autoAllow, runId: asked } = (await req.json()) as Record<string, unknown>;
         if (typeof message !== "string" || !message.trim()) return Response.json({ error: "empty message" }, { status: 400 });
+        const runId = validRunId(asked) ? asked : crypto.randomUUID();
+        if (turns.has(runId)) return Response.json({ error: "that turn is already running" }, { status: 409 });
         const turn = {
           message,
           vault: vault.root,
@@ -166,21 +190,17 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
           sessionId: text(sessionId),
           model: model && model !== "default" ? text(model) : undefined,
           autoAllow: autoAllowOf(autoAllow),
-          runId: text(runId),
+          runId,
         };
-        const enc = new TextEncoder();
-        const stream = new ReadableStream({
-          async start(c) {
-            try {
-              for await (const e of chat(turn)) c.enqueue(enc.encode(sse(e)));
-            } catch (e) {
-              c.enqueue(enc.encode(sse({ type: "error", message: (e as Error).message })));
-            }
-            c.close();
-          },
-        });
-        return new Response(stream, { headers: sseHeaders });
+        turns.start(runId, message, chat(turn));
+        return followStream((await turns.follow(runId))!);
       },
+    },
+    // A page that reloaded mid-reply follows its turn again: what came, then the rest. 404 once it is gone and seen.
+    "/api/chat/:runId": async (req) => {
+      const from = Math.max(0, Number(new URL(req.url).searchParams.get("from")) || 0);
+      const events = await turns.follow(req.params.runId, from);
+      return events ? followStream(events) : Response.json({ error: "no such turn" }, { status: 404 });
     },
 
     // Multipart "file" fields are copied to the attachments folder; "obsidian" fields are vault links.
@@ -235,7 +255,9 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
     "/api/permission": {
       POST: async (req) => {
         const { id, allow, why } = (await req.json()) as { id: string; allow: boolean; why?: string };
-        return Response.json({ ok: answerPermission(id, !!allow, typeof why === "string" ? why : "") });
+        const ok = answerPermission(id, !!allow, typeof why === "string" ? why : "");
+        if (ok) turns.answered(id, !!allow);
+        return Response.json({ ok });
       },
     },
 

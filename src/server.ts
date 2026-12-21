@@ -11,6 +11,8 @@ import { sweepAttachments } from "./attachments/attachments";
 import { loadAuth, AUTH_FILE } from "./access/auth";
 import { routes } from "./http/routes";
 import { startSpares } from "./chat/spare";
+import { liveTurns } from "./chat/live-turns";
+import { fileTurnStore, sweepTurns } from "./chat/turn-repository";
 import { hearthTools } from "./chat/hearth-tools";
 import { startDaily } from "./app/daily";
 import { dreamFile, dreamMissed } from "./dream/dream-repository";
@@ -24,6 +26,8 @@ const watcher = await watchVault(vault, WATCHED);
 const beeper = watchBeeper(() => beeperPulse(vault));
 
 sweepAttachments();
+void sweepTurns();
+const turns = liveTurns(fileTurnStore());
 setInterval(sweepAttachments, 3600 * 1000);
 
 const hasPassword = await loadAuth();
@@ -73,7 +77,7 @@ Bun.serve({
   hostname: "127.0.0.1", // never off this machine: the vault holds inner work
   port: config.server.port,
   idleTimeout: 0,
-  routes: routes({ vault, hasPassword, onVaultChange: watcher.subscribe, onBeeperChange: beeper.subscribe, visit: presence.visit }),
+  routes: routes({ vault, hasPassword, onVaultChange: watcher.subscribe, onBeeperChange: beeper.subscribe, visit: presence.visit, turns }),
   fetch: () => new Response("not found", { status: 404 }),
 });
 

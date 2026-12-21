@@ -142,13 +142,18 @@ async function loadHistory() {
     </div>`).join("");
 }
 
-async function openSession(id) {
+/** cut: the message of a turn a reloaded page is about to replay; the transcript stops before it, so it shows once. */
+async function openSession(id, cut) {
   if (running) { toast("Your AI buddy is still working. Stop the turn first."); return; }
   if (id === sessionId) { showHistory(false); return; }
   if ($(".msg", $("#log")) && !confirm("Open this conversation? The one in the panel stays in History.")) return;
   const res = await fetch(`/api/sessions/${encodeURIComponent(id)}`);
   const lines = res.ok ? await res.json() : null;
-  if (!Array.isArray(lines) || !lines.length) { toast("That conversation could not be read back."); return; }
+  if (!Array.isArray(lines) || !lines.length) { if (!cut) toast("That conversation could not be read back."); return; }
+  if (cut) {
+    const at = lines.findLastIndex((l) => l.kind === "user");
+    if (at >= 0 && lines[at].text.trim() === cut.trim()) lines.splice(at);
+  }
   showHistory(false);
   sessionId = id;
   proposal = null;
@@ -171,7 +176,9 @@ addEventListener("pagehide", () => {
 (() => {
   let id = null;
   try { id = sessionStorage.getItem(OPEN_KEY); } catch {}
-  if (id) openSession(id).catch(() => {});
+  const run = rememberedRun();
+  if (run) resumeRun(run).catch(() => {});
+  else if (id) openSession(id).catch(() => {});
 })();
 
 $("#historyBtn").onclick = () => showHistory($("#history").hidden);

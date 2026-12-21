@@ -19,6 +19,7 @@ export function demoEnv(vault: string, state: string, port: number): Record<stri
     HEARTH_SET_ASIDE_FILE: join(state, "aside.json"),
     HEARTH_SESSIONS_FILE: join(state, "sessions.json"),
     HEARTH_RUNS_FILE: join(state, "runs.jsonl"),
+    HEARTH_TURNS_DIR: join(state, "turns"),
     HEARTH_PRESENCE_FILE: join(state, "presence.json"),
     HEARTH_DREAM_DIR: join(state, "dreams"),
     HEARTH_MORNING_DIR: join(state, "mornings"),

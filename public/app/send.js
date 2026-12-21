@@ -79,24 +79,49 @@ function offerConfirm() {
   $("[data-no]", confirmEl).onclick = () => running || send("No");
 }
 
+/* Each tab remembers its turn in flight (its run id, never its words beyond the message it sent), so a reload
+   follows the same turn again instead of losing the reply. Cleared when the turn's end arrives. */
+const RUN_KEY = "hearth.run";
+const rememberRun = (run) => { try { run ? sessionStorage.setItem(RUN_KEY, JSON.stringify(run)) : sessionStorage.removeItem(RUN_KEY); } catch {} };
+function rememberedRun() { try { return JSON.parse(sessionStorage.getItem(RUN_KEY) || "null"); } catch { return null; } }
+// True while a reloaded page replays what already came, until the server says "live": cards then are not auto-answered.
+let replaying = false;
+let interrupted = false;
+
 async function send(message, again = false) {
   if (!message.trim()) return;
   if (running) { queue.push(message.trim()); renderQueue(); return; }
+  if (!again) copyable(append("msg user", esc(message)), message);
+  // randomUUID only exists on https or localhost; a phone on plain http gets the fallback.
+  runId = crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  rememberRun({ runId, sessionId, message });
+  await streamTurn(message, () => fetch("/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ message, runId, ...(sessionId && { sessionId }), ...($("#model").value && { model: $("#model").value }), ...(autoAllow !== "off" && { autoAllow }) }),
+  }));
+}
+
+/** After a reload: the conversation as it was, then the turn that was in flight, from its first event. */
+async function resumeRun(run) {
+  const res = await fetch(`/api/chat/${encodeURIComponent(run.runId)}`).catch(() => null);
+  if (!res?.ok) { rememberRun(null); if (run.sessionId) await openSession(run.sessionId).catch(() => {}); return; }
+  if (run.sessionId) await openSession(run.sessionId, run.message).catch(() => {});
+  sessionId = run.sessionId || sessionId;
+  runId = run.runId;
+  replaying = true;
+  await streamTurn(run.message, async () => res);
+}
+
+async function streamTurn(message, open) {
   stopAsked = false;
   retryEl?.remove(); retryEl = null;
   confirmEl?.remove(); confirmEl = null;
-  replied = failed = asked = false;
-  if (!again) copyable(append("msg user", esc(message)), message);
+  replied = failed = asked = interrupted = false;
   bubble = null; bubbleText = "";
   setRunning(true);
-  // randomUUID only exists on https or localhost; a phone on plain http gets the fallback.
-  runId = crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
   try {
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ message, runId, ...(sessionId && { sessionId }), ...($("#model").value && { model: $("#model").value }), ...(autoAllow !== "off" && { autoAllow }) }),
-    });
+    const res = await open();
     if (!res.ok || !res.body) throw new Error(`${res.status} ${await res.text()}`);
     const reader = res.body.getReader();
     const dec = new TextDecoder();
@@ -116,17 +141,41 @@ async function send(message, again = false) {
     failed = true;
     append("msg error", esc(e.message));
   } finally {
+    replaying = false;
     waitingPermissions = 0;
     setRunning(false);
-    if ((failed || !replied) && !stopAsked) offerRetry(message);
+    if (interrupted) offerContinue();
+    else if ((failed || !replied) && !stopAsked) offerRetry(message);
     else if (asked && !stopAsked && !queue.length) offerConfirm();
     flushQueue();
   }
 }
 
+/* The server restarted mid-reply: what had arrived stays, and Continue asks the same conversation to carry on. */
+function offerContinue() {
+  retryEl = append("retry", `<span class="muted">Hearth restarted in the middle of this reply. What had arrived is above.</span>
+    <button type="button" class="ghost">Continue</button>`);
+  $("button", retryEl).onclick = () => send("Hearth restarted while you were replying, so your last answer was cut off. Carry on from where you stopped.");
+}
+
 function handle(ev) {
   switch (ev.type) {
-    case "session": sessionId = ev.sessionId; break;
+    // The turn's own message, which a page that just sent it already shows.
+    case "turn": if (replaying) copyable(append("msg user", esc(ev.message)), ev.message); break;
+    case "live": replaying = false; break;
+    case "end": rememberRun(null); break;
+    case "interrupted": interrupted = true; break;
+    case "answered": {
+      const el = $(`.perm[data-perm="${CSS.escape(ev.id)}"]`);
+      if (el && $(".chat-buttons", el)) {
+        $(".why", el)?.remove();
+        $(".chat-buttons", el).outerHTML = `<div class="done">${ev.allow ? "Allowed" : "Denied"}</div>`;
+        waitingPermissions = Math.max(0, waitingPermissions - 1);
+        updateRailDot(); renderWork();
+      }
+      break;
+    }
+    case "session": sessionId = ev.sessionId; rememberRun({ ...(rememberedRun() || { runId, message: "" }), sessionId }); break;
     case "status": if (ev.text === "stopped") setActivity("Stopping"); break;
     case "activity": setActivity(ev.text); break;
     case "text":
@@ -166,15 +215,16 @@ function handle(ev) {
       $(".why", el).onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); decide(false); } };
       // The server says which Auto-allow may answer this card for you: "most" (off Beeper), "all" (a Beeper send or a shell command that runs code), or
       // none, for other Beeper changes, which always wait.
+      el.dataset.perm = ev.id;
       if (ev.opensAt) el.dataset.opensAt = ev.opensAt;
-      if (covers(ev.opensAt)) decide(true);
+      if (covers(ev.opensAt) && !replaying) decide(true);
       renderWork();
       break;
     }
     case "done":
       if (ev.isError) { failed = true; append("msg error", esc(ev.result || "The turn ended with an error.")); }
       asked = !!bubble && CONFIRM.test(bubbleText);
-      append("stamp", new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+      append("stamp", new Date(ev.at || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
       break;
     case "error": failed = true; append("msg error", esc(ev.message)); break;
   }

@@ -70,6 +70,12 @@ pandora vault ──read──▶ hearth (Bun server) ──▶ browser dashboar
   turn. A follow-up resumes its session the usual way. The spare is replaced every 20 minutes so
   new skills reach it, and any claim that fails starts the turn the usual way. The run log marks
   each turn `warm` or not. `HEARTH_PREWARM=off` turns it off.
+- **A reply survives a reload.** A turn runs to its end whether or not the page is listening, and
+  its events are kept as they stream (in memory, and one small file per turn in
+  `~/.config/hearth/turns`, outside the repo and the vault). A page that reloads mid-reply shows
+  the conversation, then the turn from its first word to its last. If the server restarts mid-reply,
+  the page shows what had arrived and offers Continue. A turn's file is deleted once a page has read
+  it to the end, and files nobody came back for are swept after two days.
 - **The chat starts warm.** Every message carries a briefing read fresh from the vault: its
   root `CLAUDE.md`, the principles note (`4 - Archive/kin/Principles.md`), and who is
   pinned and watched and what is on the Now list today (watch and Now entries past their
@@ -114,7 +120,8 @@ src/
   dream/             Hearth's night: the day's chats and run log in, proposals out
   morning/           Hearth's morning: Today, promises and threads in, a prep page with drafts out
   talk/              Beeper's index (adapter) and what its rows mean (shifts, unread, rhythms)
-  chat/              the permission policy, the Allow/Deny bridge, the Claude Code session, history
+  chat/              the permission policy, the Allow/Deny bridge, the Claude Code session, history,
+                     and live turns (a turn kept as it streams, for a page that reloads)
   skills/ attachments/ access/
   app/               dashboard (the read model), tend, and the chat's Hearth commands
   http/              routes, and the page script joined from its parts
