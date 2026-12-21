@@ -20,7 +20,8 @@ export type DreamChat = {
 /** A proposal from an earlier night and what became of it: taken, declined, or still waiting for Alex. */
 export type PastProposal = { day: IsoDate; state: "open" | "taken" | "declined"; kind: string; change: string };
 
-export type DreamInputs = { day: IsoDate; runs: RunLine[]; chats: DreamChat[]; principles: string | null; past?: PastProposal[] };
+/** logSince: the first day the run log has a line for (null when it is empty), so a day before it reads as unmeasured, not as idle. */
+export type DreamInputs = { day: IsoDate; runs: RunLine[]; chats: DreamChat[]; principles: string | null; past?: PastProposal[]; logSince?: IsoDate | null };
 
 /** How far back the dream remembers its own proposals. */
 export const PAST_DAYS = 28;
@@ -41,7 +42,9 @@ export const CHAT_ROOM = 160_000;
 export const MAX_PROPOSALS = 5;
 
 /** The day's run log in a few lines: turns, cost, models, skills, cards, guards and failures. */
-export function digest(runs: RunLine[]): string {
+export function digest(runs: RunLine[], day?: IsoDate, logSince?: IsoDate | null): string {
+  if (!runs.length && day && logSince !== undefined && (logSince === null || day < logSince))
+    return "The run log had not started yet, so nothing was measured this day. That is not a fault.";
   if (!runs.length) return "No turns were logged.";
   const sum = (f: (r: RunLine) => number) => runs.reduce((n, r) => n + f(r), 0);
   const count = (xs: string[]) => Object.entries(xs.reduce<Record<string, number>>((m, x) => ((m[x] = (m[x] ?? 0) + 1), m), {})).map(([k, n]) => `${k} ×${n}`);
@@ -105,7 +108,7 @@ Rules:
 export function dreamPrompt(i: DreamInputs): string {
   return [
     `# ${i.day}`,
-    `## The harness's numbers\n\n${digest(i.runs)}`,
+    `## The harness's numbers\n\n${digest(i.runs, i.day, i.logSince)}`,
     `## Alex's principles as they stand\n\n${i.principles?.trim() || "(no principles note yet)"}`,
     `## Proposals from earlier nights (the last ${PAST_DAYS} days) and what Alex decided\n\n${pastText(i.past ?? [])}`,
     `## The day's chats\n\n${i.chats.length ? chatsText(i.chats) : "(no chats)"}`,

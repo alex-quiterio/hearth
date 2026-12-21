@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { IsoDate } from "../src/shared/dates";
 import { chatsText, digest, dreamLines, dreamNote, dreamPrompt, DREAM_SYSTEM, openProposals, pastText, settleProposal } from "../src/dream/dream";
 import { briefing } from "../src/hearth/briefing";
 import type { RunLine } from "../src/chat/run-log";
@@ -26,6 +27,12 @@ describe("Hearth's night", () => {
     expect(d).toContain("Cards: 2 asked, 1 allowed, 1 denied");
     expect(d).toContain("error_max_budget_usd ×1");
     expect(digest([])).toBe("No turns were logged.");
+  });
+
+  test("a day before the run log began reads as unmeasured, not as idle", () => {
+    expect(digest([], "2026-03-02" as IsoDate, "2026-03-04" as IsoDate)).toContain("had not started yet");
+    expect(digest([], "2026-03-02" as IsoDate, null)).toContain("had not started yet");
+    expect(digest([], "2026-03-05" as IsoDate, "2026-03-04" as IsoDate)).toBe("No turns were logged.");
   });
 
   test("long chats are cut from the middle and short ones whole, within the room", () => {

@@ -37,7 +37,8 @@ export async function gatherDay(vault: Vault, day: IsoDate): Promise<DreamInputs
   const decided = (await recentDreams(PAST_DAYS, day).catch(() => []))
     .filter((n) => n.day < day)
     .flatMap((n) => proposals(n.note).map((p) => ({ day: n.day, state: p.state, kind: p.kind, change: p.change })));
-  return { day, runs: runs.filter((r) => dayOf(r.at) === day), chats, principles: principles?.body ?? null, past: decided };
+  const logSince = runs.length ? runs.map((r) => dayOf(r.at)).reduce((a, b) => (b < a ? b : a)) : null;
+  return { day, runs: runs.filter((r) => dayOf(r.at) === day), chats, principles: principles?.body ?? null, past: decided, logSince };
 }
 
 export const dreamFile = (day: IsoDate) => join(config.dream.dir, `${day}.md`);
