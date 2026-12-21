@@ -23,10 +23,14 @@ export const PATHS = {
   practiceLog: `${DIRS.practice}/Emergent practice.md`,
   spells: `${DIRS.practice}/Spells.md`,
   roughNotes: DIRS.rough,
+  /** The Land screen: the crossing's ledger and monthly pages, and the retro-suburbia folder (scout briefs, Baldio watch). */
+  crossingLedger: `${DIRS.projects}/Crossing ledger.md`,
+  retroDir: `${DIRS.projects}/retro-suburbia`,
+  baldioWatch: `${DIRS.projects}/retro-suburbia/Baldio watch.md`,
 };
 
 /** The folders whose changes refresh the page. */
-export const WATCHED = [PATHS.kinDir, PATHS.conversations, PATHS.practiceDir];
+export const WATCHED = [PATHS.kinDir, PATHS.conversations, PATHS.practiceDir, PATHS.projectsDir, PATHS.retroDir];
 
 /** A note's name as Obsidian shows it: the file name without .md. */
 export const noteName = (rel: string) => basename(rel).replace(/\.md$/, "");

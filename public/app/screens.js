@@ -1,14 +1,15 @@
 // Hearth page script, part "screens": switching screens and the header line. Served with the other parts as one /app.js (src/http/app-script.ts).
 /* ---------- screens ---------- */
 
-// Inner is the first screen; the kin garden is #kin; who Alex talks to is #talk.
+// Inner is the first screen; the kin garden is #kin; the way back to the land is #land; who Alex talks to is #talk.
 // Talk needs Beeper on this machine; without it the tab goes away and #talk falls back to Inner.
-const screen = () => (location.hash === "#kin" ? "kin" : location.hash === "#talk" && S?.beeper ? "talk" : "inner");
+const screen = () => (location.hash === "#kin" ? "kin" : location.hash === "#land" ? "land" : location.hash === "#talk" && S?.beeper ? "talk" : "inner");
 // The line under the date belongs to the screen: practice on Inner, contact on Kin, Beeper on Talk.
 function headerLine(s) {
   if (!G) return;
   const week = Array.from({ length: 7 }, (_, i) => new Date(Date.parse(G.today) - (6 - i) * 864e5).toISOString().slice(0, 10));
   const dots = (days, word) => `<span class="dots">${days.map((d) => `<i class="${d.on ? "on" : ""}" title="${esc(d.date)}${d.on ? ` · ${word}` : ""}"></i>`).join("")}</span>`;
+  if (s === "land") { $("#rhythm").innerHTML = `<span class="muted">🌳 the way back to the land · the step first</span>`; return; }
   if (s === "talk") { $("#rhythm").innerHTML = `<span class="muted">📊 direct chats, live from Beeper · counts and times, never the words</span>`; return; }
   if (s === "inner") {
     const lit = new Set([...(S.thinking?.days ?? []), ...(S.innerScreen?.proprioception?.days ?? [])]);
@@ -27,6 +28,8 @@ function showScreen() {
   $("#kinScreen").hidden = s !== "kin";
   $("#innerScreen").hidden = s !== "inner";
   $("#talkScreen").hidden = s !== "talk";
+  $("#landScreen").hidden = s !== "land";
+  if (s === "land") loadLand();
   if (s === "talk") loadTalk(); else clearInterval(talkTimer);
   document.body.dataset.screen = s;
   headerLine(s);

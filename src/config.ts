@@ -88,6 +88,13 @@ export const config = {
   },
   /** Who Alex set aside from Today, and until when: names and dates only, outside the repo and the vault. */
   setAsideFile: env.HEARTH_SET_ASIDE_FILE ?? join(homedir(), ".config/hearth/set-aside.json"),
+  /** The Land screen: Baldio's open data (read only, no key), pulled at most once a day and kept outside the repo and the vault. */
+  land: {
+    baldio: env.HEARTH_BALDIO ?? "on",
+    baldioApi: env.HEARTH_BALDIO_API ?? "https://baldio.eu/api/v1",
+    cacheFile: env.HEARTH_BALDIO_CACHE ?? join(homedir(), ".config/hearth/baldio.json"),
+    maxAgeHours: Number(env.HEARTH_BALDIO_MAX_AGE_HOURS ?? 24),
+  },
   /** Read when first asked, so a test can point it elsewhere before it loads the attachments. */
   get attachDir() {
     return env.HEARTH_ATTACH_DIR ?? join(tmpdir(), "hearth-attachments");

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { config } from "../config";
 import type { WritableVault } from "../vault/vault";
 import { dashboard, findPerson, kinIdentities, todayPicks } from "../app/dashboard";
+import { landScreen } from "../app/land";
 import { putAside } from "../tending/set-aside-repository";
 import { AWAY_DAYS, awayDays } from "../nudge/nudge";
 import { tend } from "../app/tend";
@@ -139,6 +140,9 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
       const o = await readOutput(vault, new URL(req.url).searchParams.get("name") ?? "");
       return o ? Response.json({ ...outputView(o), vaultName: config.vault.name }) : Response.json({ error: "not found" }, { status: 404 });
     },
+
+    // The Land screen: the crossing's step and threads, Baldio near the base, the newest scout brief.
+    "/api/land": async () => Response.json(await landScreen(vault)),
 
     "/api/talk": (req) => beeper(() => talk(Math.min(3650, Math.max(1, Number(new URL(req.url).searchParams.get("days")) || 90)))),
     // Who is warming, cooling, gone quiet or waiting on a reply, matched against the kin map.

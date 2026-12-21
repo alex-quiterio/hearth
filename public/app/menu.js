@@ -14,10 +14,11 @@ async function loadMenu() {
 }
 
 // Which plugins each screen is about, for the menu's order and the conversation's first words.
-const SCREEN_PLUGINS = { inner: ["inner-work", "thinking", "readings", "writing"], kin: ["kin", "beeper"], talk: ["beeper", "kin"] };
+const SCREEN_PLUGINS = { inner: ["inner-work", "thinking", "readings", "writing"], kin: ["kin", "beeper"], land: ["homestead", "craft", "beeper"], talk: ["beeper", "kin"] };
 const SCREEN_CHAT = {
   inner: ["Bring a dream, a feeling, something that landed hard, or open the menu for a practice.", "What's alive in you…"],
   kin: ["Pick a person from Today or the map to write, tend or repair, or ask who needs you this week.", "Ask about someone, or who to reach…"],
+  land: ["Ask what the next step toward the land is, or about a project near the base.", "Ask about the way back to the land…"],
   talk: ["Ask what the shifts mean, or who to answer first.", "Ask about who you talk to…"],
 };
 // One command, and one plugin's group of them: the two pieces the menu sheet is built from.

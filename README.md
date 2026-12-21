@@ -33,7 +33,7 @@ pandora vault ──read──▶ hearth (Bun server) ──▶ browser dashboar
 - **The vault is the brain.** Hearth stores nothing. It reads `4 - Archive/kin/` (Kin map,
   Tending log, Own psychology, Own territory) and `4 - Archive/conversations/`, and
   refreshes the page when any of them change.
-- **Two screens.** 🕯️ Inner comes first and is where Hearth opens; 🫂 Kin (`#kin`) is the
+- **Three screens.** 🕯️ Inner comes first and is where Hearth opens; 🫂 Kin (`#kin`) is the
   garden, tending and rings. Inner opens on the
   inner sky (a candle whose halo paces the breath, in for four and out for six; the last 28
   days as stars, lit where practice or a proprioception moment was logged; tonight's moon;
@@ -43,6 +43,16 @@ pandora vault ──read──▶ hearth (Bun server) ──▶ browser dashboar
   draws the next. It gathers inner work and thinking (every inner-work and thinking skill is in the menu): Own psychology and
   Own territory (veiled), the latest Proprioception moments, the Practice panel, the
   Coordination partner note, and what the thinking skills lately left in Rough Notes.
+- **🌳 Land (`#land`), the way back to the land.** It opens on the one step agreed in the newest
+  block of `projects/Crossing ledger.md` (from `homestead:the-crossing`) and the days until it is
+  checked, then the five threads with the one that holds the rest back, then the five
+  [Baldio](https://baldio.eu/api) projects within 60 km of the base that best match what Alex can
+  bring (building, land, community, inner practice, circular, a call for hands) with what each one
+  needs, gatherings within 50 km, and what changed in the newest Re.Rural scout brief. The base
+  is `base`, `base_lat` and `base_lng` in the frontmatter of `projects/retro-suburbia/Baldio watch.md`.
+  Baldio is open data with no key: Hearth pulls `/projectos` and `/eventos` at most once a day
+  (`HEARTH_BALDIO_MAX_AGE_HOURS`) into `~/.config/hearth/baldio.json`, sends nothing about Alex,
+  falls back to the last copy when Baldio does not answer, and `HEARTH_BALDIO=off` stops it.
 - **Each screen keeps to its own world.** The line under the date is practice days on Inner, days in touch on Kin, and Beeper on Talk; each screen's Forecast holds only its own dates; the menu opens with that screen's skills first; and an empty conversation suggests what to bring from there.
 - **Two styles.** Ink, the default (paper and ink: flat, ruled sections, square corners, one red accent), and Garden (warm paper, moss and clay, soft cards). Pick one at the foot of the menu; each browser remembers its own, and both follow the system's light or dark.
 - **One menu for every command.** ☰ Menu (or ⌘K) lists every buchecha skill, read from the
@@ -120,6 +130,7 @@ src/
   dream/             Hearth's night: the day's chats and run log in, proposals out
   morning/           Hearth's morning: Today, promises and threads in, a prep page with drafts out
   talk/              Beeper's index (adapter) and what its rows mean (shifts, unread, rhythms)
+  land/              the crossing ledger read as threads and a step, and Baldio projects ranked near the base
   chat/              the permission policy, the Allow/Deny bridge, the Claude Code session, history,
                      and live turns (a turn kept as it streams, for a page that reloads)
   skills/ attachments/ access/

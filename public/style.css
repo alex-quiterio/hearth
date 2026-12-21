@@ -1174,3 +1174,14 @@ body[data-screen="inner"] .rhythm .dots i.on { background: var(--amber); }
 .night .night-proposal .ops { display: flex; gap: 6px; }
 .night .night-proposal:not(.is-open) { background: transparent; border: 1px solid var(--line); color: var(--muted); }
 @media (max-width: 560px) { .night .night-proposal { grid-template-columns: 1fr; } }
+
+/* ---------- land ---------- */
+#landScreen .land-step .step { font-size: 1.08em; }
+#landScreen .threads { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+#landScreen .threads li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#landScreen .threads .thread { min-width: 7.5em; }
+#landScreen .threads li.held .thread { font-weight: 600; }
+#landScreen .land-projects { padding-left: 0; list-style: none; display: grid; gap: 14px; }
+#landScreen .land-projects h3 { margin: 0 0 4px; }
+#landScreen .land-projects .rank { color: var(--clay); font-variant-numeric: tabular-nums; }
+#landScreen .land-projects p { margin: 4px 0 0; }

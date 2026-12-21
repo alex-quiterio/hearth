@@ -15,6 +15,7 @@ export const APP_PARTS = [
   "practice",
   "spellbook",
   "talk",
+  "land",
   "servers",
   "screens",
   "inner",
