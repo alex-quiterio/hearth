@@ -51,12 +51,17 @@ async function pull(): Promise<BaldioData> {
 
 let inFlight: Promise<BaldioData> | null = null;
 
+/** Baldio asks for at least an hour of cache, so even a refresh asked by hand waits that long. */
+const MIN_AGE_MS = 3_600_000;
+
 /** Baldio's projects and upcoming events: from the cache while it is fresh, pulled again once it is not.
- *  When the pull fails the last copy is used, marked stale; with no copy at all, null. Off: null. */
-export async function baldioData(now = Date.now()): Promise<BaldioData | null> {
+ *  `fresh` (Refresh on the page) pulls once the copy is an hour old. When the pull fails the last copy is used,
+ *  marked stale; with no copy at all, null. Off: null. */
+export async function baldioData(now = Date.now(), fresh = false): Promise<BaldioData | null> {
   if (config.land.baldio === "off") return null;
   const cached = await readCache();
-  if (cached && now - cached.at < config.land.maxAgeHours * 3_600_000) return cached;
+  const age = cached ? now - cached.at : Infinity;
+  if (cached && age < (fresh ? MIN_AGE_MS : config.land.maxAgeHours * 3_600_000)) return cached;
   inFlight ??= pull().finally(() => (inFlight = null));
   try {
     return await inFlight;

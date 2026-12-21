@@ -53,6 +53,8 @@ pandora vault ──read──▶ hearth (Bun server) ──▶ browser dashboar
   Baldio is open data with no key: Hearth pulls `/projectos` and `/eventos` at most once a day
   (`HEARTH_BALDIO_MAX_AGE_HOURS`) into `~/.config/hearth/baldio.json`, sends nothing about Alex,
   falls back to the last copy when Baldio does not answer, and `HEARTH_BALDIO=off` stops it.
+  **Refresh** pulls it again by hand once the copy is an hour old (Baldio asks for that much cache),
+  and the open screen reads itself again every 15 minutes, so a new ledger or brief shows up alone.
 - **Each screen keeps to its own world.** The line under the date is practice days on Inner, days in touch on Kin, and Beeper on Talk; each screen's Forecast holds only its own dates; the menu opens with that screen's skills first; and an empty conversation suggests what to bring from there.
 - **Two styles.** Ink, the default (paper and ink: flat, ruled sections, square corners, one red accent), and Garden (warm paper, moss and clay, soft cards). Pick one at the foot of the menu; each browser remembers its own, and both follow the system's light or dark.
 - **One menu for every command.** ☰ Menu (or ⌘K) lists every buchecha skill, read from the

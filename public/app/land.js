@@ -7,10 +7,16 @@ let L = null;
 const obsidian = (name) => `obsidian://open?vault=${encodeURIComponent(S?.vaultName ?? "")}&file=${encodeURIComponent(name)}`;
 const THREAD_ICON = { Hands: "🤲", Place: "🌍", Runway: "💶", People: "🫂", Readiness: "🕯️" };
 
-async function loadLand() {
+// While the screen is open it reads again every 15 minutes; Baldio itself is pulled once a day, or by Refresh.
+let landTimer = null;
+const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 2 ? "just now" : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+
+async function loadLand(fresh = false) {
+  clearInterval(landTimer);
+  landTimer = setInterval(() => screen() === "land" && !document.hidden && loadLand(), 15 * 60_000);
   if (!L) $("#landScreen").innerHTML = `<section class="panel land"><p class="muted">Walking out to the land…</p></section>`;
   try {
-    const res = await fetch("/api/land");
+    const res = await fetch(fresh ? "/api/land?fresh=1" : "/api/land");
     const l = await res.json();
     if (l.error) throw new Error(l.error);
     L = l;
@@ -62,7 +68,7 @@ function landNear() {
   const n = L.near;
   if (!n.watch) return `<section class="panel"><h2>Near the land</h2><p class="muted">No Baldio watch note yet (projects/retro-suburbia/Baldio watch.md).</p></section>`;
   if (!n.base) return `<section class="panel"><h2>Near the land</h2><p class="muted">Set the base in <a href="${obsidian(n.watch)}">${esc(n.watch)}</a>'s frontmatter (base, base_lat, base_lng) to rank projects by distance.</p></section>`;
-  const pulled = n.pulled ? ` · pulled ${esc(shortDate(new Date(n.pulled).toISOString().slice(0, 10)))}` : "";
+  const pulled = n.pulled ? ` · pulled ${esc(ago(n.pulled))}` : "";
   const cards = n.projects.map((p, i) => `<li class="lp">
       <div class="lp-rank">${i + 1}</div>
       <div class="lp-main">
@@ -72,6 +78,7 @@ function landNear() {
         ${p.needs ? `<p class="lp-needs"><span class="label">They need</span>${esc(p.needs)}</p>` : ""}
       </div></li>`).join("");
   return `<section class="panel land-near"><h2>Near the land <span class="sub">from ${esc(n.base)} · ${n.count} projects on Baldio${pulled}</span>
+      <button class="tiny" id="landRefresh" title="Pull Baldio again (at most once an hour, as Baldio asks)">Refresh</button>
       <button class="tiny" data-run="Read the five Baldio projects nearest my base on the Land screen with me: which one fits the next step, and what one small first contact could be. Short, then one question.">Ask</button></h2>
     ${n.stale ? `<p class="muted">Baldio did not answer (${esc(n.stale)}), so this is the last copy.</p>` : ""}
     ${cards ? `<ol class="lp-list">${cards}</ol>` : `<p class="muted">Baldio could not be reached yet.</p>`}
@@ -93,3 +100,10 @@ function landBrief() {
       <button class="tiny" data-run="/beeper:rerural-scout">Scout</button></h2>
     ${b.html ? `<details><summary>What changed since the last brief</summary><div class="html">${b.html}</div>${b.more ? `<p class="muted"><a href="${obsidian(b.name)}">More in the brief</a></p>` : ""}</details>` : `<p class="muted">The brief has no "Changed since" section.</p>`}</section>`;
 }
+
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("#landRefresh");
+  if (!b) return;
+  b.disabled = true; b.textContent = "Refreshing…";
+  await loadLand(true);
+});

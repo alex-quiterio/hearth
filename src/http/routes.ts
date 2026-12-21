@@ -141,8 +141,8 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
       return o ? Response.json({ ...outputView(o), vaultName: config.vault.name }) : Response.json({ error: "not found" }, { status: 404 });
     },
 
-    // The Land screen: the crossing's step and threads, Baldio near the base, the newest scout brief.
-    "/api/land": async () => Response.json(await landScreen(vault)),
+    // The Land screen: the crossing's step and threads, Baldio near the base, the newest scout brief. ?fresh pulls Baldio again (at most hourly).
+    "/api/land": async (req) => Response.json(await landScreen(vault, undefined, new URL(req.url).searchParams.has("fresh"))),
 
     "/api/talk": (req) => beeper(() => talk(Math.min(3650, Math.max(1, Number(new URL(req.url).searchParams.get("days")) || 90)))),
     // Who is warming, cooling, gone quiet or waiting on a reply, matched against the kin map.

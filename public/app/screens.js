@@ -29,7 +29,7 @@ function showScreen() {
   $("#innerScreen").hidden = s !== "inner";
   $("#talkScreen").hidden = s !== "talk";
   $("#landScreen").hidden = s !== "land";
-  if (s === "land") loadLand();
+  if (s === "land") loadLand(); else clearInterval(landTimer);
   if (s === "talk") loadTalk(); else clearInterval(talkTimer);
   document.body.dataset.screen = s;
   headerLine(s);

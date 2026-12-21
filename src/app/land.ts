@@ -12,11 +12,11 @@ import { baldioData, loadBaldioWatch, loadLatestBrief, loadLedger } from "../lan
 
 const BRIEF_LINES = 10;
 
-export async function landScreen(vault: Vault, today: IsoDate = todayIs()) {
+export async function landScreen(vault: Vault, today: IsoDate = todayIs(), fresh = false) {
   const [ledger, watch, brief] = await Promise.all([loadLedger(vault), loadBaldioWatch(vault), loadLatestBrief(vault)]);
   const crossing = latestCrossing(ledger);
   const base = baseOf(watch?.frontmatter);
-  const baldio = base ? await baldioData() : null;
+  const baldio = base ? await baldioData(Date.now(), fresh) : null;
 
   const changed = brief ? sectionText(brief.note, /^Changed since/i) : "";
   return {
