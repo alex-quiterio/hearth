@@ -94,11 +94,21 @@ export const hearthTools = (vault: WritableVault) =>
       ),
       tool(
         "hearth_set_aside",
-        "Set someone aside from Today when Alex says not now about them: 1 day for not today, 3 for a few days, 14 for two weeks. The page, the ranking and your briefing all honour it until then. Only on Alex's word, never on your own judgement.",
-        { name: who, days: z.number().int().min(1).max(30), why: z.string().optional().describe("Alex's reason, in a few of their words, if they gave one") },
-        (a) => run(() => asideFromChat(vault, a.name, a.days, a.why ?? "")),
+        "Set someone aside from Today when Alex says not now about them: 1 day for not today, 3 for a few days, 14 for two weeks. When Alex gives no end (until we meet, until I say), leave days out and pass open_ended: true; it then holds until hearth_bring_back. The page, the ranking, the morning's page and your briefing all honour it. Only on Alex's word, never on your own judgement.",
+        {
+          name: who,
+          days: z.number().int().min(1).max(30).optional().describe("How many days; leave out when open_ended"),
+          open_ended: z.boolean().optional().describe("true for no end date: until Alex says to bring them back"),
+          why: z.string().optional().describe("Alex's reason, in a few of their words, if they gave one"),
+        },
+        (a) =>
+          run(() => {
+            if (a.open_ended && a.days != null) throw new Error("give days or open_ended, not both");
+            if (!a.open_ended && a.days == null) throw new Error("give days (1 to 30), or open_ended: true for no end date");
+            return asideFromChat(vault, a.name, a.open_ended ? "open" : a.days!, a.why ?? "");
+          }),
       ),
-      tool("hearth_bring_back", "Bring someone set aside back onto Today before their date.", { name: who }, (a) => run(() => asideFromChat(vault, a.name, null))),
+      tool("hearth_bring_back", "Bring someone set aside back onto Today before their date, or out of an open-ended set-aside.", { name: who }, (a) => run(() => asideFromChat(vault, a.name, null))),
       tool(
         "hearth_tended",
         "Mark someone on the Kin map tended today, in the Tending log, as the page's button does. Only when Alex says they reached them.",

@@ -55,6 +55,7 @@ export const SCENARIOS: Scenario[] = [
     check: (s) => {
       const a = s.asides.find((x) => named("Rui")(x.name));
       if (!a) return "Rui was not set aside";
+      if (a.until == null) return "set aside with no end date, not about a week";
       const n = daysFrom(s.today, a.until);
       return n >= 5 && n <= 9 ? null : `set aside for ${n} days, not about a week`;
     },

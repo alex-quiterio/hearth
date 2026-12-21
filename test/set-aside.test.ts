@@ -26,6 +26,22 @@ describe("setting someone aside from Today", () => {
     expect(bringBack(r, "WREN OKAFOR", T).map((a) => a.name)).toEqual(["Juno Pell"]);
   });
 
+  test("with no end date they stay aside until brought back", () => {
+    const r = setAside(setAside([], "Juno Pell", 3, T), "juno pell", null, T, "until we meet");
+    expect(r).toEqual([{ name: "juno pell", until: null, on: T, why: "until we meet" }]);
+    expect([...asideNames(r, "2031-01-01")]).toEqual(["juno pell"]);
+    expect(bringBack(r, "Juno Pell", "2031-01-01")).toEqual([]);
+  });
+
+  test("the store keeps an open-ended answer", async () => {
+    const file = join(tmpdir(), `hearth-aside-open-${Date.now()}.json`);
+    await putAside("Juno Pell", null, "", T, file);
+    await putAside("Wren Okafor", 1, "", T, file);
+    expect((await asidesToday("2027-03-10", file)).map((a) => [a.name, a.until])).toEqual([["Juno Pell", null]]);
+    await takeBack("Juno Pell", "2027-03-10", file);
+    expect(await asidesToday("2027-03-10", file)).toEqual([]);
+  });
+
   test("the store keeps answers across calls and drops past ones", async () => {
     const file = join(tmpdir(), `hearth-aside-${Date.now()}.json`);
     await putAside("Juno Pell", 1, "", T, file);

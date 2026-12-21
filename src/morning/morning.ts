@@ -1,4 +1,5 @@
 import type { IsoDate } from "../shared/dates";
+import { sameName } from "../shared/names";
 
 // Hearth's morning: once a day it takes what Hearth already knows (Today's ranking, promises coming due, watches
 // ending, drafts waiting, last night's proposals) and the tail of each person's conversation note, and writes a
@@ -81,6 +82,17 @@ export function morningPrompt(i: MorningInputs): string {
 export function morningNote(i: { day: IsoDate; body: string; model: string | null; people: number }): string {
   const body = i.body.trim().replace(/^---\n[\s\S]*?\n---\n?/, "");
   return `---\ntype: [hearth-morning]\nday: ${i.day}\npeople: ${i.people}\nmodel: ${i.model ?? "default"}\n---\n# Hearth morning · ${i.day}\n\n${body}\n\n> Prepared by Hearth before the day from its own ranking and the conversation notes. Drafts only: nothing was sent.\n`;
+}
+
+/**
+ * The page without the cards of anyone set aside since it was written (`aside` holds names as sameName gives them).
+ * The file itself is never edited, so bringing someone back shows their card again.
+ */
+export function morningWithout(note: string, aside: Set<string>): string {
+  if (!aside.size) return note;
+  const end = "(?=^### |^## |^> Prepared by Hearth|(?![\\s\\S]))";
+  const kept = note.replace(new RegExp(`^### (.+)\\n[\\s\\S]*?${end}`, "gm"), (block, name: string) => (aside.has(sameName(name)) ? "" : block));
+  return kept.replace(/^## Today[ \t]*\n\s*(?=^## |^> Prepared by Hearth|(?![\s\S]))/m, "");
 }
 
 /** The briefing's view of this morning's page: its body without the frontmatter, title or footer. */

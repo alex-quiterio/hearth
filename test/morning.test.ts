@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { dailyDue } from "../src/app/daily";
-import { morningBriefing, morningNote, morningPrompt, quietMorning, tail, type MorningInputs } from "../src/morning/morning";
+import { morningBriefing, morningNote, morningWithout, parseMorning, morningPrompt, quietMorning, tail, type MorningInputs } from "../src/morning/morning";
 import { briefing } from "../src/hearth/briefing";
 
 // Made-up people and threads only.
@@ -45,5 +45,18 @@ describe("Hearth's morning", () => {
     expect(dailyDue(before, "08:30", null, false)).toBe(false);
     expect(dailyDue(at, "08:30", "2030-03-06", false)).toBe(false);
     expect(dailyDue(at, "08:30", "2030-03-05", true)).toBe(false);
+  });
+
+  test("someone set aside after the page was written loses their card, on the page and in the briefing", () => {
+    const note = morningNote({ day: "2030-03-06", body: "## Today\n\n### Sol Novo\nAsked about the class.\n> Olá Sol!\n\n### Lena Brook\nWrote on Monday.\n> hi lena\n\n## Also\n- A watch ends tomorrow.", model: "opus", people: 2 });
+    expect(morningWithout(note, new Set())).toBe(note);
+    const less = morningWithout(note, new Set(["sol novo"]));
+    expect(parseMorning(less)).toEqual({ people: [{ name: "Lena Brook", why: "Wrote on Monday.", draft: "hi lena" }], promises: [], also: ["A watch ends tomorrow."] });
+    expect(morningBriefing(less)).not.toContain("Sol");
+    const none = morningWithout(note, new Set(["sol novo", "lena brook"]));
+    expect(morningBriefing(none)).toBe("## Also\n- A watch ends tomorrow.");
+    const only = morningNote({ day: "2030-03-06", body: "## Today\n### Sol Novo\nWhy.\n> Olá!", model: "opus", people: 1 });
+    expect(morningBriefing(morningWithout(only, new Set(["sol novo"])))).toBe("");
+    expect(parseMorning(morningWithout(only, new Set(["sol novo"]))).people).toEqual([]);
   });
 });

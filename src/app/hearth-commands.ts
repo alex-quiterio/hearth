@@ -64,16 +64,17 @@ export async function changeHearth(vault: WritableVault, edit: HearthEdit, chang
   return `${checked.op} ${what}: done, logged under ## Changes`;
 }
 
-/** Set someone aside from Today for some days, or bring them back. Not a vault write. */
-export async function asideFromChat(vault: Vault, name: string, days: number | null, why = "") {
+/** Set someone aside from Today for some days or with no end date ("open"), or bring them back (null). Not a vault write. */
+export async function asideFromChat(vault: Vault, name: string, days: number | "open" | null, why = "") {
   const person = await findPerson(vault, name);
   if (!person) throw new Error(`${name} is not on the Kin map`);
   if (days == null) {
     await takeBack(person.name);
     return `${person.name} is back on Today`;
   }
-  const out = await putAside(person.name, days, why);
-  return `${person.name} set aside until ${out.find((a) => a.name === person.name)?.until}`;
+  const out = await putAside(person.name, days === "open" ? null : days, why);
+  const until = out.find((a) => a.name === person.name)?.until;
+  return until ? `${person.name} set aside until ${until}` : `${person.name} set aside with no end date, until Alex says to bring them back`;
 }
 
 /** Mark someone tended today, as the page's button does. */

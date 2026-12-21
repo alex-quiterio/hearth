@@ -12,7 +12,7 @@ let chain: Promise<unknown> = Promise.resolve();
 export async function loadAsides(file = config.setAsideFile): Promise<Asides> {
   try {
     const raw = await Bun.file(file).json();
-    return Array.isArray(raw) ? (raw as Asides).filter((a) => a && typeof a.name === "string" && typeof a.until === "string") : [];
+    return Array.isArray(raw) ? (raw as Asides).filter((a) => a && typeof a.name === "string" && (typeof a.until === "string" || a.until === null)) : [];
   } catch {
     return [];
   }
@@ -29,7 +29,8 @@ function update(file: string, change: (r: Asides) => Asides): Promise<Asides> {
   return next;
 }
 
-export const putAside = (name: string, days: number, why = "", today = todayIs(), file = config.setAsideFile) =>
+/** `days: null` sets them aside with no end date. */
+export const putAside = (name: string, days: number | null, why = "", today = todayIs(), file = config.setAsideFile) =>
   update(file, (r) => setAside(r, name, days, today, why));
 
 export const takeBack = (name: string, today = todayIs(), file = config.setAsideFile) => update(file, (r) => bringBack(r, name, today));
