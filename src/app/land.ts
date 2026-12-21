@@ -10,7 +10,7 @@ import { baldioData, loadBaldioWatch, loadLatestBrief, loadLedger } from "../lan
 // Query service for the Land screen: the way back to the land, read from what the skills already keep.
 // The step comes first, then the five threads, then what is near the land (Baldio) and what moved in the network.
 
-const BRIEF_LINES = 14;
+const BRIEF_LINES = 10;
 
 export async function landScreen(vault: Vault, today: IsoDate = todayIs()) {
   const [ledger, watch, brief] = await Promise.all([loadLedger(vault), loadBaldioWatch(vault), loadLatestBrief(vault)]);

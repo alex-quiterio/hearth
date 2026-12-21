@@ -22,59 +22,74 @@ async function loadLand() {
 }
 
 function landScreen() {
-  return [landStep(), landThreads(), landNear(), landEvents(), landBrief()].join("");
+  return `${landStep()}${landThreads()}${landNear()}<div class="land-pair">${landEvents()}${landBrief()}</div>`;
 }
+
+const SHORT_MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const shortDate = (d) => (d ? `${+d.slice(8, 10)} ${SHORT_MONTH[+d.slice(5, 7) - 1]}` : "");
 
 function landStep() {
   const c = L.crossing;
-  if (!c) return `<section class="panel land-step"><h2>The step</h2><p class="muted">No crossing yet. The first one scores the five threads and agrees one step for the next 30 days.</p>
-    <button class="tiny" data-run="/homestead:the-crossing">Start the first crossing</button></section>`;
-  const when = c.checkIn === null ? "" : c.checkIn > 0 ? `checked in ${c.checkIn} day${c.checkIn === 1 ? "" : "s"}, on ${esc(c.check)}` : c.checkIn === 0 ? "checked today" : `the check was ${-c.checkIn} day${c.checkIn === -1 ? "" : "s"} ago (${esc(c.check)})`;
-  const run = c.checkIn !== null && c.checkIn <= 0 ? `<button class="tiny" data-run="/homestead:the-crossing">Check it</button>` : `<button class="tiny" data-run="/homestead:the-crossing">Crossing</button>`;
-  return `<section class="panel land-step"><h2>The step <span class="sub">${esc(c.month)}${c.agreed ? ` · agreed ${esc(c.agreed)}` : ""}</span> ${run}</h2>
-    <div class="html step">${c.stepHtml || `<p class="muted">No step agreed this month.</p>`}</div>
-    ${when ? `<p class="muted">${when}: done, yes or no.</p>` : ""}</section>`;
+  if (!c) return `<section class="panel land-step"><div class="ls-body"><div class="label">The step</div><p class="muted">No crossing yet. The first one scores the five threads and agrees one step for the next 30 days.</p>
+    <button class="tiny" data-run="/homestead:the-crossing">Start the first crossing</button></div></section>`;
+  const n = c.checkIn;
+  const count = n === null ? "" : n > 0
+    ? `<div class="ls-count"><b>${n}</b><span>day${n === 1 ? "" : "s"} to the check</span><small>${esc(shortDate(c.check))}</small></div>`
+    : `<div class="ls-count due"><b>${n === 0 ? "today" : -n}</b><span>${n === 0 ? "the check is" : `day${n === -1 ? "" : "s"} past the check`}</span><small>${esc(shortDate(c.check))}</small></div>`;
+  const step = (c.stepHtml || "").replace(/\s*Check \d{4}-\d{2}-\d{2},? yes or no\.?/i, "");
+  return `<section class="panel land-step">
+    <div class="ls-body"><div class="label">The step · ${esc(c.month)}</div>
+      <div class="html ls-text">${step || `<p class="muted">No step agreed this month.</p>`}</div>
+      <p class="muted ls-foot">${c.agreed ? `agreed ${esc(shortDate(c.agreed))} · ` : ""}done, yes or no?
+        <button class="tiny" data-run="/homestead:the-crossing">${n !== null && n <= 0 ? "Check it" : "Crossing"}</button></p></div>
+    ${count}</section>`;
 }
 
 function landThreads() {
   const c = L.crossing;
   if (!c) return "";
-  const rows = c.threads.map((t) => {
+  const tiles = c.threads.map((t) => {
     const held = c.bottleneck && c.bottleneck.toLowerCase().startsWith(t.name.toLowerCase());
-    const dots = t.score === null ? `<span class="muted">${esc(t.note || "not scored")}</span>`
-      : `<span class="dots" title="${t.score} of 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < t.score ? "on" : ""}"></i>`).join("")}</span> <span class="muted">${t.score}${t.note ? ` ${esc(t.note)}` : ""}</span>`;
-    return `<li class="${held ? "held" : ""}"><span class="thread">${THREAD_ICON[t.name] ?? ""} ${esc(t.name)}</span> ${dots}${held ? ` <span class="chip">holds the rest back</span>` : ""}</li>`;
+    const bar = t.score === null
+      ? `<div class="lt-none">${esc(t.note || "not scored")}</div>`
+      : `<div class="lt-bar" title="${t.score} of 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < t.score ? "on" : ""}"></i>`).join("")}</div><div class="lt-score">${t.score}<span>/5</span></div>`;
+    return `<li class="lt${held ? " held" : ""}"><div class="lt-name"><span class="lt-icon">${THREAD_ICON[t.name] ?? ""}</span>${esc(t.name)}</div>${bar}${held ? `<div class="lt-held">holds the rest back</div>` : ""}</li>`;
   }).join("");
-  return `<section class="panel land-threads"><h2>Five threads <span class="sub"><a href="${obsidian(c.detail || c.ledger)}">${esc(c.detail || c.ledger)}</a></span></h2><ul class="threads">${rows}</ul></section>`;
+  return `<section class="panel land-threads"><h2>Five threads <span class="sub"><a href="${obsidian(c.detail || c.ledger)}">${esc(c.detail || c.ledger)}</a></span></h2><ul class="lt-grid">${tiles}</ul></section>`;
 }
 
 function landNear() {
   const n = L.near;
   if (!n.watch) return `<section class="panel"><h2>Near the land</h2><p class="muted">No Baldio watch note yet (projects/retro-suburbia/Baldio watch.md).</p></section>`;
   if (!n.base) return `<section class="panel"><h2>Near the land</h2><p class="muted">Set the base in <a href="${obsidian(n.watch)}">${esc(n.watch)}</a>'s frontmatter (base, base_lat, base_lng) to rank projects by distance.</p></section>`;
-  const pulled = n.pulled ? `pulled ${esc(new Date(n.pulled).toISOString().slice(0, 10))}` : "";
-  const rows = n.projects.map((p, i) => `<li><h3><span class="rank">${i + 1}</span> <a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.name)}</a>
-      <span class="sub">${esc(p.place)} · ~${p.km} km · ${esc(p.type)}${p.stage ? ` · ${esc(p.stage)}` : ""}</span></h3>
-      ${p.why.length ? `<div class="chips">${p.why.map((w) => `<span class="chip">${esc(w)}</span>`).join("")}</div>` : ""}
-      ${p.needs ? `<p><span class="label">They need</span> ${esc(p.needs)}</p>` : ""}</li>`).join("");
-  return `<section class="panel land-near"><h2>Near the land <span class="sub">from ${esc(n.base)} · ${n.count} projects on Baldio${pulled ? ` · ${pulled}` : ""}</span>
+  const pulled = n.pulled ? ` · pulled ${esc(shortDate(new Date(n.pulled).toISOString().slice(0, 10)))}` : "";
+  const cards = n.projects.map((p, i) => `<li class="lp">
+      <div class="lp-rank">${i + 1}</div>
+      <div class="lp-main">
+        <a class="lp-name" href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.name)}</a>
+        <div class="lp-meta"><span class="lp-km">~${p.km} km</span> ${esc(p.place)} · ${esc(p.type)}${p.stage ? ` · ${esc(p.stage)}` : ""}</div>
+        ${p.why.length ? `<div class="lp-why">${p.why.map((w) => `<span>${esc(w)}</span>`).join("")}</div>` : ""}
+        ${p.needs ? `<p class="lp-needs"><span class="label">They need</span>${esc(p.needs)}</p>` : ""}
+      </div></li>`).join("");
+  return `<section class="panel land-near"><h2>Near the land <span class="sub">from ${esc(n.base)} · ${n.count} projects on Baldio${pulled}</span>
       <button class="tiny" data-run="Read the five Baldio projects nearest my base on the Land screen with me: which one fits the next step, and what one small first contact could be. Short, then one question.">Ask</button></h2>
     ${n.stale ? `<p class="muted">Baldio did not answer (${esc(n.stale)}), so this is the last copy.</p>` : ""}
-    ${rows ? `<ol class="land-projects">${rows}</ol>` : `<p class="muted">Baldio could not be reached yet.</p>`}
-    <p class="muted">Ranked by distance from the base, then what each project says it does and needs: building, land, community, inner practice, circular, asks for hands. Notes in <a href="${obsidian(n.watch)}">${esc(n.watch)}</a>.</p></section>`;
+    ${cards ? `<ol class="lp-list">${cards}</ol>` : `<p class="muted">Baldio could not be reached yet.</p>`}
+    <p class="muted small">Within 60 km of the base, ranked by nearness and by what each project says it does and needs. Notes in <a href="${obsidian(n.watch)}">${esc(n.watch)}</a>.</p></section>`;
 }
 
 function landEvents() {
   const e = L.near.events ?? [];
   if (!e.length) return "";
-  return `<section class="panel"><h2>Gatherings near the base <span class="sub">Baldio, within 50 km</span></h2><ul class="notes">${e.map((x) =>
-    `<li><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a> <span class="muted">${x.date ? esc(x.date) + (x.time ? ` ${esc(x.time)}` : "") : "no date yet"} · ${esc(x.place)} · ~${x.km} km</span></li>`).join("")}</ul></section>`;
+  return `<section class="panel land-events"><h2>Gatherings near the base <span class="sub">Baldio, within 50 km</span></h2><ul class="le-list">${e.map((x) =>
+    `<li><span class="le-date${x.date ? "" : " open"}">${x.date ? esc(shortDate(x.date)) : "date tbd"}</span>
+      <span class="le-what"><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a><span class="muted">${esc(x.place)} · ~${x.km} km${x.time ? ` · ${esc(x.time)}` : ""}</span></span></li>`).join("")}</ul></section>`;
 }
 
 function landBrief() {
   const b = L.brief;
   if (!b) return "";
-  return `<section class="panel"><h2>Re.Rural <span class="sub"><a href="${obsidian(b.name)}">${esc(b.name)}</a></span>
+  return `<section class="panel land-brief"><h2>Re.Rural <span class="sub"><a href="${obsidian(b.name)}">${esc(shortDate(b.date))} brief</a></span>
       <button class="tiny" data-run="/beeper:rerural-scout">Scout</button></h2>
-    ${b.html ? `<div class="html">${b.html}</div>${b.more ? `<p class="muted">More in the brief.</p>` : ""}` : `<p class="muted">The brief has no "Changed since" section.</p>`}</section>`;
+    ${b.html ? `<details><summary>What changed since the last brief</summary><div class="html">${b.html}</div>${b.more ? `<p class="muted"><a href="${obsidian(b.name)}">More in the brief</a></p>` : ""}</details>` : `<p class="muted">The brief has no "Changed since" section.</p>`}</section>`;
 }

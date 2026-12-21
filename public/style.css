@@ -1176,12 +1176,62 @@ body[data-screen="inner"] .rhythm .dots i.on { background: var(--amber); }
 @media (max-width: 560px) { .night .night-proposal { grid-template-columns: 1fr; } }
 
 /* ---------- land ---------- */
-#landScreen .land-step .step { font-size: 1.08em; }
-#landScreen .threads { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
-#landScreen .threads li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-#landScreen .threads .thread { min-width: 7.5em; }
-#landScreen .threads li.held .thread { font-weight: 600; }
-#landScreen .land-projects { padding-left: 0; list-style: none; display: grid; gap: 14px; }
-#landScreen .land-projects h3 { margin: 0 0 4px; }
-#landScreen .land-projects .rank { color: var(--clay); font-variant-numeric: tabular-nums; }
-#landScreen .land-projects p { margin: 4px 0 0; }
+#landScreen .label { font: 600 11px/1.4 Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+#landScreen .small { font-size: 12.5px; }
+/* the step: one act, large, with the days left beside it */
+#landScreen .land-step { display: flex; gap: 24px; align-items: stretch; border: 1px solid var(--line); border-left: 4px solid var(--clay); border-radius: 10px; padding: 20px 22px; background: color-mix(in srgb, var(--clay) 7%, var(--surface)); }
+#landScreen .ls-body { flex: 1; min-width: 0; }
+#landScreen .ls-text { font: 400 clamp(19px, 2.2vw, 24px)/1.35 Fraunces, Georgia, serif; margin: 6px 0 10px; color: var(--ink); }
+#landScreen .ls-text p { margin: 0; }
+#landScreen .ls-foot { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#landScreen .ls-count { flex: none; width: 128px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; border-left: 1px solid var(--line); padding-left: 22px; }
+#landScreen .ls-count b { font: 600 44px/1 Fraunces, Georgia, serif; color: var(--clay); }
+#landScreen .ls-count span { font-size: 12.5px; color: var(--ink-2, var(--ink)); margin-top: 6px; }
+#landScreen .ls-count small { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+#landScreen .ls-count.due b { color: var(--amber); }
+/* five threads as tiles */
+#landScreen .lt-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+#landScreen .lt { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--surface); }
+#landScreen .lt.held { border-color: var(--clay); box-shadow: inset 0 0 0 1px var(--clay); }
+#landScreen .lt-name { font: 600 13.5px Inter, sans-serif; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+#landScreen .lt-icon { font-size: 16px; }
+#landScreen .lt-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+#landScreen .lt-bar i { height: 6px; border-radius: 3px; background: var(--line); }
+#landScreen .lt-bar i.on { background: var(--moss); }
+#landScreen .lt.held .lt-bar i.on { background: var(--clay); }
+#landScreen .lt-score { font: 600 20px/1 Fraunces, Georgia, serif; color: var(--ink); }
+#landScreen .lt-score span { font-size: 12px; color: var(--muted); margin-left: 2px; }
+#landScreen .lt-none { font-size: 12.5px; color: var(--muted); }
+#landScreen .lt-held { font: 600 11px Inter, sans-serif; color: var(--clay); text-transform: uppercase; letter-spacing: .05em; }
+/* projects as cards */
+#landScreen .lp-list { list-style: none; padding: 0; margin: 0 0 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+#landScreen .lp { display: flex; gap: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--surface); }
+#landScreen .lp-rank { font: 600 26px/1 Fraunces, Georgia, serif; color: var(--clay); min-width: 18px; }
+#landScreen .lp-main { min-width: 0; }
+#landScreen .lp-name { font: 600 17px/1.3 Fraunces, Georgia, serif; color: var(--ink); text-decoration: none; }
+#landScreen .lp-name:hover { text-decoration: underline; }
+#landScreen .lp-meta { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+#landScreen .lp-km { color: var(--moss); font-weight: 600; }
+#landScreen .lp-why { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+#landScreen .lp-why span { font: 500 11.5px Inter, sans-serif; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--moss) 16%, transparent); color: var(--moss); }
+#landScreen .lp-needs { margin: 8px 0 0; font-size: 13.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#landScreen .lp-needs .label { margin-right: 6px; }
+/* gatherings and the brief, side by side on wide screens */
+#landScreen .land-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 28px; align-items: start; }
+#landScreen .le-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+#landScreen .le-list li { display: flex; gap: 12px; align-items: baseline; }
+#landScreen .le-date { flex: none; width: 66px; font: 600 12.5px Inter, sans-serif; color: var(--clay); }
+#landScreen .le-date.open { color: var(--muted); font-weight: 500; }
+#landScreen .le-what { display: flex; flex-direction: column; min-width: 0; font-size: 14px; }
+#landScreen .le-what .muted { font-size: 12.5px; }
+#landScreen .land-brief summary { cursor: pointer; font-size: 14px; color: var(--ink-2, var(--ink)); }
+#landScreen .land-brief details .html { margin-top: 8px; font-size: 13.5px; }
+@media (max-width: 900px) {
+  #landScreen .lt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #landScreen .land-step { flex-direction: column; gap: 14px; }
+  #landScreen .ls-count { width: auto; flex-direction: row; gap: 8px; align-items: baseline; justify-content: flex-start; border-left: 0; border-top: 1px solid var(--line); padding: 12px 0 0; }
+  #landScreen .ls-count b { font-size: 30px; }
+  #landScreen .lp-list { grid-template-columns: 1fr; }
+}
+#landScreen .le-what a { color: var(--ink); text-decoration: none; font-weight: 500; }
+#landScreen .le-what a:hover { text-decoration: underline; }
