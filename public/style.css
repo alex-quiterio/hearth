@@ -489,9 +489,9 @@ body.claude-working #send { background: transparent; color: var(--moss); }
 /* Their own row above the title, so a narrow pane beside the conversation never lays them over it. */
 .powers { order: -1; width: 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 #actions { display: contents; }
-.power .ico { margin-right: 1px; }
-#actions .power { display: inline-flex; align-items: center; justify-content: center; padding: 5px 9px; }
-.power { font-size: 12.5px; padding: 5px 11px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+#actions .power { padding: 5px 9px; }
+.power { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; padding: 5px 11px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.power[hidden] { display: none; }
 .power:hover { color: var(--clay-ink); border-color: var(--clay); }
 .stopped { max-width: 520px; margin: 10vh auto; padding: 0 16px; text-align: center; }
 .ember-game { max-width: 480px; margin: 12px auto 0; }
