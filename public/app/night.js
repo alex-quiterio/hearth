@@ -4,6 +4,7 @@
 // The morning's first lines are drafts: Write hands one to beeper:thread-reply, which still asks before any send.
 // Once Alex has written to them that day the line is spent, so the card offers a plain Reply instead.
 // A proposal is taken through the chat (it applies the change, then ticks it); declining ticks it here.
+// The notes are markdown, so their bold and code read as such (inline, part "core"); a draft stays as it would be sent.
 function nightSection() {
   const n = S.night;
   if (!n || (!n.morning && !n.nights.length)) return "";
@@ -26,7 +27,7 @@ function nightSection() {
   const write = (p) => `/beeper:thread-reply ${p.name}${p.draft && !sent(p) ? ` — start from this morning's first line: "${p.draft}"` : ""}`;
   const person = (p) => `<article class="wcard morning-card${sent(p) ? " is-sent" : ""}">
       <div class="whead">${onMap(p.name) ? `<button class="linkish name" data-sheet="${esc(p.name)}">${esc(p.name)}</button>` : `<strong class="name">${esc(p.name)}</strong>`}</div>
-      ${p.why ? `<p class="gesture">${esc(p.why)}</p>` : ""}
+      ${p.why ? `<p class="gesture">${inline(esc(p.why))}</p>` : ""}
       ${p.draft ? `<blockquote class="first-line">${esc(p.draft)}</blockquote>` : ""}
       ${after(p)}
       <div class="ops">
@@ -38,12 +39,12 @@ function nightSection() {
   const morning = m
     ? `<h3 class="wgroup">This morning</h3>
        ${m.people.length ? `<div class="wgrid">${m.people.map(person).join("")}</div>` : ""}
-       ${[...m.promises, ...m.also].length ? `<ul class="night-lines">${[...m.promises, ...m.also].map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}`
+       ${[...m.promises, ...m.also].length ? `<ul class="night-lines">${[...m.promises, ...m.also].map((l) => `<li>${inline(esc(l))}</li>`).join("")}</ul>` : ""}`
     : "";
   const mark = { taken: "✓ taken", declined: "✕ declined" };
   const proposal = (day) => (p) => `<li class="night-proposal is-${p.state}">
-      <div class="what">${p.kind ? kindChip(p.kind) : ""} <span class="change">${esc(p.change)}</span>
-        ${p.evidence ? `<div class="evidence muted">${esc(p.evidence)}</div>` : ""}</div>
+      <div class="what">${p.kind ? kindChip(p.kind) : ""} <span class="change">${inline(esc(p.change))}</span>
+        ${p.evidence ? `<div class="evidence muted">${inline(esc(p.evidence))}</div>` : ""}</div>
       ${p.state === "open"
         ? `<span class="ops">
             <button class="tiny" data-run="${esc(`Hearth's night of ${day} proposed this (${p.kind || "change"}): "${p.change}". Evidence: ${p.evidence || "none given"}. Let's look at it together. If I agree, apply it with the right tool, then tick it taken with hearth_dream_settle.`)}">Take</button>
@@ -53,7 +54,7 @@ function nightSection() {
     </li>`;
   const nights = n.nights
     .map((d) => `<h3 class="wgroup">From the night of ${esc(new Date(d.day + "T12:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" }))}</h3>
-      ${d.noticed.length ? `<details class="noticed"><summary class="muted">What Hearth noticed</summary><ul>${d.noticed.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>` : ""}
+      ${d.noticed.length ? `<details class="noticed"><summary class="muted">What Hearth noticed</summary><ul>${d.noticed.map((l) => `<li>${inline(esc(l))}</li>`).join("")}</ul></details>` : ""}
       <ul class="night-proposals">${d.proposals.map(proposal(d.day)).join("")}</ul>`)
     .join("");
   return `<section class="panel night"><h2>Before the day <span class="sub">drafts and proposals, nothing done until you say</span></h2>${morning}${nights}</section>`;

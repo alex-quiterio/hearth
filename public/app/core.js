@@ -4,6 +4,8 @@
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+/** Bold, italics and code inside one line of markdown that is already escaped. */
+const inline = (s) => s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>").replace(/`([^`]+)`/g, "<code>$1</code>");
 const day = (d) => (d ? String(d).slice(0, 10) : "");
 const PLACE = { here: "here", land: "near the land", lisbon: "Lisbon", far: "far" };
 const RING_ORDER = ["core", "close", "warm", "new", "drifting"];

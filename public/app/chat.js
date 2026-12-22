@@ -108,7 +108,6 @@ function light(text) {
     return `<p>${lines.map(inline).join("<br>")}</p>`;
   }).join("");
 }
-const inline = (s) => s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>").replace(/`([^`]+)`/g, "<code>$1</code>");
 
 /* The working row: always the last thing in the log while a turn runs, so it is never
    ambiguous whether Claude is still going. Ember, what it is doing, and for how long. */
