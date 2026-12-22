@@ -140,7 +140,7 @@ test("unread: Beeper's count, the newest unread lines and reactions, kin map peo
   let order = 0;
   const msg = (room: string, mins: number, type: string, text: string | null, me = 0, reaction?: string) =>
     db.run(`insert into mx_room_messages values (?, ?, ?, 0, ?, ?, ?, ?)`,
-      [room, NOW - mins * 60_000, ++order, type, me, text, JSON.stringify(reaction ? { action: { reactionKey: reaction } } : {})]);
+      [room, NOW - mins * 60_000, ++order, type, me, null, JSON.stringify(reaction ? { action: { reactionKey: reaction } } : { text })]);
   room("a", "Mira Solis", { unreadCount: 3, lastReadMessageSortKey: 1 });
   msg("a", 60, "TEXT", "read already");                 // order 1, read
   msg("a", 30, "TEXT", "are you free sunday?");

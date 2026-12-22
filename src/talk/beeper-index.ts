@@ -25,6 +25,8 @@ export type LineRow = { name: string | null; at: number; me: number; type: strin
 const OTHER = (room: string) => `(select coalesce(nullif(p.full_name, ''), p.nickname) from participants p
   where p.room_id = ${room} and coalesce(p.is_self, 0) = 0 and coalesce(p.is_network_bot, 0) = 0 limit 1)`;
 const SINGLE = `json_extract(t.thread, '$.type') = 'single'`;
+// A message's words. Beeper leaves its own text_content column empty, so they are read from the message itself.
+const WORDS = (message: string) => `json_extract(${message}, '$.text')`;
 // A question mark that ends a word, in Latin, Arabic or full width: the one inside a link (watch?v=) asks nothing.
 const ASKS = (text: string) => `(${text} glob '*[?]' or ${text} glob '*[?][^a-zA-Z0-9=&%_/]*' or ${text} glob '*[؟？]*')`;
 const marks = (n: number, from = 1) => Array.from({ length: n }, (_, i) => `?${i + from}`).join(",");
@@ -70,7 +72,7 @@ export class BeeperIndex {
            max(case when m.isSentByMe = 0 then m.timestamp end) lastReceived,
            max(case when m.isSentByMe = 0 and exists (select 1 from mx_reactions r
              where r.roomID = m.roomID and r.eventID = m.eventID and r.isSentByMe = 1 and r.isDeleted = 0) then m.timestamp end) lastReacted,
-           max(case when m.isSentByMe = 0 and ${ASKS("json_extract(m.message, '$.text')")} then m.timestamp end) lastAsked
+           max(case when m.isSentByMe = 0 and ${ASKS(WORDS("m.message"))} then m.timestamp end) lastAsked
          from mx_room_messages m join threads t on t.threadID = m.roomID
          where ${SINGLE} and m.timestamp > ?3 and m.isDeleted = 0 and m.type in (${marks(SPOKEN.length, 4)})
          group by m.roomID`,
@@ -94,7 +96,7 @@ export class BeeperIndex {
   unreadLines(room: string, readTo: number): UnreadLineRow[] {
     return this.db
       .query(
-        `select timestamp at, type, text_content text, json_extract(message, '$.action.reactionKey') reaction
+        `select timestamp at, type, ${WORDS("message")} text, json_extract(message, '$.action.reactionKey') reaction
          from mx_room_messages
          where roomID = ?1 and isSentByMe = 0 and isDeleted = 0 and hsOrder > ?2 and type in (${marks(SPOKEN.length + 1, 3)})
          order by hsOrder desc limit 40`,
@@ -106,7 +108,7 @@ export class BeeperIndex {
   lines(since: number, until: number): LineRow[] {
     return this.db
       .query(
-        `select ${OTHER("m.roomID")} name, m.timestamp at, m.isSentByMe me, m.type type, m.text_content text
+        `select ${OTHER("m.roomID")} name, m.timestamp at, m.isSentByMe me, m.type type, ${WORDS("m.message")} text
          from mx_room_messages m join threads t on t.threadID = m.roomID
          where ${SINGLE} and m.timestamp >= ?1 and m.timestamp < ?2 and m.isDeleted = 0 and m.type in (${marks(SPOKEN.length, 3)})
          order by m.timestamp`,

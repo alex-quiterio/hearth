@@ -67,14 +67,14 @@ describe("after Write from Beeper's index", () => {
     const db = new Database(file);
     db.run(`create table threads (threadID text primary key, accountID text, thread json)`);
     db.run(`create table participants (account_id text, room_id text, id text, full_name text, nickname text, is_self int, is_network_bot int)`);
-    db.run(`create table mx_room_messages (roomID text, timestamp int, isDeleted int, type text, isSentByMe int, text_content text)`);
+    db.run(`create table mx_room_messages (roomID text, timestamp int, isDeleted int, type text, isSentByMe int, text_content text, message json)`);
     const room = (id: string, name: string, type = "single") => {
       db.run(`insert into threads values (?, 'signal.1', ?)`, [id, JSON.stringify({ type })]);
       db.run(`insert into participants values ('signal.1', ?, 'me', 'Alex', null, 1, 0)`, [id]);
       db.run(`insert into participants values ('signal.1', ?, ?, ?, null, 0, 0)`, [id, `@${id}`, name]);
     };
     const msg = (r: string, min: number, me: number, text: string, deleted = 0, type = "TEXT") =>
-      db.run(`insert into mx_room_messages values (?, ?, ?, ?, ?, ?)`, [r, at(min), deleted, type, me, text]);
+      db.run(`insert into mx_room_messages values (?, ?, ?, ?, ?, null, ?)`, [r, at(min), deleted, type, me, JSON.stringify({ text })]);
     room("w", "Wren Halloway");
     room("g", "Pottery club", "group");
     msg("w", -24 * 60, 1, "yesterday's line"); // the day before: not today's send
