@@ -106,6 +106,7 @@ const server = Bun.spawn([process.execPath, "src/server.ts"], {
     HEARTH_SET_ASIDE_FILE: files.aside,
     HEARTH_SESSIONS_FILE: files.sessions,
     HEARTH_RUNS_FILE: files.runs,
+    HEARTH_ALONE_FILE: `${files.runs}.alone`,
     HEARTH_TURN_BUDGET_USD: process.env.HEARTH_TURN_BUDGET_USD ?? "1",
   },
   stdout: "ignore",

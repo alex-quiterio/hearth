@@ -107,6 +107,7 @@
       <span class="label">Style</span>
       <button type="button" class="chip" data-look="ink" title="Paper and ink: flat, ruled, one red accent"><span data-icon="ink"></span>Ink</button>
       <button type="button" class="chip" data-look="garden" title="Warm paper, moss and clay, soft cards"><span data-icon="garden"></span>Garden</button>
+      <button type="button" class="usage-open" id="usageOpen" aria-haspopup="dialog">Usage</button>
     </div>
   </dialog>
   <nav class="tabbar only-mobile" aria-label="Screens">
@@ -122,6 +123,11 @@
     <h2>Servers</h2>
     <p class="muted">From <code>servers:</code> in Hearth.md, in order of preference. When this one stops answering, Hearth moves to the first one up.</p>
     <ul class="server-list" id="serverList"></ul>
+  </dialog>
+  <dialog class="sheet" id="usage" aria-label="Usage">
+    <form method="dialog" class="sheet-close"><button class="ghost" aria-label="Close">✕</button></form>
+    <h2>Usage</h2>
+    <div id="usageBody"></div>
   </dialog>
   <script src="/ember.js"></script>
   <script src="/app.js"></script>

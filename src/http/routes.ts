@@ -10,6 +10,7 @@ import { putAside } from "../tending/set-aside-repository";
 import { AWAY_DAYS, awayDays } from "../nudge/nudge";
 import { tend } from "../app/tend";
 import { chat, listModels, stop } from "../chat/session";
+import { usagePanel } from "../app/usage";
 import { answerPermission } from "../chat/permission-bridge";
 import type { liveTurns, Followed } from "../chat/live-turns";
 import { validRunId } from "../chat/turn-repository";
@@ -271,6 +272,9 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
         return Response.json({ ok: true });
       },
     },
+
+    // What Hearth's own use comes to, read from the logs when the Usage panel opens. ?session is the open conversation.
+    "/api/usage": async (req) => Response.json(await usagePanel(new URL(req.url).searchParams.get("session"))),
 
     "/api/shutdown": {
       // Only from the Mac itself: from the phone there is no Hearth.app to light it again.

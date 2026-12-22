@@ -29,6 +29,7 @@ export const APP_PARTS = [
   "send",
   "input",
   "settings",
+  "usage",
   "resize",
 ] as const;
 

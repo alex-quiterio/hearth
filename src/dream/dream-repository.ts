@@ -63,7 +63,7 @@ export async function dream(vault: Vault, day = addDays(todayIs(), -1)): Promise
   const inputs = await gatherDay(vault, day);
   const base = { day, chats: inputs.chats.length, turns: inputs.runs.length };
   if (!inputs.chats.length) return { ...base, file: null, proposals: 0, costUsd: null, skipped: "no chats that day" };
-  const { text: body, model, costUsd: cost } = await thinkAlone({ system: DREAM_SYSTEM, prompt: dreamPrompt(inputs), model: config.dream.model, budgetUsd: config.dream.budgetUsd });
+  const { text: body, model, costUsd: cost } = await thinkAlone({ kind: "night", system: DREAM_SYSTEM, prompt: dreamPrompt(inputs), model: config.dream.model, budgetUsd: config.dream.budgetUsd });
   const file = dreamFile(day);
   await mkdir(config.dream.dir, { recursive: true });
   await Bun.write(file, dreamNote({ day, body, model, chats: base.chats, turns: base.turns }));

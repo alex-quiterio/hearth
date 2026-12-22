@@ -975,6 +975,13 @@ body[data-screen="inner"] .rhythm .dots i.on { background: var(--amber); }
 /* the style picker, at the foot of the menu */
 .style-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
 .style-pick .label { margin: 0 6px 0 0; }
+.usage-open { margin-left: auto; padding: 4px 2px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.usage-open:hover, .usage-open:focus-visible { color: var(--ink); text-decoration: underline; }
+.usage-list { margin: 14px 0; }
+.usage-list div { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.usage-list dt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#usage h3 { font-size: 15px; margin: 20px 0 0; }
+.usage-list dd { margin: 0; flex: none; font-variant-numeric: tabular-nums; }
 
 /* ---------- a note in its own window (note.html) ---------- */
 .reader-page { max-width: 760px; margin: 0 auto; padding: 36px clamp(16px, 5vw, 40px) 64px; }

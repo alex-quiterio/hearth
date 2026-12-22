@@ -61,6 +61,8 @@ export const config = {
   },
   /** One line per chat turn (model, time, tokens, tool names, cards, guards), never its words, outside the repo and the vault. */
   runsFile: env.HEARTH_RUNS_FILE ?? join(homedir(), ".config/hearth/runs.jsonl"),
+  /** One line per run of the night and the morning (model, cost), beside the run log and apart from it. */
+  aloneFile: env.HEARTH_ALONE_FILE ?? join(homedir(), ".config/hearth/alone.jsonl"),
   /** Each chat turn's events while it streams, so a reloaded page gets the rest of a reply; dropped once seen. */
   turnsDir: env.HEARTH_TURNS_DIR ?? join(homedir(), ".config/hearth/turns"),
   /** Hearth's night: once a day it reads yesterday's chats and run log and writes proposals, outside the vault. HEARTH_DREAM=on. */

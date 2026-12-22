@@ -55,7 +55,7 @@ export type MorningOutcome = { day: IsoDate; file: string | null; people: number
 export async function prepareMorning(vault: Vault, day = todayIs()): Promise<MorningOutcome> {
   const inputs = await gatherMorning(vault, day);
   if (quietMorning(inputs)) return { day, file: null, people: 0, costUsd: null, skipped: "nothing for today" };
-  const r = await thinkAlone({ system: MORNING_SYSTEM, prompt: morningPrompt(inputs), model: config.morning.model, budgetUsd: config.morning.budgetUsd });
+  const r = await thinkAlone({ kind: "morning", system: MORNING_SYSTEM, prompt: morningPrompt(inputs), model: config.morning.model, budgetUsd: config.morning.budgetUsd });
   const file = morningFile(day);
   await mkdir(config.morning.dir, { recursive: true });
   await Bun.write(file, morningNote({ day, body: r.text, model: r.model, people: inputs.people.length }));
