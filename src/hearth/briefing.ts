@@ -113,7 +113,7 @@ export function briefing({ home, principles, hearth, today, crossing, lately, re
 
   if (morning?.trim())
     parts.push(
-      `## This morning's page (Hearth's prep before the day, drafts only)\n\nWho Hearth suggested today and a first line for each, in Alex's voice. Nothing was sent. If Alex brings one of them up, start from this; never send a line without Alex's yes on the card.\n\n${morning.trim()}`,
+      `## This morning's page (Hearth's prep before the day, drafts only)\n\nWho Hearth suggested today and a first line for each, in Alex's voice. Hearth sent none of it. If Alex brings one of them up, start from this, unless it says Alex already wrote to them today: then read the thread first; never send a line without Alex's yes on the card.\n\n${morning.trim()}`,
     );
   if (dreamed?.trim())
     parts.push(

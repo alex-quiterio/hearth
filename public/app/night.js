@@ -2,6 +2,7 @@
 /* ---------- before the day ---------- */
 
 // The morning's first lines are drafts: Write hands one to beeper:thread-reply, which still asks before any send.
+// Once Alex has written to them that day the line is spent, so the card offers a plain Reply instead.
 // A proposal is taken through the chat (it applies the change, then ticks it); declining ticks it here.
 function nightSection() {
   const n = S.night;
@@ -21,14 +22,16 @@ function nightSection() {
         ${onMap(p.name) && !tended ? `<button class="water tiny" data-water="${esc(p.name)}">Mark tended</button>` : ""}
       </div>`;
   };
-  const person = (p) => `<article class="wcard morning-card${n.morning?.after?.[p.name]?.sentAt ? " is-sent" : ""}">
+  const sent = (p) => !!n.morning?.after?.[p.name]?.sentAt;
+  const write = (p) => `/beeper:thread-reply ${p.name}${p.draft && !sent(p) ? ` — start from this morning's first line: "${p.draft}"` : ""}`;
+  const person = (p) => `<article class="wcard morning-card${sent(p) ? " is-sent" : ""}">
       <div class="whead">${onMap(p.name) ? `<button class="linkish name" data-sheet="${esc(p.name)}">${esc(p.name)}</button>` : `<strong class="name">${esc(p.name)}</strong>`}</div>
       ${p.why ? `<p class="gesture">${esc(p.why)}</p>` : ""}
       ${p.draft ? `<blockquote class="first-line">${esc(p.draft)}</blockquote>` : ""}
       ${after(p)}
       <div class="ops">
-        <button class="tiny" data-run="${esc(`/beeper:thread-reply ${p.name} — start from this morning's first line: "${p.draft}"`)}">Write</button>
-        ${p.draft ? `<button class="tiny ghost" data-copy="${esc(p.draft)}">Copy</button>` : ""}
+        <button class="tiny" data-run="${esc(write(p))}">${sent(p) ? "Reply" : "Write"}</button>
+        ${p.draft && !sent(p) ? `<button class="tiny ghost" data-copy="${esc(p.draft)}">Copy</button>` : ""}
       </div>
     </article>`;
   const m = n.morning;

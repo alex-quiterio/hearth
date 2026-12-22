@@ -93,6 +93,28 @@ describe("after Write from Beeper's index", () => {
   });
 });
 
+describe("the morning card's button", () => {
+  const card = async (draft: string, sentAt: number | null) => {
+    const src = await Bun.file(join(import.meta.dir, "../public/app/night.js")).text();
+    const S = { night: { nights: [], morning: { people: [{ name: "Juno", why: "Wrote on Monday.", draft }], promises: [], also: [], after: { Juno: { sentAt, replies: [] } } } } };
+    const draw = new Function("S", "G", "plantOf", "esc", "kindChip", "document", `${src}\nreturn nightSection();`);
+    return draw(S, { today: "2031-05-06" }, () => null, (s: string) => s, () => "", { addEventListener() {} }) as string;
+  };
+  test("Write starts from the first line until something goes out, then it is a plain Reply", async () => {
+    const before = await card("how is the kiln?", null);
+    expect(before).toContain("start from this morning's first line: \"how is the kiln?\"");
+    expect(before).toContain(">Write</button>");
+    expect(before).toContain("data-copy");
+    const after = await card("how is the kiln?", at(10));
+    expect(after).toContain('data-run="/beeper:thread-reply Juno">Reply</button>');
+    expect(after).not.toContain("start from this morning");
+    expect(after).not.toContain("data-copy");
+  });
+  test("no first line, no empty quote", async () => {
+    expect(await card("", null)).toContain('data-run="/beeper:thread-reply Juno">Write</button>');
+  });
+});
+
 describe("the dream hears of unsent lines", () => {
   const base = { day: "2031-05-06", runs: [], chats: [], principles: null };
   test("named when there are some", () => {

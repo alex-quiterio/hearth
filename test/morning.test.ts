@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { dailyDue } from "../src/app/daily";
-import { morningBriefing, morningNote, morningWithout, parseMorning, morningPrompt, quietMorning, tail, type MorningInputs } from "../src/morning/morning";
+import { morningBriefing, morningNote, morningSpent, morningWithout, parseMorning, morningPrompt, quietMorning, tail, type MorningInputs } from "../src/morning/morning";
 import { briefing } from "../src/hearth/briefing";
 
 // Made-up people and threads only.
@@ -58,5 +58,20 @@ describe("Hearth's morning", () => {
     const only = morningNote({ day: "2030-03-06", body: "## Today\n### Sol Novo\nWhy.\n> Olá!", model: "opus", people: 1 });
     expect(morningBriefing(morningWithout(only, new Set(["sol novo"])))).toBe("");
     expect(parseMorning(morningWithout(only, new Set(["sol novo"]))).people).toEqual([]);
+  });
+
+  test("once Alex has written to someone, the briefing drops their first line and says when", () => {
+    const note = morningNote({ day: "2030-03-06", body: "## Today\n\n### Sol Novo\nAsked about the class.\n> Olá Sol!\n\n### Lena Brook\nWrote on Monday.\n> hi lena\n\n## Also\n- A watch ends tomorrow.", model: "opus", people: 2 });
+    expect(morningSpent(note, {})).toBe(note);
+    expect(morningSpent(note, { "Sol Novo": { sentAt: null } })).toBe(note);
+    const b = morningBriefing(morningSpent(note, { "Sol Novo": { sentAt: new Date(2030, 2, 6, 9, 5).getTime() } }));
+    expect(b).not.toContain("Olá Sol!");
+    expect(b).toContain("Asked about the class.\n(Alex already wrote to them today at 09:05");
+    expect(b).toContain("### Lena Brook\nWrote on Monday.\n> hi lena");
+    expect(b).toEndWith("## Also\n- A watch ends tomorrow.");
+    // The last person on a page with nothing after them.
+    const last = morningBriefing(morningSpent(note.replace(/## Also\n.*\n/, ""), { "Lena Brook": { sentAt: 1 } }));
+    expect(last).not.toContain("hi lena");
+    expect(last).toContain("> Olá Sol!");
   });
 });

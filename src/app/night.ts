@@ -3,7 +3,7 @@ import { noticed, proposals, type Proposal } from "../dream/dream";
 import { afterMorning, morningToday } from "../morning/morning-repository";
 import type { AfterWrite } from "../talk/talk";
 import type { Vault } from "../vault/vault";
-import { morningWithout, parseMorning, type MorningPage } from "../morning/morning";
+import { morningBriefing, morningSpent, morningWithout, parseMorning, type MorningPage } from "../morning/morning";
 import { asideNames } from "../tending/set-aside";
 import { loadAsides } from "../tending/set-aside-repository";
 import { today as todayIs, type IsoDate } from "../shared/dates";
@@ -23,10 +23,20 @@ export async function morningForToday(today = todayIs()): Promise<string | null>
   return page ? morningWithout(page, asideNames(asides, today)) : null;
 }
 
+/** What went out to the page's people today, and what came back. Empty when Beeper is off or cannot be read. */
+const afterFor = (vault: Vault, page: MorningPage, today: IsoDate): Promise<Record<string, AfterWrite>> =>
+  afterMorning(vault, today, page.people.map((p) => p.name)).catch(() => ({}));
+
+/** This morning's page for the chat's briefing: a first line is gone once Alex has written to that person. */
+export async function morningForChat(vault: Vault, today = todayIs()): Promise<string> {
+  const page = await morningForToday(today);
+  return page ? morningBriefing(morningSpent(page, await afterFor(vault, parseMorning(page), today))) : "";
+}
+
 export async function nightView(vault: Vault | null, today = todayIs()): Promise<NightView> {
   const [page, dreams] = await Promise.all([morningForToday(today), recentDreams(7, today).catch(() => [])]);
   const parsed = page ? parseMorning(page) : null;
-  const after = parsed && vault ? await afterMorning(vault, today, parsed.people.map((p) => p.name)).catch(() => ({})) : {};
+  const after = parsed && vault ? await afterFor(vault, parsed, today) : {};
   return {
     morning: parsed ? { day: today, ...parsed, after } : null,
     nights: dreams.filter((d) => d.proposals.length).map((d) => ({ day: d.day, noticed: noticed(d.note), proposals: proposals(d.note) })),

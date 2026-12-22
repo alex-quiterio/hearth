@@ -1,6 +1,5 @@
-import { morningBriefing } from "../morning/morning";
 import { recentDreams, settleDreamAt } from "../dream/dream-repository";
-import { morningForToday, nightView } from "../app/night";
+import { morningForChat, nightView } from "../app/night";
 import { dreamLines } from "../dream/dream";
 import { join } from "node:path";
 import { config } from "../config";
@@ -186,8 +185,8 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
         const turn = {
           message,
           vault: vault.root,
-          briefing: await Promise.all([latelyFor(text(sessionId)), todayPicks(vault).catch(() => []), holdersBriefing(vault).catch(() => ""), recentDreams().catch(() => []), morningForToday().catch(() => null)])
-            .then(([lately, picks, held, dreamt, page]) => loadBriefing(vault, { lately, reach: todayLines(picks), held, dreamed: dreamLines(dreamt), morning: morningBriefing(page) }))
+          briefing: await Promise.all([latelyFor(text(sessionId)), todayPicks(vault).catch(() => []), holdersBriefing(vault).catch(() => ""), recentDreams().catch(() => []), morningForChat(vault).catch(() => "")])
+            .then(([lately, picks, held, dreamt, morning]) => loadBriefing(vault, { lately, reach: todayLines(picks), held, dreamed: dreamLines(dreamt), morning }))
             .catch(() => ""),
           mcpServers: { hearth: hearthTools(vault) },
           sessionId: text(sessionId),

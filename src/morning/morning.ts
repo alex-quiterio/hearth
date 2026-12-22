@@ -95,6 +95,21 @@ export function morningWithout(note: string, aside: Set<string>): string {
   return kept.replace(/^## Today[ \t]*\n\s*(?=^## |^> Prepared by Hearth|(?![\s\S]))/m, "");
 }
 
+/**
+ * The page with the first line taken out for anyone Alex has already written to that day (`after`, by the page's
+ * names), and a word on when, so a chat reads the thread instead of starting from a spent line. The file is never edited.
+ */
+export function morningSpent(note: string, after: Record<string, { sentAt: number | null }>): string {
+  return note.replace(/^### (.+)\n[\s\S]*?(?=^### |^## |^> Prepared by Hearth|(?![\s\S]))/gm, (block, name: string) => {
+    const at = after[name.trim()]?.sentAt;
+    if (!at) return block;
+    const d = new Date(at);
+    const hhmm = [d.getHours(), d.getMinutes()].map((n) => String(n).padStart(2, "0")).join(":");
+    const kept = block.split("\n").filter((l) => !/^>/.test(l)).join("\n").trimEnd();
+    return `${kept}\n(Alex already wrote to them today at ${hhmm}, so this morning's first line is spent. Read the thread before drafting.)\n\n`;
+  });
+}
+
 /** The briefing's view of this morning's page: its body without the frontmatter, title or footer. */
 export function morningBriefing(note: string | null): string {
   if (!note) return "";
