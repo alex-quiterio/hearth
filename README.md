@@ -370,6 +370,13 @@ with the right tool only after Alex agrees and then ticks it; Decline ticks it a
 (`/api/night/settle`). Settled ones stay, greyed, until their night has nothing open. An empty
 capacity jar hides the panel, like everything else that asks something of Alex.
 
+After Write, the panel follows what happened on Beeper that day (`afterWrite` in `talk/talk.ts`,
+read fresh with the page). A person Alex has written to shows the time it went out, their replies
+since then, and **Mark tended**, which records the tending only when Alex presses it. The garden
+already counts the send as contact, but nothing reaches the Tending log on its own. A drafted
+first line that was never sent is named to the next night's dream, since a line that stays unsent
+says something too. With Beeper off, the cards stay as they were.
+
 ## Behaviour tests
 
 `bun run eval` checks what the chat *does*, not what it says. Each scenario sends one message to a

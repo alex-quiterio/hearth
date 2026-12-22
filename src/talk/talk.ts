@@ -1,12 +1,13 @@
 import { DAY_MS } from "../shared/dates";
 import { nameKey } from "../shared/names";
 import type { KinIdentity } from "../kin/person";
-import type { CountRow, ShiftRow, TimestampRow, UnreadLineRow, UnreadRoomRow } from "./beeper-index";
+import type { CountRow, LineRow, ShiftRow, TimestampRow, UnreadLineRow, UnreadRoomRow } from "./beeper-index";
 import { addNet, kinMatch, networkOf } from "./kin-match";
 
 // Who Alex talks to, from counts and timestamps only. Pure: each function is handed the index's
-// rows and returns what they mean. The one exception to "never the text" is unread(), which passes
-// the newest unread lines on to the Talk screen and stores nothing.
+// rows and returns what they mean. The exceptions to "never the text" are unread(), which passes the
+// newest unread lines on to the Talk screen, and afterWrite(), which passes on the replies of the
+// morning page's people. Neither stores anything.
 
 // ---- Talk: who he messages most ------------------------------------------------------------
 
@@ -110,6 +111,9 @@ export type Unread = {
 const SHOWN = 5;
 const MEDIA: Record<string, string> = { IMAGE: "📷 photo", VOICE: "🎤 voice note", AUDIO: "🎵 audio", VIDEO: "🎞 video", FILE: "📎 file", STICKER: "sticker", LOCATION: "📍 location", POLL: "📊 poll" };
 
+/** A message as one short line: its words, or what it was (a photo, a voice note). */
+const lineText = (type: string, text: string | null) => (text?.trim() || MEDIA[type] || type.toLowerCase()).slice(0, 400);
+
 /** linesOf: a room's unread lines after a read marker, newest first. Asked only for kin map people's rooms. */
 export function collectUnread(rooms: UnreadRoomRow[], linesOf: (room: string, readTo: number) => UnreadLineRow[], kin: KinIdentity[]): Unread[] {
   const match = kinMatch(rooms.flatMap((r) => (r.name ? [r.name] : [])), kin);
@@ -129,7 +133,7 @@ export function collectUnread(rooms: UnreadRoomRow[], linesOf: (room: string, re
         if (m.reaction) c.reactions.push(m.reaction);
         continue;
       }
-      c.messages.push({ at: m.at, type: m.type, text: (m.text?.trim() || MEDIA[m.type] || m.type.toLowerCase()).slice(0, 400) });
+      c.messages.push({ at: m.at, type: m.type, text: lineText(m.type, m.text) });
     }
     chats.set(id, c);
   }
@@ -247,3 +251,26 @@ export function cameToYou(rows: TimestampRow[], kin: KinIdentity[], now: number)
   }
   return [...acc.values()].sort((a, b) => b.last - a.last);
 }
+
+// ---- After Write: did the morning's first lines go out, and did anyone answer ---------------------
+// For the people on the morning page only. A send is never taken as tending: the page offers it.
+
+export type AfterWrite = { sentAt: number | null; replies: NewMessage[] };
+
+/** For each name, when Alex first wrote to them in these rows and what they wrote back after that (the newest few).
+ *  A name not on the kin map is matched by its Beeper name. */
+export function afterWrite(names: string[], rows: LineRow[], kin: KinIdentity[]): Record<string, AfterWrite> {
+  const known = (n: string) => kin.find((k) => nameKey(k.name) === nameKey(n) || k.aka?.some((a) => nameKey(a) === nameKey(n)));
+  const people = [...kin, ...names.filter((n) => !known(n)).map((n) => ({ name: n, ring: "" }))];
+  const match = kinMatch(rows.flatMap((r) => (r.name ? [r.name] : [])), people);
+  const out: Record<string, AfterWrite> = {};
+  for (const n of names) {
+    const who = known(n)?.name ?? n;
+    const theirs = rows.filter((r) => r.name && match(r.name)?.name === who).sort((a, b) => a.at - b.at);
+    const sentAt = theirs.find((r) => r.me)?.at ?? null;
+    const replies = sentAt === null ? [] : theirs.filter((r) => !r.me && r.at > sentAt).map((r) => ({ at: r.at, type: r.type, text: lineText(r.type, r.text) }));
+    out[n] = { sentAt, replies: replies.slice(-REPLIES) };
+  }
+  return out;
+}
+const REPLIES = 3;

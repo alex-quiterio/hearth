@@ -7,10 +7,25 @@ function nightSection() {
   const n = S.night;
   if (!n || (!n.morning && !n.nights.length)) return "";
   const onMap = (name) => !!plantOf(name);
-  const person = (p) => `<article class="wcard morning-card">
+  const hhmm = (ms) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  // After Write: what went out on Beeper today, what came back, and an offer to mark them tended. Never marked on its own.
+  const after = (p) => {
+    const a = n.morning?.after?.[p.name];
+    if (!a?.sentAt) return "";
+    // The garden already counts a Beeper send as contact; "tended" here means recorded (Tending log, a thread, or marked here).
+    const plant = plantOf(p.name);
+    const tended = plant?.lastTended === G.today && plant.lastTendedFrom !== "beeper";
+    return `<div class="after">
+        <p class="after-line muted">Sent at ${hhmm(a.sentAt)}${tended ? " · tended today" : ""}${a.replies.length ? "" : " · no reply yet"}</p>
+        ${a.replies.map((r) => `<blockquote class="reply"><span class="muted">${hhmm(r.at)}</span> ${esc(r.text)}</blockquote>`).join("")}
+        ${onMap(p.name) && !tended ? `<button class="water tiny" data-water="${esc(p.name)}">Mark tended</button>` : ""}
+      </div>`;
+  };
+  const person = (p) => `<article class="wcard morning-card${n.morning?.after?.[p.name]?.sentAt ? " is-sent" : ""}">
       <div class="whead">${onMap(p.name) ? `<button class="linkish name" data-sheet="${esc(p.name)}">${esc(p.name)}</button>` : `<strong class="name">${esc(p.name)}</strong>`}</div>
       ${p.why ? `<p class="gesture">${esc(p.why)}</p>` : ""}
       ${p.draft ? `<blockquote class="first-line">${esc(p.draft)}</blockquote>` : ""}
+      ${after(p)}
       <div class="ops">
         <button class="tiny" data-run="${esc(`/beeper:thread-reply ${p.name} — start from this morning's first line: "${p.draft}"`)}">Write</button>
         ${p.draft ? `<button class="tiny ghost" data-copy="${esc(p.draft)}">Copy</button>` : ""}

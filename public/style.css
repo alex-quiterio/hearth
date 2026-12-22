@@ -1164,6 +1164,10 @@ body[data-screen="inner"] .rhythm .dots i.on { background: var(--amber); }
 .tome-head [data-book="shut"] { margin-top: 6px; color: var(--gilt); border-color: var(--gilt-soft); }
 
 /* ---------- before the day: the morning's page and the night's proposals ---------- */
+.night .after { margin: 0 0 10px; }
+.night .after-line { margin: 0 0 6px; font-size: .85em; }
+.night .reply { margin: 0 0 6px; padding: 6px 12px; border-left: 3px solid var(--moss); color: var(--ink); }
+.night .morning-card.is-sent .first-line { opacity: .6; }
 .night .first-line { margin: 8px 0 10px; padding: 6px 12px; border-left: 3px solid var(--amber); color: var(--ink-2); font-style: italic; }
 .night .night-lines { margin: 10px 0 0; padding-left: 18px; color: var(--ink-2); }
 .night .noticed { margin: 2px 0 8px; }

@@ -130,7 +130,7 @@ export function routes({ vault, hasPassword, onVaultChange, onBeeperChange, visi
       // The page says "seen" only when it is open and in front; a reload in a background tab is not a visit.
       const now = Date.now();
       const away = visit && new URL(req.url).searchParams.has("seen") ? awayDays(await visit(now), now) : 0;
-      const [d, night] = await Promise.all([dashboard(vault), nightView().catch(() => ({ morning: null, nights: [] }))]);
+      const [d, night] = await Promise.all([dashboard(vault), nightView(vault).catch(() => ({ morning: null, nights: [] }))]);
       return Response.json({ ...d, night, auth: hasPassword, lockAfter: config.server.lockAfter, local: onThisMac(req), beeper: beeperOn(), away, refresh: away >= AWAY_DAYS });
     },
     "/api/menu": async () => Response.json(await menu()),

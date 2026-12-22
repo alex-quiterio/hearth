@@ -9,6 +9,11 @@ import { promiseLines } from "../hearth/briefing";
 import { loadHearthConfig } from "../hearth/hearth-repository";
 import { addDays, dateOf, today as todayIs, type IsoDate } from "../shared/dates";
 import { PATHS } from "../vault/layout";
+import { everyone } from "../kin/kin-map";
+import { identity } from "../kin/person";
+import { loadKinMap } from "../kin/kin-map-repository";
+import { afterWriteBetween, beeperOn } from "../talk/talk-service";
+import type { AfterWrite } from "../talk/talk";
 import type { Vault } from "../vault/vault";
 import { MORNING_PEOPLE, MORNING_SYSTEM, morningNote, morningPrompt, quietMorning, tail, type MorningInputs } from "./morning";
 
@@ -62,3 +67,11 @@ export const morningToday = async (day = todayIs()) => {
   const f = Bun.file(morningFile(day));
   return (await f.exists()) ? f.text() : null;
 };
+
+/** For the people on a morning page: what went out to them on Beeper that day, and what came back. Empty with Beeper off. */
+export async function afterMorning(vault: Vault, day: IsoDate, names: string[]): Promise<Record<string, AfterWrite>> {
+  if (!names.length || !beeperOn()) return {};
+  const kin = everyone(await loadKinMap(vault)).map(identity);
+  const r = afterWriteBetween(names, kin, new Date(`${day}T00:00`).getTime(), new Date(`${addDays(day, 1)}T00:00`).getTime());
+  return "error" in r ? {} : r;
+}

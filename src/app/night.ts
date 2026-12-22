@@ -1,6 +1,8 @@
 import { recentDreams } from "../dream/dream-repository";
 import { noticed, proposals, type Proposal } from "../dream/dream";
-import { morningToday } from "../morning/morning-repository";
+import { afterMorning, morningToday } from "../morning/morning-repository";
+import type { AfterWrite } from "../talk/talk";
+import type { Vault } from "../vault/vault";
 import { morningWithout, parseMorning, type MorningPage } from "../morning/morning";
 import { asideNames } from "../tending/set-aside";
 import { loadAsides } from "../tending/set-aside-repository";
@@ -9,7 +11,8 @@ import { today as todayIs, type IsoDate } from "../shared/dates";
 // The dashboard's "Before the day": this morning's page and the recent nights' proposals, as data for the page.
 
 export type NightView = {
-  morning: (MorningPage & { day: IsoDate }) | null;
+  /** after: per person on the page, what went out to them on Beeper today and what came back. */
+  morning: (MorningPage & { day: IsoDate; after: Record<string, AfterWrite> }) | null;
   /** Newest night first; a night shows while it still has an open proposal. */
   nights: { day: IsoDate; noticed: string[]; proposals: Proposal[] }[];
 };
@@ -20,10 +23,12 @@ export async function morningForToday(today = todayIs()): Promise<string | null>
   return page ? morningWithout(page, asideNames(asides, today)) : null;
 }
 
-export async function nightView(today = todayIs()): Promise<NightView> {
+export async function nightView(vault: Vault | null, today = todayIs()): Promise<NightView> {
   const [page, dreams] = await Promise.all([morningForToday(today), recentDreams(7, today).catch(() => [])]);
+  const parsed = page ? parseMorning(page) : null;
+  const after = parsed && vault ? await afterMorning(vault, today, parsed.people.map((p) => p.name)).catch(() => ({})) : {};
   return {
-    morning: page ? { day: today, ...parseMorning(page) } : null,
+    morning: parsed ? { day: today, ...parsed, after } : null,
     nights: dreams.filter((d) => d.proposals.length).map((d) => ({ day: d.day, noticed: noticed(d.note), proposals: proposals(d.note) })),
   };
 }

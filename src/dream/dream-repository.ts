@@ -6,6 +6,8 @@ import { sessions, transcript } from "../chat/history";
 import { lines as runLines } from "../chat/run-log-repository";
 import { addDays, iso, today as todayIs, type IsoDate } from "../shared/dates";
 import { PATHS } from "../vault/layout";
+import { afterMorning, morningFile } from "../morning/morning-repository";
+import { parseMorning } from "../morning/morning";
 import type { Vault } from "../vault/vault";
 import { DREAM_SYSTEM, PAST_DAYS, dreamNote, dreamPrompt, openProposals, proposals, settleAt, settleProposal, type DreamChat, type DreamInputs } from "./dream";
 
@@ -37,8 +39,19 @@ export async function gatherDay(vault: Vault, day: IsoDate): Promise<DreamInputs
   const decided = (await recentDreams(PAST_DAYS, day).catch(() => []))
     .filter((n) => n.day < day)
     .flatMap((n) => proposals(n.note).map((p) => ({ day: n.day, state: p.state, kind: p.kind, change: p.change })));
+  const unsent = await unsentLines(vault, day).catch(() => []);
   const logSince = runs.length ? runs.map((r) => dayOf(r.at)).reduce((a, b) => (b < a ? b : a)) : null;
-  return { day, runs: runs.filter((r) => dayOf(r.at) === day), chats, principles: principles?.body ?? null, past: decided, logSince };
+  return { day, runs: runs.filter((r) => dayOf(r.at) === day), chats, principles: principles?.body ?? null, past: decided, logSince, unsent };
+}
+
+/** The people that day's morning page drafted a first line for, with nothing sent to them on Beeper that day. */
+async function unsentLines(vault: Vault, day: IsoDate): Promise<string[]> {
+  const f = Bun.file(morningFile(day));
+  if (!(await f.exists())) return [];
+  const drafted = parseMorning(await f.text()).people.filter((p) => p.draft).map((p) => p.name);
+  const after = await afterMorning(vault, day, drafted);
+  // With Beeper off there is nothing to tell: an empty answer is not "unsent".
+  return Object.keys(after).length ? drafted.filter((n) => after[n]?.sentAt == null) : [];
 }
 
 export const dreamFile = (day: IsoDate) => join(config.dream.dir, `${day}.md`);

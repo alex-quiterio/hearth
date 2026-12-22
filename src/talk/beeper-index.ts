@@ -19,6 +19,7 @@ export type ShiftRow = { account: string; name: string | null; recent: number; p
 export type UnreadRoomRow = { room: string; account: string; name: string | null; count: number | null; readTo: number | null; at: number | null };
 export type UnreadLineRow = { at: number; type: string; text: string | null; reaction: string | null };
 export type TimestampRow = { room: string; name: string | null; at: number; me: number };
+export type LineRow = { name: string | null; at: number; me: number; type: string; text: string | null };
 
 // The other person in a direct chat: not Alex, not a network bridge bot.
 const OTHER = (room: string) => `(select coalesce(nullif(p.full_name, ''), p.nickname) from participants p
@@ -93,6 +94,18 @@ export class BeeperIndex {
          order by hsOrder desc limit 40`,
       )
       .all(room, readTo, ...SPOKEN, "REACTION") as UnreadLineRow[];
+  }
+
+  /** Every direct message between two times, with its side and words, oldest first. */
+  lines(since: number, until: number): LineRow[] {
+    return this.db
+      .query(
+        `select ${OTHER("m.roomID")} name, m.timestamp at, m.isSentByMe me, m.type type, m.text_content text
+         from mx_room_messages m join threads t on t.threadID = m.roomID
+         where ${SINGLE} and m.timestamp >= ?1 and m.timestamp < ?2 and m.isDeleted = 0 and m.type in (${marks(SPOKEN.length, 3)})
+         order by m.timestamp`,
+      )
+      .all(since, until, ...SPOKEN) as LineRow[];
   }
 
   /** Every message's time and side since a time, chat by chat in order. */

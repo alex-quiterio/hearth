@@ -1,7 +1,7 @@
 import { DAY_MS } from "../shared/dates";
 import type { KinIdentity } from "../kin/person";
 import { BEEPER_DB, BeeperIndex } from "./beeper-index";
-import { cameToYou, collectUnread, countTalkers, findShifts, measureRhythms, MONTH_MS, RHYTHM_DAYS, type Reached, type RhythmsFound, type ShiftsFound, type Talker, type Unread } from "./talk";
+import { afterWrite, cameToYou, collectUnread, countTalkers, findShifts, measureRhythms, MONTH_MS, RHYTHM_DAYS, type AfterWrite, type Reached, type RhythmsFound, type ShiftsFound, type Talker, type Unread } from "./talk";
 
 // Application service for the Talk screen: open the index, read, let the domain make sense of it.
 // Read fresh on every call, so the screen is as current as Beeper is.
@@ -46,3 +46,7 @@ export const rhythms = (kin: KinIdentity[] = [], file = BEEPER_DB, now = Date.no
     const rows = ix.timestamps(now - RHYTHM_DAYS * DAY_MS);
     return { ...measureRhythms(rows, kin, now), received: cameToYou(rows, kin, now) };
   });
+
+/** The morning's people between two times: what Alex sent them and what came back. */
+export const afterWriteBetween = (names: string[], kin: KinIdentity[], since: number, until: number, file = BEEPER_DB): Record<string, AfterWrite> | Failed =>
+  reading(file, (ix) => afterWrite(names, ix.lines(since, until), kin));

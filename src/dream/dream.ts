@@ -21,7 +21,8 @@ export type DreamChat = {
 export type PastProposal = { day: IsoDate; state: "open" | "taken" | "declined"; kind: string; change: string };
 
 /** logSince: the first day the run log has a line for (null when it is empty), so a day before it reads as unmeasured, not as idle. */
-export type DreamInputs = { day: IsoDate; runs: RunLine[]; chats: DreamChat[]; principles: string | null; past?: PastProposal[]; logSince?: IsoDate | null };
+/** unsent: people the morning page drafted a first line for, to whom nothing went out on Beeper that day. */
+export type DreamInputs = { day: IsoDate; runs: RunLine[]; chats: DreamChat[]; principles: string | null; past?: PastProposal[]; logSince?: IsoDate | null; unsent?: string[] };
 
 /** How far back the dream remembers its own proposals. */
 export const PAST_DAYS = 28;
@@ -111,6 +112,7 @@ export function dreamPrompt(i: DreamInputs): string {
     `## The harness's numbers\n\n${digest(i.runs, i.day, i.logSince)}`,
     `## Alex's principles as they stand\n\n${i.principles?.trim() || "(no principles note yet)"}`,
     `## Proposals from earlier nights (the last ${PAST_DAYS} days) and what Alex decided\n\n${pastText(i.past ?? [])}`,
+    ...(i.unsent?.length ? [`## First lines from the morning page that did not go out\n\nThe morning drafted a first line for these people and nothing reached them on Beeper that day: ${i.unsent.join(", ")}. A line that stays unsent is a signal too (the wrong person, the wrong words, or too many people at once).`] : []),
     `## The day's chats\n\n${i.chats.length ? chatsText(i.chats) : "(no chats)"}`,
     "Write tonight's note now.",
   ].join("\n\n");
