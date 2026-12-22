@@ -49,7 +49,10 @@ your vault ─────read──▶ hearth (Bun server) ──▶ browser da
   Coordination partner note, and what the thinking skills lately left in Rough Notes.
 - **🌳 Land (`#land`), the way back to the land.** It opens on the one step agreed in the newest
   block of `projects/Crossing ledger.md` (from `homestead:the-crossing`) and the days until it is
-  checked, then the five threads with the one that holds the rest back, then the five
+  checked, then the five threads with the one that holds the rest back, then the people worth
+  knowing near the land (`projects/retro-suburbia/Land people.md`, one `### Name` block each with
+  place, status, about, together, door and link; `status: resting` hides one; an open draft in their conversation file shows on the card
+  and stays out of Drafts waiting), then the five
   [Baldio](https://baldio.eu/api) projects within 60 km of the base that best match what you can
   bring (building, land, community, inner practice, circular, a call for hands) with what each one
   needs, gatherings within 50 km, and what changed in the newest Re.Rural scout brief. The base

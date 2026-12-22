@@ -28,7 +28,7 @@ async function loadLand(fresh = false) {
 }
 
 function landScreen() {
-  return `${landStep()}${landThreads()}${landNear()}<div class="land-pair">${landEvents()}${landBrief()}</div>`;
+  return `${landStep()}${landThreads()}${landPeople()}${landNear()}<div class="land-pair">${landEvents()}${landBrief()}</div>`;
 }
 
 const SHORT_MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -62,6 +62,27 @@ function landThreads() {
     return `<li class="lt${held ? " held" : ""}"><div class="lt-name"><span class="lt-icon">${THREAD_ICON[t.name] ?? ""}</span>${esc(t.name)}</div>${bar}${held ? `<div class="lt-held">holds the rest back</div>` : ""}</li>`;
   }).join("");
   return `<section class="panel land-threads"><h2>Five threads <span class="sub"><a href="${obsidian(c.detail || c.ledger)}">${esc(c.detail || c.ledger)}</a></span></h2><ul class="lt-grid">${tiles}</ul></section>`;
+}
+
+const LAND_STATUS = { new: "not written yet", written: "ball with them", talking: "talking" };
+
+// The Land people note. Write opens a draft in the chat; nothing goes out from here.
+function landPeople() {
+  const p = L.people;
+  if (!p?.list.length) return "";
+  const ask = (x) => `Help me write a first message to ${x.name}, from their entry in the Land people note. Read what they wrote in the group first, then draft one short message in my voice. Only a draft: ask me before anything is sent.`;
+  const cards = p.list.map((x) => `<li class="lp"><div class="lp-main">
+        ${x.link ? `<a class="lp-name" href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : `<span class="lp-name">${esc(x.name)}</span>`}
+        <div class="lp-meta"><span class="lp-km">${esc(x.place)}</span> · ${x.draft ? "draft ready, not sent" : esc(LAND_STATUS[x.status])}</div>
+        ${x.about ? `<p class="lp-about">${esc(x.about)}</p>` : ""}
+        ${x.together ? `<p class="lp-about"><span class="label">Together, maybe</span> ${esc(x.together)}</p>` : ""}
+        ${x.door ? `<p class="muted small">${esc(x.door)}</p>` : ""}
+        ${x.draft ? `<details class="lp-draft"><summary>The draft</summary><p>${esc(x.draft)}</p></details>
+        <button class="tiny" data-run="${esc(`/beeper:thread-reply ${x.name}`)}" title="Opens it in the chat, which still asks before it sends">Review and send</button>
+        <button class="tiny ghost" data-copy="${esc(x.draft)}">Copy</button>` : x.status === "new" ? `<button class="tiny" data-run="${esc(ask(x))}">Write</button>` : ""}
+      </div></li>`).join("");
+  return `<section class="panel land-people"><h2>People for the land <span class="sub"><a href="${obsidian(p.note)}">${esc(p.note)}</a></span></h2>
+    ${p.act ? `<div class="html lp-act">${p.act}</div>` : ""}<ul class="lp-list">${cards}</ul></section>`;
 }
 
 function landNear() {

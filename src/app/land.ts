@@ -5,18 +5,31 @@ import { noteName, PATHS } from "../vault/layout";
 import type { Vault } from "../vault/vault";
 import { latestCrossing } from "../land/crossing";
 import { baseOf, nearEvents, rankProjects } from "../land/baldio";
-import { baldioData, loadBaldioWatch, loadLatestBrief, loadLedger } from "../land/land-repository";
+import { openDraftText, sentDates, threadSections } from "../conversations/thread";
+import { landPeople } from "../land/people";
+import { baldioData, loadBaldioWatch, loadLandPeople, loadLatestBrief, loadLedger } from "../land/land-repository";
 
 // Query service for the Land screen: the way back to the land, read from what the skills already keep.
-// The step comes first, then the five threads, then what is near the land (Baldio) and what moved in the network.
+// The step comes first, then the five threads, then the people near the land, then what is near the land (Baldio) and what moved in the network.
 
 const BRIEF_LINES = 10;
 
 export async function landScreen(vault: Vault, today: IsoDate = todayIs(), fresh = false) {
-  const [ledger, watch, brief] = await Promise.all([loadLedger(vault), loadBaldioWatch(vault), loadLatestBrief(vault)]);
+  const [ledger, watch, brief, people] = await Promise.all([loadLedger(vault), loadBaldioWatch(vault), loadLatestBrief(vault), loadLandPeople(vault)]);
   const crossing = latestCrossing(ledger);
   const base = baseOf(watch?.frontmatter);
   const baldio = base ? await baldioData(Date.now(), fresh) : null;
+
+  // Each person's draft stays in their conversation file; the card only shows it.
+  const near = landPeople(sectionText(people, /^People$/i)).filter((p) => p.status !== "resting");
+  const list = await Promise.all(
+    near.map(async (p) => {
+      const file = (await vault.text(`${PATHS.conversations}/${p.name}.md`)) ?? "";
+      // A message recorded as sent moves the card on by itself; the note's own word wins otherwise.
+      const status = p.status === "new" && sentDates(threadSections(file)).length ? ("written" as const) : p.status;
+      return { ...p, status, draft: openDraftText(file) };
+    }),
+  );
 
   const changed = brief ? sectionText(brief.note, /^Changed since/i) : "";
   return {
@@ -35,6 +48,11 @@ export async function landScreen(vault: Vault, today: IsoDate = todayIs(), fresh
       count: baldio?.projects.length ?? 0,
       pulled: baldio?.at ?? null,
       stale: baldio?.stale ?? null,
+    },
+    people: people && {
+      note: noteName(PATHS.landPeople),
+      act: md(sectionText(people, /^First act/i)),
+      list,
     },
     brief: brief && {
       name: brief.name,

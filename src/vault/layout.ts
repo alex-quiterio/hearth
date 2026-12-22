@@ -27,6 +27,7 @@ export const PATHS = {
   crossingLedger: `${DIRS.projects}/Crossing ledger.md`,
   retroDir: `${DIRS.projects}/retro-suburbia`,
   baldioWatch: `${DIRS.projects}/retro-suburbia/Baldio watch.md`,
+  landPeople: `${DIRS.projects}/retro-suburbia/Land people.md`,
 };
 
 /** The folders whose changes refresh the page. */

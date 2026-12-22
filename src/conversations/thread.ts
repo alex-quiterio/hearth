@@ -64,3 +64,13 @@ export const draftsSince = (cs: Conversation[], since: IsoDate) =>
     .flatMap(draftsOf)
     .filter((d) => d.date >= since)
     .sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
+
+/** The words of the newest open draft in a person's file: its last `Draft (…):` block without list numbers or reply marks, or null. */
+export function openDraftText(text: string): string | null {
+  const parts = text.split(/^## /m).slice(1).map((part) => ({ part, thread: threadSections(`## ${part}`)[0] }));
+  const open = new Set(openDrafts(parts.flatMap((p) => p.thread ?? [])));
+  const last = parts.filter((p) => p.thread && open.has(p.thread)).sort((a, b) => a.thread!.date.localeCompare(b.thread!.date)).at(-1);
+  const block = last?.part.split(/^Draft\b[^\n]*:[ \t]*$/m).slice(1).at(-1)?.split(/^(?:Reasoning|Notes|#{2,4} )/m)[0];
+  const words = block?.split("\n").filter((l) => !/^\s*↳/.test(l)).map((l) => l.replace(/^(?:\d+\. | {3})/, "")).join("\n").trim();
+  return words || null;
+}

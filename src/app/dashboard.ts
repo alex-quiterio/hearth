@@ -6,6 +6,9 @@ import type { Vault } from "../vault/vault";
 import { everyone, matchPerson, woes } from "../kin/kin-map";
 import { identity, type KinIdentity, type Person } from "../kin/person";
 import { loadKinMap } from "../kin/kin-map-repository";
+import { sectionText } from "../shared/note";
+import { landPeople } from "../land/people";
+import { loadLandPeople } from "../land/land-repository";
 import { draftsSince, lastThread, draftsOf, type Conversation, type Draft } from "../conversations/thread";
 import { loadConversations } from "../conversations/conversations-repository";
 import { loadTendingBlocks } from "../tending/tending-repository";
@@ -65,9 +68,14 @@ export async function findPerson(vault: Vault, name: string) {
   return m?.person ?? null;
 }
 
+/** The people of the Land people note: their drafts show on the Land screen, so the Kin lists leave them out. */
+const landNames = async (vault: Vault) => new Set(landPeople(sectionText(await loadLandPeople(vault), /^People$/i)).map((p) => p.name.normalize("NFC")));
+
 /** Every draft still waiting to go out, newest first, from the last month. */
-export const draftsWaiting = async (vault: Vault, today = todayIs()): Promise<Draft[]> =>
-  draftsSince(await loadConversations(vault), addDays(today, -DRAFTS_WITHIN));
+export const draftsWaiting = async (vault: Vault, today = todayIs()): Promise<Draft[]> => {
+  const [conversations, land] = await Promise.all([loadConversations(vault), landNames(vault)]);
+  return draftsSince(conversations, addDays(today, -DRAFTS_WITHIN)).filter((d) => !land.has(d.name));
+};
 
 /** The garden alone, rendered, for a given set of people and chats. */
 export async function gardenFor<P extends Person>(vault: Vault, people: P[], attention: Attention, today = todayIs(), chats: Chat[] = [], now = Date.now()) {
@@ -97,7 +105,7 @@ export async function dashboard(vault: Vault, today = todayIs(), chatsFor: (kin:
   const people = kin.exists ? kin.rings.flatMap((r) => r.people) : [];
   const now = Date.now();
   const garden = growGarden({ people, tending, conversations, chats: chatsFor(people.map(identity)), attention: hearth, today, now });
-  const asides = await asidesToday(today).catch(() => []);
+  const [asides, land] = await Promise.all([asidesToday(today).catch(() => []), landNames(vault)]);
 
   const entries = practiceEntries(practiceLog);
   const book = spellbook(spells);
@@ -154,7 +162,7 @@ export async function dashboard(vault: Vault, today = todayIs(), chatsFor: (kin:
     thinking,
     innerScreen,
     embers,
-    drafts: draftsSince(conversations, addDays(today, -DRAFTS_WITHIN)),
+    drafts: draftsSince(conversations, addDays(today, -DRAFTS_WITHIN)).filter((d) => !land.has(d.name)),
     garden: gardenView(garden),
     forecast: forecast({ people: garden.plants, watch: hearth.watch, now: hearth.now, promises: hearth.promises, experiments }, garden.today),
     /** Who Alex set aside from Today, and until when (Hearth's own record, shared by every device and the chat). */

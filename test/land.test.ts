@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { latestCrossing, crossings } from "../src/land/crossing";
+import { openDraftText } from "../src/conversations/thread";
+import { landPeople } from "../src/land/people";
 import { baseOf, items, km, nearEvents, rankProjects, type BaldioProject } from "../src/land/baldio";
 
 // Invented content only: no real ledger, places from a made-up valley.
@@ -92,5 +94,54 @@ describe("baldio", () => {
   test("the base from frontmatter", () => {
     expect(baseOf({ base: "the mill", base_lat: 40, base_lng: -8 })).toEqual(BASE);
     expect(baseOf({ base: "nowhere" })).toBeNull();
+  });
+});
+
+describe("land people", () => {
+  test("one block each, in order; an unknown status is new and only web links are links", () => {
+    const list = landPeople(`Intro line.
+
+### Orla Fenn
+- place: Upper Mill, ~4 km
+- status: talking
+- about: Keeps bees: twelve hives.
+- link: https://example.org/orla
+
+### Tib Marrow
+- place: Low Ford
+- status: someday
+- link: javascript:alert(1)
+`);
+    expect(list.map((p) => [p.name, p.status, p.link])).toEqual([["Orla Fenn", "talking", "https://example.org/orla"], ["Tib Marrow", "new", null]]);
+    expect(list[0]!.about).toBe("Keeps bees: twelve hives.");
+    expect(list[1]!.about).toBe("");
+    expect(landPeople("")).toEqual([]);
+  });
+
+  test("the card's draft: the last version of an open one, without marks; none once sent", () => {
+    const file = (state: string) => `# Orla Fenn
+
+## 2031-05-02
+
+#### Orla Fenn (Signal, 1:1), hello
+
+Estado: **${state}**
+
+Draft (v1):
+
+1. first try
+
+Draft (v2):
+
+1. hi Orla, how are the hives?
+
+   i could carry boxes.
+   ↳ reply to msg 12
+
+Reasoning: short.
+`;
+    expect(openDraftText(file("not sent."))).toBe("hi Orla, how are the hives?\n\ni could carry boxes.");
+    expect(openDraftText(file("all sent."))).toBeNull();
+    expect(openDraftText("")).toBeNull();
   });
 });

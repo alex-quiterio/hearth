@@ -16,6 +16,7 @@ export type BaldioData = { at: number; projects: BaldioProject[]; events: Baldio
 const BRIEF = /^Re\.Rural scout brief - (\d{4}-\d{2}-\d{2})\.md$/;
 
 export const loadLedger = (vault: Vault) => vault.text(PATHS.crossingLedger);
+export const loadLandPeople = (vault: Vault) => vault.note(PATHS.landPeople);
 export const loadBaldioWatch = (vault: Vault) => vault.note(PATHS.baldioWatch);
 
 /** The newest Re.Rural scout brief, or null. */

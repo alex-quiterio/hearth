@@ -1227,6 +1227,12 @@ body[data-screen="inner"] .rhythm .dots i.on { background: var(--amber); }
 #landScreen .lp-why span { font: 500 11.5px Inter, sans-serif; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--moss) 16%, transparent); color: var(--moss); }
 #landScreen .lp-needs { margin: 8px 0 0; font-size: 13.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 #landScreen .lp-needs .label { margin-right: 6px; }
+#landScreen .lp-about { margin: 8px 0 0; font-size: 13.5px; line-height: 1.45; }
+#landScreen .land-people .lp .small { margin: 8px 0; }
+#landScreen .lp-draft { margin: 0 0 10px; font-size: 13.5px; }
+#landScreen .lp-draft summary { cursor: pointer; color: var(--ink-2, var(--ink)); }
+#landScreen .lp-draft p { margin: 8px 0 0; padding: 6px 12px; border-left: 3px solid var(--amber); white-space: pre-line; line-height: 1.5; }
+#landScreen .lp-act { margin-bottom: 14px; }
 /* gatherings and the brief, side by side on wide screens */
 #landScreen .land-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 28px; align-items: start; }
 #landScreen .le-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
