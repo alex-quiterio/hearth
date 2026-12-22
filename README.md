@@ -145,6 +145,8 @@ public/
 
 The page script has no build step and no modules: `src/http/app-script.ts` lists the parts of `public/app/` in order and serves them joined as one `/app.js`, so the browser runs exactly one script, with every top-level name shared as before. To add a part, add the file and its name to `APP_PARTS` (a test fails if they drift apart).
 
+Panels fold to their heading (`public/app/fold.js`). A screen opens with only what today asks for (Now, Before the day, Today, the land step and the five threads); press a heading to open or fold the rest. The choice holds for that browser tab and a new tab starts calm again. `FOLD_OPEN` lists the panels that start open.
+
 ## Birthdays
 
 A Kin map line that says "birthday 31 Oct", "born 2 January 1990", "🎂 31 Oct" or "faz anos a 3 de

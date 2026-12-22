@@ -1318,3 +1318,18 @@ summary:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; bor
   [data-style="ink"] button.water { min-height: 36px; padding: 0 14px; font-size: 13.5px; }
   [data-style="ink"] .power { min-height: 0; padding: 0; font-size: 17px; }
 }
+
+/* folding panels: the heading stays, the rest waits until it is pressed (public/app/fold.js) */
+.panel > .fold-head { cursor: pointer; position: relative; padding-right: 40px; }
+.panel .fold-head > button.fold {
+  position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 28px; height: 28px; min-height: 0; padding: 0;
+  color: var(--muted); background: none; border: 0; box-shadow: none; cursor: pointer;
+}
+.fold::before { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(2px) rotate(225deg); transition: transform .15s var(--ease); }
+.folded .fold::before { transform: translateY(-2px) rotate(45deg); }
+.fold-head:hover > .fold { color: var(--ink); }
+.panel.folded > :not(.fold-head), .panel.folded > .fold-head > :is(button:not(.fold), .filters) { display: none !important; }
+.panel.folded > .fold-head { margin-bottom: 0; }
+:is(.inner-cols, .land-pair, .minis) > .panel.folded { align-self: start; }
+@media (max-width: 640px) { .panel .fold-head > button.fold { width: 36px; height: 36px; top: -4px; } }
+@media (prefers-reduced-motion: reduce) { .fold::before { transition: none; } }

@@ -33,6 +33,7 @@ function render() {
   $("#innerScreen").innerHTML = innerScreen();
   settleTome();
   showScreen();
+  window.foldPanels?.(); // before the scroll goes back, so the page has its real height
   loadRhythms(); // once: Today and the sheets read who is around from it
   window.scrollTo(0, y);
 }

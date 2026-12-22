@@ -7,6 +7,7 @@ import { join } from "node:path";
 export const APP_PARTS = [
   "core",
   "data",
+  "fold",
   "render",
   "garden",
   "today",
