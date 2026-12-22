@@ -42,21 +42,24 @@ export type Shift = {
   usual: number; // messages per 30 days over the 90 days before
   lastSent: number;
   lastReceived: number;
+  acknowledged: boolean; // Alex reacted to their last message, and nothing they asked is still open
 };
 export type ShiftsFound = { at: number; warming: Shift[]; cooling: Shift[]; quiet: Shift[]; waiting: Shift[]; all: Shift[] };
 
-type Tally = Shift & { prior: number };
+type Tally = Omit<Shift, "acknowledged"> & { prior: number; lastReacted: number; lastAsked: number };
 
 export function findShifts(rows: ShiftRow[], kin: KinIdentity[], now: number): ShiftsFound {
   const people = new Map<string, Tally>();
   for (const r of rows) {
     if (!r.name) continue;
-    const p = people.get(nameKey(r.name)) ?? { name: r.name, nets: [], ring: null, kin: null, recent: 0, usual: 0, prior: 0, lastSent: 0, lastReceived: 0 };
+    const p = people.get(nameKey(r.name)) ?? { name: r.name, nets: [], ring: null, kin: null, recent: 0, usual: 0, prior: 0, lastSent: 0, lastReceived: 0, lastReacted: 0, lastAsked: 0 };
     addNet(p.nets, networkOf(r.account));
     p.recent += r.recent;
     p.prior += r.prior;
     p.lastSent = Math.max(p.lastSent, r.lastSent ?? 0);
     p.lastReceived = Math.max(p.lastReceived, r.lastReceived ?? 0);
+    p.lastReacted = Math.max(p.lastReacted, r.lastReacted ?? 0);
+    p.lastAsked = Math.max(p.lastAsked, r.lastAsked ?? 0);
     people.set(nameKey(r.name), p);
   }
   // Two Beeper names for one kin map person are one person.
@@ -75,8 +78,14 @@ export function findShifts(rows: ShiftRow[], kin: KinIdentity[], now: number): S
     m.prior += p.prior;
     m.lastSent = Math.max(m.lastSent, p.lastSent);
     m.lastReceived = Math.max(m.lastReceived, p.lastReceived);
+    m.lastReacted = Math.max(m.lastReacted, p.lastReacted);
+    m.lastAsked = Math.max(m.lastAsked, p.lastAsked);
   }
-  const all = [...merged.values()].map(({ prior, ...p }) => ({ ...p, usual: Math.round((prior / 3) * 10) / 10 }));
+  const all = [...merged.values()].map(({ prior, lastReacted, lastAsked, ...p }) => ({
+    ...p,
+    usual: Math.round((prior / 3) * 10) / 10,
+    acknowledged: p.lastReceived > 0 && lastReacted === p.lastReceived && lastAsked <= p.lastSent,
+  }));
   // People on the kin map first, then by how big the shift is.
   const byKin = (a: Shift, b: Shift) => Number(!!b.ring) - Number(!!a.ring);
   return {
@@ -86,8 +95,9 @@ export function findShifts(rows: ShiftRow[], kin: KinIdentity[], now: number): S
     cooling: all.filter((p) => p.usual >= 6 && p.recent > 0 && p.recent <= 0.4 * p.usual)
       .sort((a, b) => byKin(a, b) || b.usual - b.recent - (a.usual - a.recent)),
     quiet: all.filter((p) => p.usual >= 4 && p.recent === 0).sort((a, b) => byKin(a, b) || b.usual - a.usual),
-    // They wrote last, at least a day ago and within the month, and there is a history between you.
-    waiting: all.filter((p) => p.lastReceived > p.lastSent && now - p.lastReceived > DAY_MS && now - p.lastReceived < MONTH_MS && p.lastSent > 0)
+    // They wrote last, at least a day ago and within the month, there is a history between you,
+    // and a reaction has not already closed it.
+    waiting: all.filter((p) => !p.acknowledged && p.lastReceived > p.lastSent && now - p.lastReceived > DAY_MS && now - p.lastReceived < MONTH_MS && p.lastSent > 0)
       .sort((a, b) => byKin(a, b) || a.lastReceived - b.lastReceived),
     all,
   };

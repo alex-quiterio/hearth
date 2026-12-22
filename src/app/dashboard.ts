@@ -49,9 +49,9 @@ export function beeperChats(kin: KinIdentity[]): Chat[] {
   return "error" in sh ? [] : sh.all.filter((c) => c.kin);
 }
 
-/** Who last wrote to whom among kin, as one string: it changes exactly when the garden's Beeper clocks do. */
+/** Who last wrote to whom among kin, and what a reaction closed, as one string: it changes exactly when the garden's Beeper clocks do. */
 export const beeperPulse = async (vault: Vault) =>
-  beeperChats(await kinIdentities(vault)).map((c) => `${c.kin}:${c.lastSent}:${c.lastReceived}`).sort().join("|");
+  beeperChats(await kinIdentities(vault)).map((c) => `${c.kin}:${c.lastSent}:${c.lastReceived}:${c.acknowledged ? 1 : 0}`).sort().join("|");
 
 /** The kin map's people, as the chat networks know them. */
 export const kinIdentities = async (vault: Vault) => everyone(await loadKinMap(vault)).map(identity);

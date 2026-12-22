@@ -17,8 +17,8 @@ const WAIT_LIMIT = 30; // days; older unanswered messages fall back to the pace 
 
 export type WaterSource = "thread" | "tending" | "water" | "map" | "beeper";
 
-/** One Beeper chat with a kin map person: when each side last wrote, in ms. */
-export type Chat = { kin: string | null; lastSent: number; lastReceived: number };
+/** One Beeper chat with a kin map person: when each side last wrote, in ms, and whether Alex's reaction already closed it. */
+export type Chat = { kin: string | null; lastSent: number; lastReceived: number; acknowledged?: boolean };
 
 export type Attention = {
   pinned: { name: string; why?: string }[];
@@ -79,8 +79,9 @@ export function growGarden<P extends Person>({ people, tending, conversations, c
     // Their last message, if it is newer than his, still within the month, and not answered
     // off Beeper since: a later day, or marked tended here that same day. A thread dated the
     // same day may be the message she answered, and Beeper's timestamps know better.
+    // A reaction that closed it stops the clock too, but it is not water: lastTended does not move.
     const answeredElsewhere = !!c && !!w && w.from !== "beeper" && (w.date > got || (w.date === got && w.from === "water"));
-    const waiting = c && c.lastReceived > c.lastSent && now - c.lastReceived < WAIT_LIMIT * DAY_MS && !answeredElsewhere ? c.lastReceived : null;
+    const waiting = c && !c.acknowledged && c.lastReceived > c.lastSent && now - c.lastReceived < WAIT_LIMIT * DAY_MS && !answeredElsewhere ? c.lastReceived : null;
     const replyWithin = p.replyWithin ?? REPLY_WITHIN[p.ring] ?? 7;
     // An unhurried bond keeps no pace: it is never thirsty for want of contact, only for an unanswered message.
     const pace = p.unhurried ? (daysSince === null ? "unknown" : "fresh") : thirstOf(daysSince, interval);

@@ -67,13 +67,14 @@ test("shifts: warming, cooling, quiet and waiting, matched and merged with the k
   const db = new Database(file);
   db.run(`create table threads (threadID text primary key, accountID text, thread json)`);
   db.run(`create table participants (account_id text, room_id text, id text, full_name text, nickname text, is_self int, is_network_bot int)`);
-  db.run(`create table mx_room_messages (roomID text, timestamp int, isDeleted int, type text, isSentByMe int)`);
+  db.run(`create table mx_room_messages (roomID text, timestamp int, isDeleted int, type text, isSentByMe int, eventID text, message json)`);
+  db.run(`create table mx_reactions (roomID text, eventID text, isSentByMe int, isDeleted int)`);
   const room = (id: string, name: string, account = "whatsapp.1") => {
     db.run(`insert into threads values (?, ?, ?)`, [id, account, JSON.stringify({ type: "single" })]);
     db.run(`insert into participants values (?, ?, ?, ?, null, 0, 0)`, [account, id, `@${id}`, name]);
   };
   const msgs = (room: string, n: number, daysAgo: number, me = 0) => {
-    for (let i = 0; i < n; i++) db.run(`insert into mx_room_messages values (?, ?, 0, 'TEXT', ?)`, [room, NOW - daysAgo * 86_400_000 - i * 1000, me]);
+    for (let i = 0; i < n; i++) db.run(`insert into mx_room_messages values (?, ?, 0, 'TEXT', ?, null, '{}')`, [room, NOW - daysAgo * 86_400_000 - i * 1000, me]);
   };
   room("w", "Nova Reyes"); msgs("w", 20, 2, 1); msgs("w", 3, 60);        // 20 now, 1 a month before: warming
   room("c", "Ola Brandt"); msgs("c", 2, 5, 1); msgs("c", 30, 50);        // 2 now, 10 a month before: cooling
@@ -87,6 +88,43 @@ test("shifts: warming, cooling, quiet and waiting, matched and merged with the k
   expect(s.cooling.map((p) => p.name)).toEqual(["Ola Brandt"]);
   expect(s.quiet.map((p) => [p.name, p.ring])).toEqual([["Ivo", "close"]]);
   expect(s.waiting.map((p) => [p.name, p.ring, p.nets])).toEqual([["Mira Solis", "core", ["signal", "whatsapp"]]]);
+});
+
+test("shifts: a reaction on their last message closes it, unless they asked something or wrote again", () => {
+  const file = join(mkdtempSync(join(tmpdir(), "beeper-")), "index.db");
+  const db = new Database(file);
+  db.run(`create table threads (threadID text primary key, accountID text, thread json)`);
+  db.run(`create table participants (account_id text, room_id text, id text, full_name text, nickname text, is_self int, is_network_bot int)`);
+  db.run(`create table mx_room_messages (roomID text, timestamp int, isDeleted int, type text, isSentByMe int, eventID text, message json)`);
+  db.run(`create table mx_reactions (roomID text, eventID text, isSentByMe int, isDeleted int)`);
+  let id = 0;
+  // Each line: hours ago, whose, the words, and a reaction: Alex's, theirs, or one Alex took back.
+  type Line = [hours: number, me: 0 | 1, text: string, reaction?: "mine" | "theirs" | "removed"];
+  const chat = (name: string, lines: Line[]) => {
+    const room = `r${++id}`;
+    db.run(`insert into threads values (?, 'signal.1', ?)`, [room, JSON.stringify({ type: "single" })]);
+    db.run(`insert into participants values ('signal.1', ?, ?, ?, null, 0, 0)`, [room, `@${room}`, name]);
+    for (const [hours, me, text, reaction] of lines) {
+      const event = `e${++id}`;
+      db.run(`insert into mx_room_messages values (?, ?, 0, 'TEXT', ?, ?, ?)`, [room, NOW - hours * 3_600_000, me, event, JSON.stringify({ text })]);
+      if (reaction) db.run(`insert into mx_reactions values (?, ?, ?, ?)`, [room, event, reaction === "theirs" ? 0 : 1, reaction === "removed" ? 1 : 0]);
+    }
+  };
+  chat("Closed", [[60, 0, "is it far?"], [50, 1, "ten minutes"], [40, 0, "see you there", "mine"]]); // the question was answered
+  chat("Link", [[50, 1, "hey"], [40, 0, "https://example.org/watch?v=1", "mine"]]);
+  chat("Asked", [[50, 1, "hey"], [41, 0, "are you coming? tell me"], [40, 0, "no rush", "mine"]]);
+  chat("Arabic", [[50, 1, "hey"], [40, 0, "كيف حالك؟", "mine"]]);
+  chat("Again", [[50, 1, "hey"], [41, 0, "nice", "mine"], [40, 0, "one more thing"]]);
+  chat("Removed", [[50, 1, "hey"], [40, 0, "nice", "removed"]]);
+  chat("Theirs", [[50, 1, "hey"], [40, 0, "nice", "theirs"]]);
+  // One person on two networks: the reaction in one chat leaves the question in the other open.
+  chat("Two", [[50, 1, "hey"], [40, 0, "nice", "mine"]]);
+  chat("Two", [[45, 0, "when?"]]);
+  db.close();
+  const s = shifts([], file, NOW);
+  if ("error" in s) throw new Error(s.error);
+  expect(s.all.filter((p) => p.acknowledged).map((p) => p.name).sort()).toEqual(["Closed", "Link"]);
+  expect(s.waiting.map((p) => p.name).sort()).toEqual(["Again", "Arabic", "Asked", "Removed", "Theirs", "Two"]);
 });
 
 test("unread: Beeper's count, the newest unread lines and reactions, kin map people only", () => {

@@ -15,7 +15,7 @@ export const beeperOn = (file = BEEPER_DB) => config.beeper.enabled() && existsS
 export const SPOKEN = ["TEXT", "IMAGE", "VOICE", "AUDIO", "VIDEO", "FILE", "STICKER", "LOCATION", "POLL"];
 
 export type CountRow = { room: string; account: string; name: string | null; sent: number; n: number; last: number };
-export type ShiftRow = { account: string; name: string | null; recent: number; prior: number; lastSent: number | null; lastReceived: number | null };
+export type ShiftRow = { account: string; name: string | null; recent: number; prior: number; lastSent: number | null; lastReceived: number | null; lastReacted: number | null; lastAsked: number | null };
 export type UnreadRoomRow = { room: string; account: string; name: string | null; count: number | null; readTo: number | null; at: number | null };
 export type UnreadLineRow = { at: number; type: string; text: string | null; reaction: string | null };
 export type TimestampRow = { room: string; name: string | null; at: number; me: number };
@@ -25,6 +25,8 @@ export type LineRow = { name: string | null; at: number; me: number; type: strin
 const OTHER = (room: string) => `(select coalesce(nullif(p.full_name, ''), p.nickname) from participants p
   where p.room_id = ${room} and coalesce(p.is_self, 0) = 0 and coalesce(p.is_network_bot, 0) = 0 limit 1)`;
 const SINGLE = `json_extract(t.thread, '$.type') = 'single'`;
+// A question mark that ends a word, in Latin, Arabic or full width: the one inside a link (watch?v=) asks nothing.
+const ASKS = (text: string) => `(${text} glob '*[?]' or ${text} glob '*[?][^a-zA-Z0-9=&%_/]*' or ${text} glob '*[؟？]*')`;
 const marks = (n: number, from = 1) => Array.from({ length: n }, (_, i) => `?${i + from}`).join(",");
 
 export class BeeperIndex {
@@ -57,14 +59,18 @@ export class BeeperIndex {
       .all(since, ...SPOKEN) as CountRow[];
   }
 
-  /** Per direct chat: messages after `recentFrom`, between `priorFrom` and it, and each side's last message after `lastFrom`. */
+  /** Per direct chat: messages after `recentFrom`, between `priorFrom` and it, and each side's last message after `lastFrom`,
+   *  with their last one that carries a reaction of Alex's and their last one that asks something. */
   shifts(recentFrom: number, priorFrom: number, lastFrom: number): ShiftRow[] {
     return this.db
       .query(
         `select t.accountID account, ${OTHER("m.roomID")} name,
            sum(m.timestamp > ?1) recent, sum(m.timestamp <= ?1 and m.timestamp > ?2) prior,
            max(case when m.isSentByMe = 1 then m.timestamp end) lastSent,
-           max(case when m.isSentByMe = 0 then m.timestamp end) lastReceived
+           max(case when m.isSentByMe = 0 then m.timestamp end) lastReceived,
+           max(case when m.isSentByMe = 0 and exists (select 1 from mx_reactions r
+             where r.roomID = m.roomID and r.eventID = m.eventID and r.isSentByMe = 1 and r.isDeleted = 0) then m.timestamp end) lastReacted,
+           max(case when m.isSentByMe = 0 and ${ASKS("json_extract(m.message, '$.text')")} then m.timestamp end) lastAsked
          from mx_room_messages m join threads t on t.threadID = m.roomID
          where ${SINGLE} and m.timestamp > ?3 and m.isDeleted = 0 and m.type in (${marks(SPOKEN.length, 4)})
          group by m.roomID`,

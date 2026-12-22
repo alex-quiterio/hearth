@@ -139,6 +139,17 @@ describe("each person's clocks", () => {
     expect(p("Tom Placeholder")).toMatchObject({ waitingSince: null, lastTendedFrom: "beeper", replyWithin: 5, thirst: "fresh" }); // close ring's window
   });
 
+  test("a reaction that closed their message stops the reply clock, and is not water", async () => {
+    const people = await kinPeople(FIXTURE);
+    const chat = { kin: "Lena", lastSent: NOW - 72 * H, lastReceived: NOW - 30 * H };
+    const lena = async (acknowledged: boolean) =>
+      (await gardenFor(fsVault(FIXTURE), people, { pinned: [], watch: [] }, TODAY, [{ ...chat, acknowledged }], NOW)).plants.find((x) => x.name === "Lena")!;
+    const [open, closed] = [await lena(false), await lena(true)];
+    expect(open.waitingSince).toBe(chat.lastReceived);
+    expect(closed.waitingSince).toBeNull();
+    expect(closed.lastTended).toBe(open.lastTended);
+  });
+
   test("their message counts as contact, and care given stays his", async () => {
     const people = await kinPeople(FIXTURE);
     // Ana was last written to on 2026-09-20 (wilting); she wrote two days ago and he answered within the hour.
