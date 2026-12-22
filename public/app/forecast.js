@@ -131,7 +131,7 @@ function soilSection() {
   const { psychology, territory } = S.inner;
   if (!psychology && !territory) return "";
   const col = (title, note) =>
-    note ? `<div><div class="label">${esc(title)}${note.updated ? ` · ${esc(day(note.updated))}` : ""}</div>
+    note ? `<div class="inner-note"><div class="label">${esc(title)}${note.updated ? ` · ${esc(day(note.updated))}` : ""}</div>
       ${note.sections.map((s) => `<h3>${esc(s.heading)}</h3><div class="html">${s.html}</div>`).join("")}</div>` : "";
   // One open question from Own psychology, a new one each day, under the same veil as the note it comes from.
   const q = S.inner.question;

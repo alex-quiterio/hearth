@@ -1276,6 +1276,32 @@ summary:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; bor
 /* The Land screen's sections had no space between them. */
 #landScreen:not([hidden]) { display: grid; gap: 18px; }
 
+/* ---------- inner work ----------
+   Two notes side by side across the whole panel, each a column of readable text that scrolls inside
+   itself once it is long, so one long note does not drag the page. The question box spans every track,
+   which keeps auto-fit from folding the unused ones: the columns are counted here instead. */
+.soil .veil { container-type: inline-size; }
+.soil .inner-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 44px; align-items: start; }
+.soil .inner-cols:has(> .inner-note:only-of-type) { grid-template-columns: minmax(0, 1fr); }
+.soil .carry { padding: 14px 18px; }
+.soil .carry .html { max-width: 68ch; font-size: 19px; line-height: 1.45; margin-bottom: 12px; }
+.soil .carry .html p { margin: 0; }
+.inner-note { min-width: 0; }
+.inner-note > .label { margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.inner-note h3 { font-size: 19px; margin: 0 0 8px; }
+.inner-note .html + h3 { margin-top: 20px; }
+.inner-note .html { max-height: min(62vh, 560px); overflow-y: auto; padding-right: 10px; font-size: 14.5px; line-height: 1.62; color: var(--ink-2); scrollbar-width: thin; }
+.inner-note .html strong { color: var(--ink); }
+.inner-note .html p { margin: 0 0 10px; }
+.inner-note .html :is(ul, ol) { margin: 0 0 12px; padding-left: 22px; }
+.inner-note .html li { margin: 0 0 8px; padding-left: 2px; }
+.inner-note .html li > p { margin: 0 0 6px; }
+.inner-note .html > :last-child, .inner-note .html li:last-child { margin-bottom: 0; }
+@container (max-width: 680px) {
+  .soil .inner-cols { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .inner-note .html { max-height: none; overflow: visible; padding-right: 0; }
+}
+
 /* ---------- the Ink look, refined ----------
    A calmer page: each section opens on a hairline with a short ink stroke instead of a full black rule,
    with more air between sections. Screen tabs read as navigation, the small buttons share one size and

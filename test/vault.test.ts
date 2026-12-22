@@ -206,3 +206,25 @@ test("servers: hosts in order, made https origins, duplicates and junk dropped",
   expect(servers(undefined)).toEqual([]);
   expect(servers("solo.example.ts.net")).toEqual(["https://solo.example.ts.net"]);
 });
+
+// Invented words only.
+test("a numbered list straight under a paragraph, starting at 0, is a list and not part of the paragraph", () => {
+  const html = md("*Read this first.*\n0. **First:** water the fig.\n1. **Then:** call the mill.\n2. Rest.");
+  expect(html).toContain('<ol start="0">');
+  expect(html.match(/<li>/g)).toHaveLength(3);
+  expect(html).not.toContain("first.</em> 0.");
+});
+
+test("loose lists leave ordinary markdown alone", () => {
+  const { looseLists } = require("../src/shared/markdown");
+  for (const src of [
+    "Intro\n\n1. one\n2. two",
+    "1. one\n2. two\n3. three",
+    "- a\n- b\n  3. nested stays",
+    "# Title\n2. after a heading",
+    "> quoted\n3. after a quote",
+    "```\ntext\n0. inside code\n```",
+    "It was the year\n2026. Nothing else.",
+  ]) expect(looseLists(src)).toBe(src);
+  expect(looseLists("Para\n3. three\n4. four")).toBe("Para\n\n3. three\n4. four");
+});
