@@ -1,8 +1,12 @@
 # hearth 🔥
 
-A local dashboard over the `pandora` vault for kin and inner work, with Claude in a side
-panel running the same buchecha skills as the terminal. What could come next is in the
-[issues](https://github.com/alex-quiterio/hearth/issues), labelled `harness`, `loop` and `ui`.
+A local dashboard over your Obsidian vault for kin and inner work, with Claude in a side
+panel running the same skills as your terminal (the `buchecha` Claude Code plugins). What could
+come next is in the [issues](../../issues), labelled `harness`, `loop` and `ui`.
+
+To use it with your own vault, copy `.env.example` to `.env`, set `HEARTH_VAULT_NAME` (or
+`HEARTH_VAULT`), the vault folders and `HEARTH_PLUGINS_DIR`, then start it. [Config](#config) lists
+every default; the vault name `pandora` is only one of them.
 
 ```bash
 bun install
@@ -25,7 +29,7 @@ already running it asks whether to Open or Stop it
 ## How it fits together
 
 ```
-pandora vault ──read──▶ hearth (Bun server) ──▶ browser dashboard
+your vault ─────read──▶ hearth (Bun server) ──▶ browser dashboard
      ▲                        │
      └──── skills write ◀──── Claude Agent SDK (your Claude Code login, your plugins)
 ```
@@ -46,12 +50,12 @@ pandora vault ──read──▶ hearth (Bun server) ──▶ browser dashboar
 - **🌳 Land (`#land`), the way back to the land.** It opens on the one step agreed in the newest
   block of `projects/Crossing ledger.md` (from `homestead:the-crossing`) and the days until it is
   checked, then the five threads with the one that holds the rest back, then the five
-  [Baldio](https://baldio.eu/api) projects within 60 km of the base that best match what Alex can
+  [Baldio](https://baldio.eu/api) projects within 60 km of the base that best match what you can
   bring (building, land, community, inner practice, circular, a call for hands) with what each one
   needs, gatherings within 50 km, and what changed in the newest Re.Rural scout brief. The base
   is `base`, `base_lat` and `base_lng` in the frontmatter of `projects/retro-suburbia/Baldio watch.md`.
   Baldio is open data with no key: Hearth pulls `/projectos` and `/eventos` at most once a day
-  (`HEARTH_BALDIO_MAX_AGE_HOURS`) into `~/.config/hearth/baldio.json`, sends nothing about Alex,
+  (`HEARTH_BALDIO_MAX_AGE_HOURS`) into `~/.config/hearth/baldio.json`, sends nothing about you,
   falls back to the last copy when Baldio does not answer, and `HEARTH_BALDIO=off` stops it.
   **Refresh** pulls it again by hand once the copy is an hour old (Baldio asks for that much cache),
   and the open screen reads itself again every 15 minutes, so a new ledger or brief shows up alone.
@@ -105,7 +109,7 @@ pandora vault ──read──▶ hearth (Bun server) ──▶ browser dashboar
   file; the chat is told never to put a draft's words or anything from the diary there.
 - **The dashboard configures itself.** Its layout lives in the note
   `4 - Archive/kin/Hearth.md`: `pinned`, `watch`, `now` (the Inner screen's list of what is
-  alive inside), `promises` (agreements Alex made, each with a due date: they show in the
+  alive inside), `promises` (agreements you made, each with a due date: they show in the
   briefing, in the forecast, and on Today when one to a Kin map person is two days off or
   late; one closes only when kept or let go out loud), `actions`, `panels`. `/kin:hearth`
   refreshes all of it from what the skills wrote lately. The kin skills and
@@ -313,14 +317,14 @@ YAML. They run without a card, like any vault note write.
 | `hearth_watch`, `hearth_unwatch` | add, rewrite or remove someone in `watch` (`why`, optional `until`) |
 | `hearth_pin`, `hearth_unpin` | the same for `pinned` |
 | `hearth_now_set`, `hearth_now_drop` | add or rewrite an item in `now` (`what`, `why`, `run`, `until`; fields left out stay, `""` drops one), or remove it |
-| `hearth_promise`, `hearth_promise_close` | record an agreement Alex made in `promises` (`what`, optional `to`, `due`, `why`; a new `due` is a renegotiation said out loud), or close it once kept or let go out loud |
+| `hearth_promise`, `hearth_promise_close` | record an agreement you made in `promises` (`what`, optional `to`, `due`, `why`; a new `due` is a renegotiation said out loud), or close it once kept or let go out loud |
 | `hearth_panels` | set the Kin screen's panels, in order, from the known ones |
 | `hearth_left_open` | one line on what this chat leaves unfinished, for the next chat's briefing (not a vault write) |
-| `hearth_set_aside`, `hearth_bring_back` | set someone aside from Today for 1 to 30 days, or with no end date (`open_ended`, "until we meet"), on Alex's word, or bring them back (not a vault write). Anyone set aside also leaves this morning's page |
+| `hearth_set_aside`, `hearth_bring_back` | set someone aside from Today for 1 to 30 days, or with no end date (`open_ended`, "until we meet"), on your word, or bring them back (not a vault write). Anyone set aside also leaves this morning's page |
 | `hearth_tended` | mark someone tended today, as the page's button does |
-| `hearth_held` | record that someone held Alex today: a `Held` line in the Tending log, on Alex's word |
-| `hearth_dream_settle` | tick one of the night's proposals as taken or declined, on Alex's word (not a vault write) |
-| `hearth_holders` | who holds Alex now, recomputed on every call from Held lines and who reached first on Beeper (`kin/holders.ts`); the same reading rides in every chat briefing |
+| `hearth_held` | record that someone held you today: a `Held` line in the Tending log, on your word |
+| `hearth_dream_settle` | tick one of the night's proposals as taken or declined, on your word (not a vault write) |
+| `hearth_holders` | who holds you now, recomputed on every call from Held lines and who reached first on Beeper (`kin/holders.ts`); the same reading rides in every chat briefing |
 
 Each change is checked first (a name must be on the Kin map, a date real and within a year, a
 panel one Hearth knows; a first name only one person on the map has, like "Tom", means that person,
@@ -332,7 +336,7 @@ any edit that would change anything else in the note. Only `actions` is still ed
 
 With `HEARTH_DREAM="on"`, once a day after `HEARTH_DREAM_AT` (default 04:30) Hearth reads the day
 before: each chat's prompts, replies and tool lines, the notes it wrote and what it left open,
-the run log's numbers (turns, cost, skills, cards, guards, turns that did not finish) and Alex's
+the run log's numbers (turns, cost, skills, cards, guards, turns that did not finish) and your
 principles. A session with no tools, on `HEARTH_DREAM_MODEL` (default Fable, capped at
 `HEARTH_DREAM_BUDGET_USD`, default 2 dollars, and not kept as a chat), writes a note: what it
 noticed, then at most five proposals, each a kind (principle, promise, watch, skill, harness), the
@@ -340,8 +344,8 @@ change and its evidence. A day with no chats costs nothing.
 
 The notes live in `~/.config/hearth/dreams/YYYY-MM-DD.md`, outside the vault and the repo.
 Nothing in them changes anything. The open proposals ride in the next chats' briefing, where Claude
-brings one up only when it fits, applies it only after Alex says yes, and then ticks it with
-`hearth_dream_settle` (`[x]` taken, `[-]` declined). A principle is Alex's own to write: the
+brings one up only when it fits, applies it only after you say yes, and then ticks it with
+`hearth_dream_settle` (`[x]` taken, `[-]` declined). A principle is yours to write: the
 chat offers the words. `bun run dream [YYYY-MM-DD]` dreams once now and prints counts only.
 
 When Hearth was off, the next run also dreams the days it missed, up to
@@ -355,8 +359,8 @@ page before the day. It takes what Hearth already knows (the first three people 
 Hearth's reasons for each, promises late or coming due, watches ending within three days, drafts
 waiting, last night's open proposals), plus the end of each person's conversation note, and a
 session with no tools on `HEARTH_MORNING_MODEL` (default Opus, capped at
-`HEARTH_MORNING_BUDGET_USD`, default 1 dollar) writes why each one today and a first line Alex could
-send, in their voice and the thread's language. Where a draft is already waiting it says so
+`HEARTH_MORNING_BUDGET_USD`, default 1 dollar) writes why each one today and a first line you could
+send, in your voice and the thread's language. Where a draft is already waiting it says so
 instead of writing another. A morning with nothing in it costs nothing.
 
 The page lives in `~/.config/hearth/mornings/YYYY-MM-DD.md` and rides in that day's chat
@@ -372,15 +376,15 @@ in `/api/state` as `night`, drawn by `public/app/night.js`): this morning's peop
 Hearth's why and the first line it drafted (Write hands it to `beeper:thread-reply`, which still
 asks before any send; Copy copies it), the promise lines, and every recent night that still has an
 open proposal, with what that night noticed. Take sends the proposal to the chat, which applies it
-with the right tool only after Alex agrees and then ticks it; Decline ticks it at once
+with the right tool only after you agree and then ticks it; Decline ticks it at once
 (`/api/night/settle`). Settled ones stay, greyed, until their night has nothing open. An empty
-capacity jar hides the panel, like everything else that asks something of Alex.
+capacity jar hides the panel, like everything else that asks something of you.
 
 After Write, the panel follows what happened on Beeper that day (`afterWrite` in `talk/talk.ts`,
-read fresh with the page). A person Alex has written to shows the time it went out, their replies
-since then, and **Mark tended**, which records the tending only when Alex presses it. Their first
-line is spent by then, whatever it was Alex sent: Write becomes a plain **Reply**, Copy goes, and the
-chat's briefing drops the line and says when Alex wrote (`morningSpent` in `morning/morning.ts`). The garden
+read fresh with the page). A person you have written to shows the time it went out, their replies
+since then, and **Mark tended**, which records the tending only when you press it. Their first
+line is spent by then, whatever it was you sent: Write becomes a plain **Reply**, Copy goes, and the
+chat's briefing drops the line and says when you wrote (`morningSpent` in `morning/morning.ts`). The garden
 already counts the send as contact, but nothing reaches the Tending log on its own. A drafted
 first line that was never sent is named to the next night's dream, since a line that stays unsent
 says something too. With Beeper off, the cards stay as they were.
@@ -461,7 +465,7 @@ Copy `.env.example` to `.env` (Bun loads it on its own; `.env` is git-ignored).
 | `HEARTH_ROUGH_DIR` | `1 - Rough Notes` |
 | `HEARTH_BEEPER` | on: set `off` to hide the 📊 Talk screen. It also hides itself when Beeper's index is not on this machine |
 | `HEARTH_BEEPER_DB` | `~/Library/Application Support/BeeperTexts/index.db`: Beeper Desktop's local index, read only |
-| `HEARTH_PLUGINS_DIR` | `~/code/alex-quiterio/buchecha/plugins`: where the menu reads the skills |
+| `HEARTH_PLUGINS_DIR` | set it to the `plugins` folder of your buchecha checkout: where the menu reads the skills (the built-in path is in `src/config.ts`) |
 | `HEARTH_AUTH_FILE` | `~/.config/hearth/auth.json`: the password hash and cookie secret |
 | `HEARTH_SESSIONS_FILE` | `~/.config/hearth/sessions.json`: which vault notes each chat wrote and what it left open, for the briefing |
 | `HEARTH_SET_ASIDE_FILE` | `~/.config/hearth/set-aside.json`: who is set aside from Today and until when |
@@ -476,7 +480,7 @@ Copy `.env.example` to `.env` (Bun loads it on its own; `.env` is git-ignored).
 | `bun run smoke` | a running server end to end: page, your real vault, one chat turn | one short turn |
 
 The demo only fakes what the dashboard *reads*. A skill started from its chat still works
-on the real `pandora`, so in the demo stick to its "Say hello" button.
+on your real vault, so in the demo stick to its "Say hello" button.
 
 Tests and fixtures use invented people and invented words only. A pre-commit hook holds
 that: `.githooks/pre-commit` runs `bun scripts/leak-guard.ts`, which blocks a commit whose
