@@ -83,13 +83,13 @@ your vault ─────read──▶ hearth (Bun server) ──▶ browser da
   `HEARTH_DAY_BUDGET_USD` set, new turns are refused for the rest of the day once that much is spent.
   The run log is the ledger: each line keeps the turn's own cost (`costUsd`) beside the
   conversation's running total.
-- **A new conversation starts on a process already running.** Hearth keeps one Claude Code
-  process started ahead of time (the Agent SDK's `prewarm`, alpha; about 250 MB while it waits),
-  so the first reply skips start-up, plugins and MCP handshakes: about half the wait on a short
 - **Usage, only when you ask.** Usage at the foot of the menu opens a small panel: this chat, today,
   the last 7 days and this month, the three heaviest chats of those 7 days, plus the day's limit when one is set. The numbers are read from the
   run log and from `alone.jsonl` (one line per night or morning run) when it opens. They are the SDK's
   estimate of how heavy the use was, not a bill, and night and morning runs don't count toward the day's limit.
+- **A new conversation starts on a process already running.** Hearth keeps one Claude Code
+  process started ahead of time (the Agent SDK's `prewarm`, alpha; about 250 MB while it waits),
+  so the first reply skips start-up, plugins and MCP handshakes: about half the wait on a short
   turn. A follow-up resumes its session the usual way. The spare is replaced every 20 minutes so
   new skills reach it, and any claim that fails starts the turn the usual way. The run log marks
   each turn `warm` or not. `HEARTH_PREWARM=off` turns it off.
@@ -339,7 +339,8 @@ any edit that would change anything else in the note. Only `actions` is still ed
 
 With `HEARTH_DREAM="on"`, once a day after `HEARTH_DREAM_AT` (default 04:30) Hearth reads the day
 before: each chat's prompts, replies and tool lines, the notes it wrote and what it left open,
-the run log's numbers (turns, cost, skills, cards, guards, turns that did not finish) and your
+the run log's numbers (turns, cost, skills, both those Claude opened and those started with a
+slash command, cards, guards, turns that did not finish) and your
 principles. A session with no tools, on `HEARTH_DREAM_MODEL` (default Fable, capped at
 `HEARTH_DREAM_BUDGET_USD`, default 2 dollars, and not kept as a chat), writes a note: what it
 noticed, then at most five proposals, each a kind (principle, promise, watch, skill, harness), the

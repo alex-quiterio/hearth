@@ -104,6 +104,16 @@ describe("the run log", () => {
     expect(toolKey("Read", { file_path: "/x" })).toBe("Read");
   });
 
+  test("a skill started with a slash command is counted once, by name only, and only when the session lists it", () => {
+    const init = { type: "system", subtype: "init", session_id: "s1", model: "m", skills: ["kin:tend"], slash_commands: ["kin:tend", "compact"] };
+    const start = (message: string) => tallyMessage(newTally({ run: "r", autoAllow: "off", briefing: "", nowMs: T0, message }), init);
+    const line = runLine(tallyMessage(start(`/kin:tend ${SECRET}`), init), T0);
+    expect(line.tools).toEqual({ "Slash:kin:tend": 1 });
+    expect(JSON.stringify(line)).not.toContain("Marisol");
+    for (const other of ["/compact", "/marisol", "/kin:tend/notes", "about /kin:tend", SECRET]) expect(start(other).tools).toEqual({});
+    expect(JSON.stringify(runLine(start("/marisol"), T0))).not.toContain("marisol");
+  });
+
   test("lines are appended, one per turn, and two at once never interleave", async () => {
     const file = join(await mkdtemp(join(tmpdir(), "hearth-runs-")), "deep", "runs.jsonl");
     const a = runLine(turn(), T0 + 5), b = { ...a, run: "r2" };

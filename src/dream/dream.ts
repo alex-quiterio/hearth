@@ -49,13 +49,22 @@ export function digest(runs: RunLine[], day?: IsoDate, logSince?: IsoDate | null
   if (!runs.length) return "No turns were logged.";
   const sum = (f: (r: RunLine) => number) => runs.reduce((n, r) => n + f(r), 0);
   const count = (xs: string[]) => Object.entries(xs.reduce<Record<string, number>>((m, x) => ((m[x] = (m[x] ?? 0) + 1), m), {})).map(([k, n]) => `${k} ×${n}`);
-  const skills = runs.flatMap((r) => Object.entries(r.tools).flatMap(([t, n]) => (t.startsWith("Skill:") ? Array(n).fill(t.slice(6)) : [])));
+  // Skills Claude opened and skills Alex started with a slash command, added up, saying how many were typed.
+  const used = new Map<string, { all: number; slash: number }>();
+  for (const r of runs)
+    for (const [t, n] of Object.entries(r.tools)) {
+      const [, how, name] = t.match(/^(Skill|Slash):(.+)$/) ?? [];
+      if (!name) continue;
+      const u = used.get(name) ?? { all: 0, slash: 0 };
+      used.set(name, { all: u.all + n, slash: u.slash + (how === "Slash" ? n : 0) });
+    }
+  const skills = [...used].map(([name, u]) => `${name} ×${u.all}${u.slash ? ` (${u.slash} by slash)` : ""}`);
   const failed = runs.filter((r) => r.outcome !== "success");
   const cost = sum((r) => r.costUsd ?? 0);
   return [
     `${runs.length} turns, ${runs.filter((r) => !r.resumed).length} new conversations, about ${cost.toFixed(2)} dollars.`,
     `Models: ${count(runs.map((r) => r.model ?? "unknown")).join(", ")}.`,
-    skills.length ? `Skills: ${count(skills).join(", ")}.` : "No skills ran.",
+    skills.length ? `Skills: ${skills.join(", ")}.` : "No skills ran.",
     `Cards: ${sum((r) => r.cards.asked)} asked, ${sum((r) => r.cards.allowed)} allowed, ${sum((r) => r.cards.denied)} denied.`,
     `Guards: the diary asked ${sum((r) => r.guards.diary)} times; a note that stopped parsing was caught ${sum((r) => r.guards.frontmatter)} times.`,
     failed.length ? `Turns that did not finish: ${count(failed.map((r) => r.outcome)).join(", ")}.` : "Every turn finished.",

@@ -89,7 +89,7 @@ export async function* chat({ message, vault, briefing = "", sandboxed = config.
     wake?.();
   };
   // The turn the harness's rules serve; ctx.tally is the run log's count for it, written as one line when the turn ends.
-  const ctx: TurnCtx = { vault, autoAllow, sandboxed, push, tally: newTally({ run: runId, sessionId, autoAllow, briefing, nowMs: Date.now(), prevTotal: sessionId ? await previousTotal(sessionId) : 0 }) };
+  const ctx: TurnCtx = { vault, autoAllow, sandboxed, push, tally: newTally({ run: runId, sessionId, autoAllow, briefing, message, nowMs: Date.now(), prevTotal: sessionId ? await previousTotal(sessionId) : 0 }) };
   const append = hearthPrompt(vault, briefing, undefined, sandboxed);
   const cwd = config.chatDir;
 

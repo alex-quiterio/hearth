@@ -29,7 +29,7 @@ export type RunLine = {
   tokens: { input: number; output: number; cacheRead: number; cacheWrite: number };
   /** Size and fingerprint of this turn's briefing: a changed hash between two turns of one session means the system prompt changed. */
   briefing: { chars: number; hash: string };
-  /** Tool calls by name; a skill counts as "Skill:<name>". */
+  /** Tool calls by name; a skill Claude opened counts as "Skill:<name>", one Alex started with a slash command as "Slash:<name>". */
   tools: Record<string, number>;
   cards: { asked: number; allowed: number; denied: number };
   /** PreToolUse asks for the diary, PostToolUse blocks for a vault note that no longer parses. */
@@ -50,6 +50,8 @@ export type Tally = {
   briefing: { chars: number; hash: string };
   model: string | null;
   tools: Record<string, number>;
+  /** The command the message starts with, until the session's skill list says whether it is a skill. Never logged itself. */
+  slash: string | null;
   cards: { asked: number; allowed: number; denied: number };
   guards: { diary: number; frontmatter: number };
   /** The conversation's running total before this turn, from its last line; null for a follow-up whose last line is not known. */
@@ -75,7 +77,10 @@ export function fingerprint(text: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
-export function newTally(o: { run: string; sessionId?: string; autoAllow: string; briefing: string; nowMs: number; prevTotal?: number | null }): Tally {
+/** The name of the slash command a message starts with, or null. Only the name, never the words after it. */
+export const slashName = (message: string): string | null => message.match(/^\s*\/([\w:.-]{1,80})(?=\s|$)/)?.[1] ?? null;
+
+export function newTally(o: { run: string; sessionId?: string; autoAllow: string; briefing: string; nowMs: number; prevTotal?: number | null; message?: string }): Tally {
   return {
     at: new Date(o.nowMs).toISOString(),
     startMs: o.nowMs,
@@ -87,6 +92,7 @@ export function newTally(o: { run: string; sessionId?: string; autoAllow: string
     briefing: { chars: o.briefing.length, hash: fingerprint(o.briefing) },
     model: null,
     tools: {},
+    slash: slashName(o.message ?? ""),
     cards: { asked: 0, allowed: 0, denied: 0 },
     guards: { diary: 0, frontmatter: 0 },
     // A new conversation starts from nothing.
@@ -107,8 +113,17 @@ export function toolKey(name: string, input: unknown): string {
 /** The tally after one SDK message. Messages from subagents (parent_tool_use_id set) are not the main loop and are skipped. */
 export function tallyMessage(t: Tally, m: any): Tally {
   if (!m || typeof m !== "object") return t;
-  if (m.type === "system" && m.subtype === "init")
-    return { ...t, session: t.session ?? m.session_id ?? null, model: typeof m.model === "string" ? m.model : t.model };
+  if (m.type === "system" && m.subtype === "init") {
+    // A slash command loads its skill without a tool call, so it is counted here, once, and only if the session lists it as a skill.
+    const typed = t.slash && Array.isArray(m.skills) && m.skills.includes(t.slash) ? `Slash:${t.slash}` : null;
+    return {
+      ...t,
+      session: t.session ?? m.session_id ?? null,
+      model: typeof m.model === "string" ? m.model : t.model,
+      slash: null,
+      tools: typed ? { ...t.tools, [typed]: (t.tools[typed] ?? 0) + 1 } : t.tools,
+    };
+  }
   if (m.type === "assistant" && !m.parent_tool_use_id) {
     const tools = { ...t.tools };
     for (const b of m.message?.content ?? []) if (b?.type === "tool_use" && typeof b.name === "string") tools[toolKey(b.name, b.input)] = (tools[toolKey(b.name, b.input)] ?? 0) + 1;

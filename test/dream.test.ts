@@ -29,6 +29,11 @@ describe("Hearth's night", () => {
     expect(digest([])).toBe("No turns were logged.");
   });
 
+  test("the digest adds skills typed as slash commands to those Claude opened", () => {
+    const d = digest([run({ tools: { "Slash:kin:tend": 1, "Skill:kin:tend": 1 } }), run({ tools: { "Slash:kin:tend": 1, "Skill:craft:maker-log": 1 } })]);
+    expect(d).toContain("Skills: kin:tend ×3 (2 by slash), craft:maker-log ×1.");
+  });
+
   test("a day before the run log began reads as unmeasured, not as idle", () => {
     expect(digest([], "2026-03-02" as IsoDate, "2026-03-04" as IsoDate)).toContain("had not started yet");
     expect(digest([], "2026-03-02" as IsoDate, null)).toContain("had not started yet");
