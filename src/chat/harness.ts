@@ -23,7 +23,8 @@ export type TurnCtx = {
   tally: Tally;
 };
 
-export const DISALLOWED = ["AskUserQuestion", "EnterPlanMode", "ExitPlanMode"];
+// codegraph (.mcp.json) is for coding sessions in this repo; chats run from the same folder and have no use for it.
+export const DISALLOWED = ["AskUserQuestion", "EnterPlanMode", "ExitPlanMode", "mcp__codegraph"];
 
 /** canUseTool and hooks for whichever turn get() returns. With no turn (a spare not yet claimed), tools are refused. */
 export function harness(get: () => TurnCtx | null): { canUseTool: CanUseTool; hooks: Partial<Record<HookEvent, HookCallbackMatcher[]>> } {
