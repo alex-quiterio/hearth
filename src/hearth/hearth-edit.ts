@@ -14,8 +14,9 @@ export type HearthEdit =
   | { op: "unwatch"; name: string }
   | { op: "pin"; name: string; why: string }
   | { op: "unpin"; name: string }
-  /** Add a Now item, or rewrite the one with this `what`: fields given replace, fields left out stay, "" drops one. */
-  | { op: "now"; what: string; why?: string; run?: string; until?: IsoDate | "" }
+  /** Add a Now item, or rewrite the one with this `what`: fields given replace, fields left out stay, "" drops one.
+   *  A new item naming someone the list already names is refused unless `separate`. */
+  | { op: "now"; what: string; why?: string; run?: string; until?: IsoDate | ""; separate?: boolean }
   | { op: "unnow"; what: string }
   /** Make a promise, or rewrite the one with this `what` (a new due is a renegotiation): fields given replace, left out stay, "" drops one. */
   | { op: "promise"; what: string; to?: string; due?: IsoDate; why?: string }
@@ -110,6 +111,22 @@ const listOf = (fm: Record<string, unknown>, key: ListKey): Entry[] => {
 const panelsOf = (fm: Record<string, unknown>) => (Array.isArray(fm.panels) ? (fm.panels as unknown[]).map(String) : null);
 const sameWhat = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+const words = (s: string) => s.match(/\p{L}{3,}/gu) ?? [];
+const NOT_NAMES = new Set(["the", "one", "and", "for", "with", "before", "after"]);
+/** Capitalised words, in lower case: near enough to the names in a Now item, for people off the Kin map too. */
+const namesIn = (s: string) => words(s).filter((w) => /^\p{Lu}/u.test(w)).map((w) => w.toLowerCase()).filter((w) => !NOT_NAMES.has(w));
+/** The same for prose, where a sentence's first word is capitalised without being a name. */
+const namesInProse = (s: string) => namesIn(s.replace(/(^|[.!?:]\s+)["'(]*\p{L}+/gu, "$1"));
+
+/** Now items that share a name with a new item's `what`, whichever of the two wrote it with a capital. */
+function sharingName(list: Entry[], what: string): Entry[] {
+  const said = new Set(words(what).map((w) => w.toLowerCase())), named = namesIn(what);
+  return list.filter((e) => {
+    const has = new Set(words(`${e.what} ${e.why ?? ""}`).map((w) => w.toLowerCase()));
+    return named.some((n) => has.has(n)) || [...namesIn(e.what!), ...namesInProse(e.why ?? "")].some((n) => said.has(n));
+  });
+}
+
 /** The key an edit changes and its new value, or a thrown reason. */
 function apply(before: Record<string, unknown>, edit: HearthEdit): { key: ListKey; next: Entry[] } | { key: "panels"; next: string[] } {
   if (edit.op === "panels") {
@@ -127,6 +144,11 @@ function apply(before: Record<string, unknown>, edit: HearthEdit): { key: ListKe
     if (edit.op === "unnow") {
       if (i < 0) throw new Error(`there is no Now item "${edit.what}"`);
       return { key: "now", next: list.filter((_, j) => j !== i) };
+    }
+    const near = i < 0 && !edit.separate ? sharingName(list, edit.what) : [];
+    if (near.length) {
+      const shown = near.map((e) => `"${e.what}"${e.until ? ` (until ${e.until})` : ""}${e.why ? `: ${e.why}` : ""}`).join("\n- ");
+      throw new Error(`Now already names them:\n- ${shown}\nIf it is the same thing, rewrite that item by its exact \`what\`, or leave it be; if it is a different one, call again with separate: true`);
     }
     const entry: Entry = { ...(i >= 0 ? list[i] : {}), what: i >= 0 ? list[i]!.what! : edit.what.trim() };
     for (const f of ["why", "run", "until"] as const) {

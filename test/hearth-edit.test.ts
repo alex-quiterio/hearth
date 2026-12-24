@@ -93,6 +93,16 @@ describe("Now and panels, through the same checked edit", () => {
     expect(frontmatterOf(two).now).toEqual([{ what: "a kite", run: "help me fold it" }]);
   });
 
+  test("a new item about someone Now already names shows the existing one, unless it is said to be separate", () => {
+    const one = editHearth(NOTE, { op: "now", what: "the kite for Zuri", why: "Glue first. No paint yet", until: "2026-12-28" }, "kite added", T);
+    for (const what of ["string for Zuri", "zuri, the blue tail"])
+      expect(() => editHearth(one, { op: "now", what }, "x", T)).toThrow('"the kite for Zuri" (until 2026-12-28): Glue first.');
+    expect(frontmatterOf(editHearth(one, { op: "now", what: "Zuri's ladder", separate: true }, "ladder added", T)).now).toHaveLength(3);
+    // Rewriting the item itself, and items that share only ordinary words, go straight through.
+    expect(frontmatterOf(editHearth(one, { op: "now", what: "The kite for zuri", why: "still true" }, "x", T)).now).toHaveLength(2);
+    expect(frontmatterOf(editHearth(one, { op: "now", what: "The bread with the windy oven" }, "x", T)).now).toHaveLength(3);
+  });
+
   test("dropping one, or one that is not there", () => {
     const out = editHearth(NOTE, { op: "unnow", what: "a kite" }, "kite flown", T);
     expect(out).toContain("now: []");

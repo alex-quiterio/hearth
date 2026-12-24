@@ -46,15 +46,16 @@ export const hearthTools = (vault: WritableVault) =>
       tool("hearth_unpin", "Unpin someone.", { name: who, change }, (a) => run(() => changeHearth(vault, { op: "unpin", name: a.name }, a.change))),
       tool(
         "hearth_now_set",
-        "Add an item to the Inner screen's Now list, or rewrite the one with this `what`. Fields you leave out stay as they are; pass \"\" to drop one. Use this instead of editing Hearth.md's now list by hand.",
+        "Add an item to the Inner screen's Now list, or rewrite the one with this `what`. Fields you leave out stay as they are; pass \"\" to drop one. A new item that names someone the list already names is not added: the existing items come back instead, to rewrite or to add beside with separate: true. Use this instead of editing Hearth.md's now list by hand.",
         {
           what: z.string().min(1).describe("The item, in a few words; also how an existing one is found"),
           why: z.string().optional().describe("Why it matters now, a line or two"),
           run: z.string().optional().describe("The prompt its button starts in the chat"),
           until: z.string().optional().describe("YYYY-MM-DD, when it stops being live, or \"\" to drop the date"),
+          separate: z.boolean().optional().describe("true only after seeing the existing items about the same person, when this one is a different matter"),
           change,
         },
-        (a) => run(() => changeHearth(vault, { op: "now", what: a.what, why: a.why, run: a.run, until: a.until }, a.change)),
+        (a) => run(() => changeHearth(vault, { op: "now", what: a.what, why: a.why, run: a.run, until: a.until, separate: a.separate }, a.change)),
       ),
       tool(
         "hearth_now_drop",

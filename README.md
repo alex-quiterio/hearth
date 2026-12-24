@@ -319,7 +319,7 @@ YAML. They run without a card, like any vault note write.
 | `hearth_now` | Hearth's state as data: pinned, watched (and whether still open), Now, open promises (and whether late), drafts waiting, names that match nobody |
 | `hearth_watch`, `hearth_unwatch` | add, rewrite or remove someone in `watch` (`why`, optional `until`) |
 | `hearth_pin`, `hearth_unpin` | the same for `pinned` |
-| `hearth_now_set`, `hearth_now_drop` | add or rewrite an item in `now` (`what`, `why`, `run`, `until`; fields left out stay, `""` drops one), or remove it |
+| `hearth_now_set`, `hearth_now_drop` | add or rewrite an item in `now` (`what`, `why`, `run`, `until`; fields left out stay, `""` drops one), or remove it; a new item naming someone already on the list is refused, showing the existing one, unless `separate` |
 | `hearth_promise`, `hearth_promise_close` | record an agreement you made in `promises` (`what`, optional `to`, `due`, `why`; a new `due` is a renegotiation said out loud), or close it once kept or let go out loud |
 | `hearth_panels` | set the Kin screen's panels, in order, from the known ones |
 | `hearth_left_open` | one line on what this chat leaves unfinished, for the next chat's briefing (not a vault write) |
