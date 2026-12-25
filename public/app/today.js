@@ -3,6 +3,9 @@
 
 const kindChip = (k) => `<span class="kind kind-${esc(String(k).toLowerCase())}">${esc(k)}</span>`;
 
+// What a Write button asks for: this week's gesture while it is still to do, and a plain reply once it is done.
+const writeTo = (name, w) => `/beeper:thread-reply ${name}${w?.gesture && !w.done ? ` — gesture: ${w.gesture}` : ""}`;
+
 function wateringSection() {
   const items = G.thisWeek;
   if (!items.length)
@@ -14,7 +17,7 @@ function wateringSection() {
       ${t.done && t.outcome ? `<p class="outcome">${esc(t.outcome)}</p>` : ""}
       <div class="ops">
         ${t.done ? "" : `<button class="water" data-water="${esc(t.name)}">Tended</button>`}
-        <button class="tiny" data-run="/beeper:thread-reply ${esc(t.name)} — gesture: ${esc(t.gesture)}">Write</button>
+        <button class="tiny" data-run="${esc(writeTo(t.name, t))}">Write</button>
       </div>
       <span class="wave" aria-hidden="true"></span>
     </article>`;

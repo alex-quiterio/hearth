@@ -23,7 +23,7 @@ function openSheet(name) {
     ${rhythmBox(p.name)}
     <div class="ops sheet-ops">
       <button class="water" data-water="${n}">Tended</button>
-      <button class="tiny" data-run="/beeper:thread-reply ${n}${w?.gesture ? ` — gesture: ${esc(w.gesture)}` : ""}">Write</button>
+      <button class="tiny" data-run="${esc(writeTo(name, w))}">Write</button>
       <button class="tiny" data-run="/kin:tend focus on ${n}">Tend</button>
       <button class="tiny" data-run="/kin:repair ${n}">Repair</button>
       ${p.linked ? `<a class="tiny btnlike" href="${obsidianLink(p.name)}">Open in Obsidian</a>` : ""}
