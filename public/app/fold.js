@@ -3,7 +3,7 @@
 
 // A screen opens calm: only what today asks for is open, the rest is a heading to press. What you open or fold holds
 // through redraws and reloads of this browser tab (sessionStorage); a new tab starts calm again.
-const FOLD_OPEN = new Set(["Now", "Season review", "Before the day", "Today", "The step", "Five threads", "Land", "Who I talk to"]);
+const FOLD_OPEN = new Set(["Now", "Season review", "Before the day", "Today", "The step", "North stars", "To say out loud", "Land", "Who I talk to"]);
 let folds = {};
 try { folds = JSON.parse(sessionStorage.getItem("hearth.folds")) ?? {}; } catch {}
 

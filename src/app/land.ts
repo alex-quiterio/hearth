@@ -7,17 +7,22 @@ import { latestCrossing } from "../land/crossing";
 import { baseOf, nearEvents, rankProjects } from "../land/baldio";
 import { openDraftText, sentDates, threadSections } from "../conversations/thread";
 import { landPeople } from "../land/people";
-import { baldioData, loadBaldioWatch, loadLandPeople, loadLatestBrief, loadLedger, loadSeason } from "../land/land-repository";
+import { baldioData, loadBaldioWatch, loadLandPeople, loadLatestBrief, loadLedger, loadNorthStars, loadSeason } from "../land/land-repository";
 import { season } from "../land/season";
+import { northStars } from "../land/stars";
+import type { Act } from "../land/act";
 
 // Query service for the Land screen: the way back to the land, read from what the skills already keep.
-// Alex's own season comes first, then the step, then the five threads, then the people near the land, then what is near the land (Baldio) and what moved in the network.
+// The one act and the north stars come first, then the season, then the step, then the five threads, then the people near the land, then what is near the land (Baldio) and what moved in the network.
 
 const BRIEF_LINES = 10;
 
+const actView = (a: Act | null, today: IsoDate) => a && { html: md(a.text), by: a.by, late: !!a.by && a.by < today, star: a.star, moved: a.moved };
+
 export async function landScreen(vault: Vault, today: IsoDate = todayIs(), fresh = false) {
-  const [ledger, watch, brief, people, seasonNote] = await Promise.all([loadLedger(vault), loadBaldioWatch(vault), loadLatestBrief(vault), loadLandPeople(vault), loadSeason(vault)]);
+  const [ledger, watch, brief, people, seasonNote, starsNote] = await Promise.all([loadLedger(vault), loadBaldioWatch(vault), loadLatestBrief(vault), loadLandPeople(vault), loadSeason(vault), loadNorthStars(vault)]);
   const mine = season(seasonNote, today);
+  const sky = northStars(starsNote, today);
   const crossing = latestCrossing(ledger);
   const base = baseOf(watch?.frontmatter);
   const baldio = base ? await baldioData(Date.now(), fresh) : null;
@@ -38,8 +43,15 @@ export async function landScreen(vault: Vault, today: IsoDate = todayIs(), fresh
     season: mine && {
       ...mine,
       mine: mine.mine.map((x) => md(x)),
-      act: mine.act && { html: md(mine.act.text), by: mine.act.by, late: !!mine.act.by && mine.act.by < today },
+      act: actView(mine.act, today),
       note: noteName(PATHS.mySeason),
+    },
+    stars: sky && {
+      ...sky,
+      stars: sky.stars.map((s) => ({ ...s, now: md(s.now), next: md(s.next) })),
+      aloud: actView(sky.aloud, today),
+      note: noteName(PATHS.northStars),
+      quietHtml: md(sky.quietText),
     },
     crossing: crossing && {
       ...crossing,

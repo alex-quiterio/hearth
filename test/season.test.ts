@@ -10,7 +10,7 @@ test("the sentence, the lines that are mine and the days left", () => {
   expect(season(note("- [ ] paint the gate"), "2031-03-20")).toEqual({
     sentence: "fewer jars, more honey",
     mine: ["**Bees:** one hive", "**Mill:** oil the door"],
-    act: { text: "paint the gate", by: null },
+    act: { text: "paint the gate", by: null, star: null, moved: 0 },
     from: "2031-01-01",
     until: "2031-03-25",
     daysLeft: 5,
@@ -18,7 +18,7 @@ test("the sentence, the lines that are mine and the days left", () => {
 });
 
 test("one act only: the first open box, with its day", () => {
-  expect(season(note("- [x] sweep\n- [ ] paint the gate (by 2031-01-09)\n- [ ] mow"), "2031-01-02")!.act).toEqual({ text: "paint the gate", by: "2031-01-09" });
+  expect(season(note("- [x] sweep\n- [ ] paint the gate (by 2031-01-09)\n- [ ] mow"), "2031-01-02")!.act).toMatchObject({ text: "paint the gate", by: "2031-01-09" });
   expect(season(note("- [x] sweep"), "2031-01-02")!.act).toBeNull();
 });
 

@@ -47,7 +47,8 @@ your vault ─────read──▶ hearth (Bun server) ──▶ browser da
   draws the next. It gathers inner work and thinking (every inner-work and thinking skill is in the menu): Own psychology and
   Own territory (veiled), the latest Proprioception moments, the Practice panel, the
   Coordination partner note, and what the thinking skills lately left in Rough Notes.
-- **🌳 Land (`#land`), the way back to the land.** With a `practice/My season.md` note, a card for the season sits on top:
+- **🌳 Land (`#land`), the way back to the land.** With a `practice/North stars.md` note it opens on the week's one act, then up to three
+  stars, then one conversation to say out loud (see North stars below). With a `practice/My season.md` note, a card for the season follows:
   its first quoted line, up to three numbered lines under `## Mine`, the first open box under `## This week`
   (`(by YYYY-MM-DD)` gives it a day) and the days left until `until`. Then it opens on the one step agreed in the newest
   block of `projects/Crossing ledger.md` (from `homestead:the-crossing`) and the days until it is
@@ -158,7 +159,7 @@ public/
 
 The page script has no build step and no modules: `src/http/app-script.ts` lists the parts of `public/app/` in order and serves them joined as one `/app.js`, so the browser runs exactly one script, with every top-level name shared as before. To add a part, add the file and its name to `APP_PARTS` (a test fails if they drift apart).
 
-Panels fold to their heading (`public/app/fold.js`). A screen opens with only what today asks for (Now, Before the day, Today, the land step and the five threads); press a heading to open or fold the rest. The choice holds for that browser tab and a new tab starts calm again. `FOLD_OPEN` lists the panels that start open.
+Panels fold to their heading (`public/app/fold.js`). A screen opens with only what today asks for (Now, Before the day, Today, the season, the north stars and the land step); press a heading to open or fold the rest. The choice holds for that browser tab and a new tab starts calm again. `FOLD_OPEN` lists the panels that start open.
 
 ## Birthdays
 
@@ -185,6 +186,10 @@ The Inner work panel opens with one open question from Own psychology, a new one
 ## Season review
 
 When `4 - Archive/practice/Season review.md` exists, Inner gains a **Season review** panel. It parses `### YYYY-MM-DD` headings under `## Rounds` (a trailing `· open` marks an unfinished one), adds `every_months` from the frontmatter (default 3) to the latest finished date, and offers Begin, Carry on or Begin early. Only dates are sent to the page.
+
+## North stars
+
+`4 - Archive/practice/North stars.md` turns the top of Land into a plan. `## Stars` holds up to three `### Name` blocks, each with a quoted sentence, a `Now:` line and a `Next:` line. The week's one act stays in My season under `## This week`: `- [ ] the act (star: Name) (by YYYY-MM-DD) (moved N)`. `## To say out loud` holds one open box in the same form; the page keeps who and what covered until pressed. The frontmatter has `checked` (the next check is the first Sunday after it), `witness` (who gets one line on Sundays) and `quiet`: while it is true, the goals step back and Land shows only the note's own `## When it's quiet` section, up to its first `### `. Nothing is scored, and the page never writes to the note: its buttons ask the chat to.
 
 ## Names that match nobody
 

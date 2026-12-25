@@ -28,13 +28,64 @@ async function loadLand(fresh = false) {
 }
 
 function landScreen() {
-  return `${landSeason()}${landStep()}${landThreads()}${landPeople()}${landNear()}<div class="land-pair">${landEvents()}${landBrief()}</div>`;
+  if (L.stars?.quiet) return landQuiet();
+  return `${landFire()}${landStars()}${landAloud()}${landSeason()}${landThreads()}${landStep()}${landPeople()}${landNear()}<div class="land-pair">${landEvents()}${landBrief()}</div>`;
 }
 
 const SHORT_MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const shortDate = (d) => (d ? `${+d.slice(8, 10)} ${SHORT_MONTH[+d.slice(5, 7) - 1]}` : "");
 
-// The My season note: Alex first, then the land. One act at a time; the rest of the note stays in the note.
+// The North stars note. With it, the week's one act stands alone on top, and the season card below keeps the rest.
+const STARS_NOTE = "4 - Archive/practice/North stars.md";
+const SEASON_NOTE = "4 - Archive/practice/My season.md";
+const movedText = (a) => (a.moved ? `<small class="${a.moved > 1 ? "late" : "muted"}">moved ${a.moved === 1 ? "once" : `${a.moved} times`}${a.moved > 1 ? ": make it smaller, or let it go" : ""}</small>` : "");
+const byText = (a) => (a.by ? `<small class="${a.late ? "late" : "muted"}">by ${esc(shortDate(a.by))}</small>` : "");
+
+function landFire() {
+  const s = L.stars, act = L.season?.act;
+  if (!s) return "";
+  const check = `Let's do my Sunday check, ten minutes. Read ${STARS_NOTE} and ${SEASON_NOTE}. Ask what became of the act: was it done, does it move, or do I drop it? Any answer is fine, so no scores and no praise for show. Done: tick it. Moved: give it a new day and raise its "(moved N)"; from 2 on, help me make it smaller or drop it. Let go: strike it through. Then the same for the open line under "To say out loud", if there is one. Then help me choose one act for the week, from one star, small. One question at a time, and write only what I say yes to. At the end set checked in the North stars frontmatter to today and, if there is a witness, draft one line for them, never sent without my yes.`;
+  const quiet = `Pause the goals for now: set quiet: true in the frontmatter of ${STARS_NOTE}, then follow what its section "When it's quiet" asks of you.`;
+  return `<section class="panel land-step land-fire"><div class="ls-body"><div class="label">One fire this week${act?.star ? ` · ${esc(act.star)}` : ""}</div>
+      <div class="html ls-text">${act ? act.html : `<p class="muted">Nothing lit yet.</p>`}</div>
+      <p class="muted ls-foot">${act ? byText(act) + movedText(act) : ""}
+        <button class="tiny" data-run="${esc(check)}">${s.check.due ? "Sunday check" : act ? "Check in" : "Choose one"}</button>
+        <button class="tiny ghost" data-run="${esc(quiet)}" title="The goals step back until you say so">Pause</button></p>
+      <p class="muted small lf-when">${s.check.due ? "The Sunday check is waiting: done, moved or let go." : `Next check ${esc(shortDate(s.check.on))}.`} ${s.witness ? `Witness: ${esc(s.witness)}.` : "No witness chosen yet."}</p></div></section>`;
+}
+
+function landStars() {
+  const s = L.stars;
+  if (!s?.stars.length) return "";
+  const lit = L.season?.act?.star?.toLowerCase();
+  return `<section class="panel land-stars"><h2>North stars <span class="sub"><a href="${obsidian(s.note)}">${esc(s.note)}</a></span></h2><ul class="ns-grid">${s.stars.map((x) =>
+    `<li class="ns${lit === x.name.toLowerCase() ? " lit" : ""}"><div class="ns-name">${esc(x.name)}</div><p class="ns-line">${esc(x.sentence)}</p>
+      ${x.now ? `<div class="html"><span class="label">Now</span>${x.now}</div>` : ""}${x.next ? `<div class="html"><span class="label">Next</span>${x.next}</div>` : ""}</li>`).join("")}</ul></section>`;
+}
+
+// Someone may be looking at the screen, so who and what stay covered until pressed.
+function landAloud() {
+  const s = L.stars;
+  if (!s) return "";
+  const a = s.aloud;
+  const ask = a
+    ? `Help me get ready for the open line under "To say out loud" in ${STARS_NOTE}. Ask first whether it's still true today. Then help me say it in one plain sentence, without blame, and pick the day: a calm one, not during an argument, with two nights of sleep before it if it weighs a lot. One question at a time. Send nothing.`
+    : `I'm putting off a conversation. Ask me who it's with and what the one true sentence is, one question at a time. Then help me pick a calm day, not during an argument, with two nights of sleep before it if it weighs a lot. Write it as the one open box under "To say out loud" in ${STARS_NOTE} only when I say yes: - [ ] Name: the sentence (by YYYY-MM-DD). Send nothing.`;
+  return `<section class="panel land-aloud"><h2>To say out loud</h2>
+    ${a ? `<details><summary>One thing is waiting to be said</summary><div class="html">${a.html}</div></details><p>${byText(a)} ${movedText(a)}</p>` : `<p class="muted">Nothing here. One at a time, when you're ready.</p>`}
+    <button class="tiny" data-run="${esc(ask)}">${a ? "Get ready" : "Name one"}</button></section>`;
+}
+
+// Paused: no goals, no counts, only what the note keeps for such days.
+function landQuiet() {
+  return `<section class="panel land-step land-quiet"><div class="ls-body"><div class="label">Paused</div>
+      <p class="ls-text">The goals can wait. Nothing here is late.</p>
+      <div class="html">${L.stars.quietHtml}</div>
+      <p class="ls-foot"><button class="tiny" data-run="${esc(`Follow what the section "When it's quiet" in ${STARS_NOTE} asks of you.`)}">Talk</button>
+        <button class="tiny ghost" data-run="${esc(`I'm ready for the goals again. Set quiet: false in the frontmatter of ${STARS_NOTE}, then ask me whether this week's act still fits or should be smaller.`)}">Bring the goals back</button></p></div></section>`;
+}
+
+// The My season note. Without a North stars note it carries the week's act itself.
 function landSeason() {
   const s = L.season;
   if (!s) return "";
@@ -47,9 +98,9 @@ function landSeason() {
     <div class="ls-body"><div class="label">My season${s.from ? ` · ${esc(shortDate(s.from))} to ${esc(shortDate(s.until))}` : ""}</div>
       <p class="ls-text">${esc(s.sentence)}</p>
       <ol class="lm-list">${s.mine.map((x) => `<li class="html">${x}</li>`).join("")}</ol>
-      <div class="lm-act"><div class="label">This week, one act</div>${act}</div>
+      ${L.stars ? "" : `<div class="lm-act"><div class="label">This week, one act</div>${act}</div>`}
       <p class="muted ls-foot"><a href="${obsidian(s.note)}">Open the note</a>
-        <button class="tiny" data-run="Read my note My season (4 - Archive/practice/My season.md) with me. Ask whether this week's one act is done, yes or no. If it is, tick it and help me choose the next one, small enough for a week. Only one act, and write it only when I say so.">${s.act ? "Check in" : "Choose one"}</button></p></div>
+        ${L.stars ? "" : `<button class="tiny" data-run="Read my note My season (4 - Archive/practice/My season.md) with me. Ask whether this week's one act is done, yes or no. If it is, tick it and help me choose the next one, small enough for a week. Only one act, and write it only when I say so.">${s.act ? "Check in" : "Choose one"}</button>`}</p></div>
     ${count}</section>`;
 }
 

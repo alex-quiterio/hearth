@@ -18,6 +18,7 @@ const BRIEF = /^Re\.Rural scout brief - (\d{4}-\d{2}-\d{2})\.md$/;
 export const loadLedger = (vault: Vault) => vault.text(PATHS.crossingLedger);
 export const loadLandPeople = (vault: Vault) => vault.note(PATHS.landPeople);
 export const loadSeason = (vault: Vault) => vault.note(PATHS.mySeason);
+export const loadNorthStars = (vault: Vault) => vault.note(PATHS.northStars);
 export const loadBaldioWatch = (vault: Vault) => vault.note(PATHS.baldioWatch);
 
 /** The newest Re.Rural scout brief, or null. */

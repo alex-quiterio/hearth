@@ -1202,6 +1202,18 @@ body[data-screen="inner"] .rhythm .dots i.on { background: var(--amber); }
 #landScreen .ls-count.due b { color: var(--amber); }
 /* my season: the same card as the step, with up to three lines and this week's act */
 #landScreen .land-season { margin-bottom: 18px; }
+/* north stars: one fire on top, three stars under it, the lit one marked */
+#landScreen .land-fire, #landScreen .land-aloud { margin-bottom: 18px; }
+#landScreen .lf-when { margin: 10px 0 0; }
+#landScreen .land-fire .late, #landScreen .land-aloud .late { color: var(--amber); }
+#landScreen .ns-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+#landScreen .ns { border: 1px solid var(--line); border-top: 3px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--surface); }
+#landScreen .ns.lit { border-top-color: var(--clay); }
+#landScreen .ns-name { font-weight: 600; }
+#landScreen .ns-line { font: 400 17px/1.4 Fraunces, Georgia, serif; margin: 6px 0 12px; }
+#landScreen .ns .html { font-size: 13.5px; margin-top: 8px; }
+#landScreen .ns .html p { margin: 2px 0 0; }
+#landScreen .land-aloud summary { cursor: pointer; }
 #landScreen .lm-list { margin: 0 0 14px; padding-left: 20px; }
 #landScreen .lm-list li { margin: 6px 0; }
 #landScreen .lm-list p, #landScreen .lm-act p { margin: 0; }
