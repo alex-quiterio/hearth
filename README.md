@@ -47,7 +47,9 @@ your vault ─────read──▶ hearth (Bun server) ──▶ browser da
   draws the next. It gathers inner work and thinking (every inner-work and thinking skill is in the menu): Own psychology and
   Own territory (veiled), the latest Proprioception moments, the Practice panel, the
   Coordination partner note, and what the thinking skills lately left in Rough Notes.
-- **🌳 Land (`#land`), the way back to the land.** It opens on the one step agreed in the newest
+- **🌳 Land (`#land`), the way back to the land.** With a `practice/My season.md` note, a card for the season sits on top:
+  its first quoted line, up to three numbered lines under `## Mine`, the first open box under `## This week`
+  (`(by YYYY-MM-DD)` gives it a day) and the days left until `until`. Then it opens on the one step agreed in the newest
   block of `projects/Crossing ledger.md` (from `homestead:the-crossing`) and the days until it is
   checked, then the five threads with the one that holds the rest back, then the people worth
   knowing near the land (`projects/retro-suburbia/Land people.md`, one `### Name` block each with

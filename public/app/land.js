@@ -28,11 +28,30 @@ async function loadLand(fresh = false) {
 }
 
 function landScreen() {
-  return `${landStep()}${landThreads()}${landPeople()}${landNear()}<div class="land-pair">${landEvents()}${landBrief()}</div>`;
+  return `${landSeason()}${landStep()}${landThreads()}${landPeople()}${landNear()}<div class="land-pair">${landEvents()}${landBrief()}</div>`;
 }
 
 const SHORT_MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const shortDate = (d) => (d ? `${+d.slice(8, 10)} ${SHORT_MONTH[+d.slice(5, 7) - 1]}` : "");
+
+// The My season note: Alex first, then the land. One act at a time; the rest of the note stays in the note.
+function landSeason() {
+  const s = L.season;
+  if (!s) return "";
+  const n = s.daysLeft;
+  const count = n === null ? "" : `<div class="ls-count${n <= 0 ? " due" : ""}"><b>${n === 0 ? "today" : Math.abs(n)}</b><span>${n === 0 ? "it ends" : `day${Math.abs(n) === 1 ? "" : "s"} ${n > 0 ? "to go" : "since it ended"}`}</span><small>${esc(shortDate(s.until))}</small></div>`;
+  const act = s.act
+    ? `<div class="html">${s.act.html}</div>${s.act.by ? `<small class="${s.act.late ? "late" : "muted"}">by ${esc(shortDate(s.act.by))}</small>` : ""}`
+    : `<p class="muted">Nothing chosen yet.</p>`;
+  return `<section class="panel land-step land-season">
+    <div class="ls-body"><div class="label">My season${s.from ? ` · ${esc(shortDate(s.from))} to ${esc(shortDate(s.until))}` : ""}</div>
+      <p class="ls-text">${esc(s.sentence)}</p>
+      <ol class="lm-list">${s.mine.map((x) => `<li class="html">${x}</li>`).join("")}</ol>
+      <div class="lm-act"><div class="label">This week, one act</div>${act}</div>
+      <p class="muted ls-foot"><a href="${obsidian(s.note)}">Open the note</a>
+        <button class="tiny" data-run="Read my note My season (4 - Archive/practice/My season.md) with me. Ask whether this week's one act is done, yes or no. If it is, tick it and help me choose the next one, small enough for a week. Only one act, and write it only when I say so.">${s.act ? "Check in" : "Choose one"}</button></p></div>
+    ${count}</section>`;
+}
 
 function landStep() {
   const c = L.crossing;

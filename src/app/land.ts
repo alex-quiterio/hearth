@@ -7,15 +7,17 @@ import { latestCrossing } from "../land/crossing";
 import { baseOf, nearEvents, rankProjects } from "../land/baldio";
 import { openDraftText, sentDates, threadSections } from "../conversations/thread";
 import { landPeople } from "../land/people";
-import { baldioData, loadBaldioWatch, loadLandPeople, loadLatestBrief, loadLedger } from "../land/land-repository";
+import { baldioData, loadBaldioWatch, loadLandPeople, loadLatestBrief, loadLedger, loadSeason } from "../land/land-repository";
+import { season } from "../land/season";
 
 // Query service for the Land screen: the way back to the land, read from what the skills already keep.
-// The step comes first, then the five threads, then the people near the land, then what is near the land (Baldio) and what moved in the network.
+// Alex's own season comes first, then the step, then the five threads, then the people near the land, then what is near the land (Baldio) and what moved in the network.
 
 const BRIEF_LINES = 10;
 
 export async function landScreen(vault: Vault, today: IsoDate = todayIs(), fresh = false) {
-  const [ledger, watch, brief, people] = await Promise.all([loadLedger(vault), loadBaldioWatch(vault), loadLatestBrief(vault), loadLandPeople(vault)]);
+  const [ledger, watch, brief, people, seasonNote] = await Promise.all([loadLedger(vault), loadBaldioWatch(vault), loadLatestBrief(vault), loadLandPeople(vault), loadSeason(vault)]);
+  const mine = season(seasonNote, today);
   const crossing = latestCrossing(ledger);
   const base = baseOf(watch?.frontmatter);
   const baldio = base ? await baldioData(Date.now(), fresh) : null;
@@ -33,6 +35,12 @@ export async function landScreen(vault: Vault, today: IsoDate = todayIs(), fresh
 
   const changed = brief ? sectionText(brief.note, /^Changed since/i) : "";
   return {
+    season: mine && {
+      ...mine,
+      mine: mine.mine.map((x) => md(x)),
+      act: mine.act && { html: md(mine.act.text), by: mine.act.by, late: !!mine.act.by && mine.act.by < today },
+      note: noteName(PATHS.mySeason),
+    },
     crossing: crossing && {
       ...crossing,
       stepHtml: crossing.step ? md(crossing.step) : "",

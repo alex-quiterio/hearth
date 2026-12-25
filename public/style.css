@@ -1200,6 +1200,13 @@ body[data-screen="inner"] .rhythm .dots i.on { background: var(--amber); }
 #landScreen .ls-count span { font-size: 12.5px; color: var(--ink-2, var(--ink)); margin-top: 6px; }
 #landScreen .ls-count small { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 #landScreen .ls-count.due b { color: var(--amber); }
+/* my season: the same card as the step, with up to three lines and this week's act */
+#landScreen .land-season { margin-bottom: 18px; }
+#landScreen .lm-list { margin: 0 0 14px; padding-left: 20px; }
+#landScreen .lm-list li { margin: 6px 0; }
+#landScreen .lm-list p, #landScreen .lm-act p { margin: 0; }
+#landScreen .lm-act { border-top: 1px solid var(--line); padding: 12px 0; }
+#landScreen .lm-act .late { color: var(--amber); }
 /* five threads as tiles */
 #landScreen .lt-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 #landScreen .lt { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--surface); }
