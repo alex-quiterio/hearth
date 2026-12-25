@@ -173,7 +173,7 @@ describe("inner screen", () => {
 
   test("an empty vault has an empty inner screen", async () => {
     const empty = await state(join(import.meta.dir, "fixtures/nowhere"));
-    expect(empty.innerScreen).toEqual({ proprioception: null, coordination: null, notes: [] });
+    expect(empty.innerScreen).toEqual({ proprioception: null, coordination: null, notes: [], seasonReview: null });
   });
 });
 

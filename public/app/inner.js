@@ -94,6 +94,25 @@ function nowSection() {
     }).join("")}</div></section>`;
 }
 
+/* ---------- the season review: a few questions, every few months ---------- */
+
+function seasonReviewSection() {
+  const r = S.innerScreen?.seasonReview;
+  if (!r) return "";
+  const note = "4 - Archive/practice/Season review.md";
+  const rules = "One question at a time, then wait for me. Write my answers into the round in my own words, only what I say to keep, and take \"· open\" off its heading when I say the round is done.";
+  const begin = `Let's do my season review. Read ${note}, start a new round under Rounds ("### ${G?.today ?? "today's date"} · open"), and offer me four questions, mostly ones the last rounds didn't use. ${rules}`;
+  const carryOn = `Let's carry on my season review. Read ${note} and pick up the open round at the first question without an answer. ${rules}`;
+  const [line, label, run] =
+    r.state === "open" ? [`A round is open since ${day(r.began)}.`, "Carry on", carryOn]
+    : r.state === "due" ? [r.last ? `Time for a new round. The last was ${day(r.last)}.` : "No round yet. The first can start any day.", "Begin", begin]
+    : [`The last round was ${day(r.last)}. The next comes round on ${day(r.next)}.`, "Begin early", begin];
+  return `<section class="panel season-review"><h2>Season review</h2>
+    <div class="now-item"><div><strong>Four questions, every ${r.everyMonths === 1 ? "month" : `${r.everyMonths} months`}</strong>
+      <p class="muted">${esc(line)} <a href="${obsidianLink("Season review")}">Open the note</a></p></div>
+      <button class="tiny${r.state === "resting" ? " ghost" : ""}" data-run="${esc(run)}">${label}</button></div></section>`;
+}
+
 /* ---------- embers: one thing from the logs, brought back ---------- */
 
 // Older than a week, so it has had time to cool. An echo (a year, a season, a month ago today, give or take two days)
@@ -146,6 +165,7 @@ function innerScreen() {
   return [
     skySection(),
     nowSection(),
+    seasonReviewSection(),
     spellbookSection(),
     forecastSection("inner"),
     emberSection(),

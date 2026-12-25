@@ -180,6 +180,10 @@ The server keeps when the page was last open and in front (two timestamps in `~/
 
 The Inner work panel opens with one open question from Own psychology, a new one each day. It is read from the list items under the sections named "Open questions…", "What is still open" and "Question raised…", taken in turn, so each comes back once every as-many days as there are questions. **Sit with it** hands it to `/inner-work:jung-therapist`. It sits under the same veil as the rest of the panel. So does the Woes row of the Practice panel: veiled, it shows only a count, and the names are not in the page.
 
+## Season review
+
+When `4 - Archive/practice/Season review.md` exists, Inner gains a **Season review** panel. It parses `### YYYY-MM-DD` headings under `## Rounds` (a trailing `· open` marks an unfinished one), adds `every_months` from the frontmatter (default 3) to the latest finished date, and offers Begin, Carry on or Begin early. Only dates are sent to the page.
+
 ## Names that match nobody
 
 `pinned` and `watch` in Hearth.md are matched to Kin map people by name. A name that matches nobody (a typo, a nickname, "Name, their father", someone since removed from the map) gets a notice at the top, "Hearth.md: not on the Kin map: …", and shows in Focus as plain text.

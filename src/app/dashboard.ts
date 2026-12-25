@@ -23,6 +23,7 @@ import { datedPractices, practiceDays, practiceEntries, practicesHeld, spellbook
 import { gatherEmbers } from "../inner/embers";
 import { openQuestions, questionFor } from "../inner/questions";
 import { latestOutputs } from "../inner/outputs";
+import { seasonReview } from "../inner/season-review";
 import { loadExperiments, loadOutputs } from "../inner/inner-repository";
 import { loadHearthConfig } from "../hearth/hearth-repository";
 import { notOnMap, type PromiseItem } from "../hearth/hearth-config";
@@ -84,7 +85,7 @@ export async function gardenFor<P extends Person>(vault: Vault, people: P[], att
 }
 
 export async function dashboard(vault: Vault, today = todayIs(), chatsFor: (kin: KinIdentity[]) => Chat[] = beeperChats) {
-  const [hearth, map, conversations, tendingNote, tending, psychology, territory, practiceLog, spells, proprioception, coordination, experiments, outputs] =
+  const [hearth, map, conversations, tendingNote, tending, psychology, territory, practiceLog, spells, proprioception, coordination, review, experiments, outputs] =
     await Promise.all([
       loadHearthConfig(vault),
       loadKinMap(vault),
@@ -97,6 +98,7 @@ export async function dashboard(vault: Vault, today = todayIs(), chatsFor: (kin:
       vault.note(PATHS.spells),
       vault.note(PATHS.proprioception),
       vault.note(PATHS.coordination),
+      vault.note(PATHS.seasonReview),
       loadExperiments(vault),
       loadOutputs(vault),
     ]);
@@ -135,6 +137,8 @@ export async function dashboard(vault: Vault, today = todayIs(), chatsFor: (kin:
       : null,
     coordination: partner && partner.sections.length ? excerptView(partner) : null,
     notes: latestOutputs(outputs),
+    /** Dates only: the answers stay in the note. */
+    seasonReview: seasonReview(review, today),
   };
 
   const carried = questionFor(openQuestions(psychology), today);

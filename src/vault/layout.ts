@@ -22,6 +22,7 @@ export const PATHS = {
   practiceDir: DIRS.practice,
   practiceLog: `${DIRS.practice}/Emergent practice.md`,
   spells: `${DIRS.practice}/Spells.md`,
+  seasonReview: `${DIRS.practice}/Season review.md`,
   roughNotes: DIRS.rough,
   /** The Land screen: the crossing's ledger and monthly pages, and the retro-suburbia folder (scout briefs, Baldio watch). */
   crossingLedger: `${DIRS.projects}/Crossing ledger.md`,
